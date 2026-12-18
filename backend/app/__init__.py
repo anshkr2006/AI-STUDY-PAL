@@ -8,6 +8,7 @@ from app.config import Config, WEAK_SECRET_KEYS, parse_cors_origins
 from app.extensions import csrf, db, limiter, login_manager, migrate
 from app.routes.auth import auth_bp
 from app.routes.health import health_bp
+from app.routes.subjects import subjects_bp
 
 
 def _validate_security_config(app: Flask) -> None:
@@ -70,6 +71,7 @@ def create_app(config_class: type[Config] = Config) -> Flask:
     if app.config.get("SQLALCHEMY_DATABASE_URI"):
         db.init_app(app)
         migrate.init_app(app, db)
+        from app import models  # noqa: F401
         from app.models.user import User
 
         @login_manager.user_loader
@@ -82,5 +84,6 @@ def create_app(config_class: type[Config] = Config) -> Flask:
     # Register Blueprints
     app.register_blueprint(health_bp, url_prefix="/api")
     app.register_blueprint(auth_bp, url_prefix="/api/auth")
+    app.register_blueprint(subjects_bp, url_prefix="/api/subjects")
 
     return app

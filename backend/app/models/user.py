@@ -29,6 +29,13 @@ class User(UserMixin, db.Model):
         onupdate=lambda: datetime.now(timezone.utc),
     )
 
+    subjects = db.relationship(
+        "Subject",
+        back_populates="user",
+        lazy="select",
+        cascade="all, delete-orphan",
+    )
+
     def __init__(self, name: str, email: str, password: str | None = None) -> None:
         """Initialize a User instance and optionally hash an initial password."""
         self.name = name.strip() if isinstance(name, str) else name
