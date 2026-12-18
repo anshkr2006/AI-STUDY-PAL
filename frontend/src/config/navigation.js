@@ -39,7 +39,7 @@ export const DASHBOARD_NAV_ITEMS = [
     id: "planner",
     label: "Study Planner",
     description: "Adaptive daily and weekly study schedules.",
-    comingSoon: true,
+    comingSoon: false,
   },
   {
     id: "viva",

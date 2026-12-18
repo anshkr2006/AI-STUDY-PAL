@@ -7,6 +7,7 @@ import { EmptyStateCard } from "../components/dashboard/EmptyStateCard";
 import { NavIcon } from "../components/dashboard/NavIcon";
 import { Sidebar } from "../components/dashboard/Sidebar";
 import { MaterialsSection } from "../components/materials/MaterialsSection";
+import { PlannerSection } from "../components/planner/PlannerSection";
 import { PyqAnalyzerSection } from "../components/pyq/PyqAnalyzerSection";
 import { QuizzesSection } from "../components/quizzes/QuizzesSection";
 import { SubjectsSection } from "../components/subjects/SubjectsSection";
@@ -25,6 +26,7 @@ export function DashboardPage() {
   const isSyllabusRoute = location.pathname.startsWith("/dashboard/syllabus");
   const isPyqRoute = location.pathname.startsWith("/dashboard/pyq");
   const isQuizzesRoute = location.pathname.startsWith("/dashboard/quizzes");
+  const isPlannerRoute = location.pathname.startsWith("/dashboard/planner");
 
   const [activeNavId, setActiveNavId] = useState(
     isSubjectsRoute
@@ -37,6 +39,8 @@ export function DashboardPage() {
       ? "pyq"
       : isQuizzesRoute
       ? "quizzes"
+      : isPlannerRoute
+      ? "planner"
       : "overview"
   );
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -59,9 +63,11 @@ export function DashboardPage() {
       setActiveNavId("pyq");
     } else if (location.pathname.startsWith("/dashboard/quizzes")) {
       setActiveNavId("quizzes");
+    } else if (location.pathname.startsWith("/dashboard/planner")) {
+      setActiveNavId("planner");
     } else if (location.pathname === "/dashboard") {
       setActiveNavId((prev) =>
-        ["subjects", "materials", "syllabus", "pyq", "quizzes"].includes(prev)
+        ["subjects", "materials", "syllabus", "pyq", "quizzes", "planner"].includes(prev)
           ? "overview"
           : prev
       );
@@ -108,6 +114,8 @@ export function DashboardPage() {
       navigate("/dashboard/pyq");
     } else if (id === "quizzes") {
       navigate("/dashboard/quizzes");
+    } else if (id === "planner") {
+      navigate("/dashboard/planner");
     } else {
       navigate("/dashboard");
     }
@@ -165,6 +173,8 @@ export function DashboardPage() {
               <PyqAnalyzerSection />
             ) : activeItem.id === "quizzes" ? (
               <QuizzesSection />
+            ) : activeItem.id === "planner" ? (
+              <PlannerSection />
             ) : activeItem.comingSoon ? (
               <ComingSoonPanel
                 item={activeItem}

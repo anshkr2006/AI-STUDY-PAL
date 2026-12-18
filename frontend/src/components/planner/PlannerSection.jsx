@@ -1,0 +1,350 @@
+import { useCallback, useEffect, useState } from "react";
+import {
+  createPlan,
+  deletePlan,
+  listPlans,
+  reschedulePlan,
+  updatePlanTaskStatus,
+} from "../../api/planner";
+import { listSubjects } from "../../api/subjects";
+import { EmptyStateCard } from "../dashboard/EmptyStateCard";
+import { NavIcon } from "../dashboard/NavIcon";
+
+export function PlannerSection() {
+  const [subjects, setSubjects] = useState([]);
+  const [plans, setPlans] = useState([]);
+  const [activePlan, setActivePlan] = useState(null);
+
+  const [title, setTitle] = useState("");
+  const [examDate, setExamDate] = useState("");
+  const [dailyHours, setDailyHours] = useState(3);
+  const [targetMarks, setTargetMarks] = useState(85);
+  const [selectedSubjectIds, setSelectedSubjectIds] = useState([]);
+  const [completedInput, setCompletedInput] = useState("");
+  const [survivalMode, setSurvivalMode] = useState(false);
+
+  const [isLoading, setIsLoading] = useState(true);
+  const [isCreating, setIsCreating] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  const loadData = useCallback(async () => {
+    setIsLoading(true);
+    setError("");
+    try {
+      const [subjRes, planRes] = await Promise.all([
+        listSubjects(),
+        listPlans(),
+      ]);
+      const subjList = subjRes.subjects || [];
+      const planList = planRes.plans || [];
+      setSubjects(subjList);
+      setPlans(planList);
+      setSelectedSubjectIds(subjList.map((s) => s.id));
+      if (planList.length > 0 && !activePlan) {
+        setActivePlan(planList[0]);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load study plans.");
+    } finally {
+      setIsLoading(false);
+    }
+  }, [activePlan]);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  const handleGenerate = async (e) => {
+    e.preventDefault();
+    if (!examDate || selectedSubjectIds.length === 0) {
+      setError("Select an exam date and at least one subject.");
+      return;
+    }
+    setError("");
+    setNotice("");
+    setIsCreating(true);
+    try {
+      const completedTopics = completedInput
+        .split(",")
+        .map((t) => t.trim())
+        .filter(Boolean);
+      const res = await createPlan({
+        title: title.trim() || undefined,
+        exam_date: examDate,
+        daily_hours: Number(dailyHours),
+        target_marks: targetMarks ? Number(targetMarks) : null,
+        subject_ids: selectedSubjectIds,
+        completed_topics: completedTopics,
+        survival_mode: survivalMode,
+      });
+      setActivePlan(res.plan);
+      setPlans((prev) => [res.plan, ...prev]);
+      setNotice("Adaptive study plan generated and saved.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to generate plan.");
+    } finally {
+      setIsCreating(false);
+    }
+  };
+
+  const handleToggleTask = async (task) => {
+    const nextStatus = task.status === "completed" ? "pending" : "completed";
+    const res = await updatePlanTaskStatus(task.id, nextStatus);
+    setActivePlan(res.plan);
+    setPlans((prev) => prev.map((p) => (p.id === res.plan.id ? res.plan : p)));
+  };
+
+  const handleReschedule = async (planId) => {
+    const res = await reschedulePlan(planId);
+    setActivePlan(res.plan);
+    setPlans((prev) => prev.map((p) => (p.id === res.plan.id ? res.plan : p)));
+    setNotice("Pending tasks rescheduled from today.");
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center gap-3 rounded-2xl border border-slate-800 bg-slate-900/60 py-14 text-sm text-slate-300">
+        <span className="h-4 w-4 animate-spin rounded-full border-2 border-indigo-400 border-t-transparent" />
+        <span>Loading Study Planner...</span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <section className="rounded-2xl border border-slate-800 bg-slate-900/75 p-6 shadow-xl">
+        <h2 className="text-xl font-semibold text-white">
+          Intelligent Study Planner
+        </h2>
+        <p className="mt-1 text-sm text-slate-400">
+          Generate prerequisite-ordered daily schedules from syllabus gaps,
+          quiz weaknesses, and historical PYQ importance.
+        </p>
+
+        {error && (
+          <div role="alert" className="mt-4 rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-300">
+            {error}
+          </div>
+        )}
+        {notice && (
+          <div role="status" className="mt-4 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300">
+            {notice}
+          </div>
+        )}
+
+        {subjects.length === 0 ? (
+          <div className="mt-5">
+            <EmptyStateCard
+              title="No subjects available"
+              description="Add at least one subject in My Subjects before creating a study plan."
+              icon={<NavIcon id="planner" />}
+            />
+          </div>
+        ) : (
+          <form onSubmit={handleGenerate} className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <input
+              type="text"
+              placeholder="Plan title (optional)"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+            />
+            <input
+              type="date"
+              required
+              aria-label="Exam date"
+              value={examDate}
+              onChange={(e) => setExamDate(e.target.value)}
+              className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+            />
+            <input
+              type="number"
+              step="0.5"
+              min="0.5"
+              max="16"
+              aria-label="Daily study hours"
+              value={dailyHours}
+              onChange={(e) => setDailyHours(e.target.value)}
+              placeholder="Daily hours"
+              className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+            />
+            <input
+              type="number"
+              min="1"
+              max="100"
+              aria-label="Target marks"
+              value={targetMarks}
+              onChange={(e) => setTargetMarks(e.target.value)}
+              placeholder="Target marks"
+              className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+            />
+
+            <div className="sm:col-span-2 lg:col-span-4 flex flex-wrap gap-2 items-center">
+              <span className="text-xs text-slate-400 mr-1">Subjects:</span>
+              {subjects.map((s) => {
+                const checked = selectedSubjectIds.includes(s.id);
+                return (
+                  <label
+                    key={s.id}
+                    className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs cursor-pointer ${
+                      checked
+                        ? "border-indigo-500/50 bg-indigo-500/15 text-indigo-200"
+                        : "border-slate-800 bg-slate-950 text-slate-400"
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() =>
+                        setSelectedSubjectIds((prev) =>
+                          prev.includes(s.id)
+                            ? prev.filter((i) => i !== s.id)
+                            : [...prev, s.id]
+                        )
+                      }
+                      className="accent-indigo-500"
+                    />
+                    <span>{s.name}</span>
+                  </label>
+                );
+              })}
+            </div>
+
+            <input
+              type="text"
+              placeholder="Completed topics (comma-separated, optional)"
+              value={completedInput}
+              onChange={(e) => setCompletedInput(e.target.value)}
+              className="sm:col-span-2 lg:col-span-3 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+            />
+
+            <label className="inline-flex items-center gap-2 text-xs text-amber-300 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={survivalMode}
+                onChange={(e) => setSurvivalMode(e.target.checked)}
+                className="accent-amber-500"
+              />
+              <span>Exam Survival Mode</span>
+            </label>
+
+            <div className="sm:col-span-2 lg:col-span-4">
+              <button
+                type="submit"
+                disabled={isCreating}
+                className="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-50 cursor-pointer"
+              >
+                {isCreating ? "Generating Schedule..." : "Generate Study Plan"}
+              </button>
+            </div>
+          </form>
+        )}
+      </section>
+
+      {activePlan && (
+        <section className="rounded-2xl border border-slate-800 bg-slate-900/75 p-6 shadow-xl space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+            <div>
+              <div className="flex items-center gap-2">
+                <h3 className="text-lg font-semibold text-white">
+                  {activePlan.title}
+                </h3>
+                {activePlan.survival_mode && (
+                  <span className="rounded-md border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-xs font-medium text-amber-300">
+                    Survival Mode
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-slate-400">
+                Exam: {activePlan.exam_date} &middot; {activePlan.daily_hours}h/day &middot;{" "}
+                {activePlan.completed_tasks}/{activePlan.total_tasks} completed ({activePlan.progress_percent}%)
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => handleReschedule(activePlan.id)}
+              className="rounded-lg border border-indigo-500/40 bg-indigo-500/10 px-3.5 py-1.5 text-xs font-medium text-indigo-300 hover:bg-indigo-500/20 cursor-pointer"
+            >
+              Reschedule Missed Tasks
+            </button>
+          </div>
+
+          <div className="space-y-2.5">
+            {activePlan.tasks.map((task) => {
+              const done = task.status === "completed";
+              return (
+                <div
+                  key={task.id}
+                  className="flex items-start justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/70 p-4"
+                >
+                  <label className="flex items-start gap-3 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={done}
+                      onChange={() => handleToggleTask(task)}
+                      className="mt-1 accent-indigo-500"
+                    />
+                    <div>
+                      <p
+                        className={`text-sm font-medium ${
+                          done ? "line-through text-slate-500" : "text-white"
+                        }`}
+                      >
+                        {task.topic_name}
+                      </p>
+                      <p className="text-xs text-slate-400">
+                        {task.subject_name} &middot; {task.scheduled_date} &middot;{" "}
+                        {task.duration_hours}h &middot; {task.priority_reason}
+                      </p>
+                    </div>
+                  </label>
+                  <span className="shrink-0 rounded border border-slate-700 bg-slate-900 px-2 py-0.5 text-[11px] text-slate-300">
+                    P{task.priority_score}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {plans.length > 0 && (
+        <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6 space-y-2">
+          <h3 className="text-base font-semibold text-white">Saved Study Plans</h3>
+          {plans.map((p) => (
+            <div
+              key={p.id}
+              className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/70 px-4 py-2.5 text-xs"
+            >
+              <span className="text-slate-200 font-medium">
+                {p.title} ({p.progress_percent}%)
+              </span>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setActivePlan(p)}
+                  className="rounded border border-indigo-500/40 bg-indigo-500/10 px-2.5 py-1 text-indigo-300 cursor-pointer"
+                >
+                  Open
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await deletePlan(p.id);
+                    if (activePlan?.id === p.id) setActivePlan(null);
+                    setPlans((prev) => prev.filter((x) => x.id !== p.id));
+                  }}
+                  className="rounded border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-rose-300 cursor-pointer"
+                >
+                  Delete
+                </button>
+              </div>
+            </div>
+          ))}
+        </section>
+      )}
+    </div>
+  );
+}

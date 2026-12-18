@@ -9,6 +9,7 @@ from app.extensions import csrf, db, limiter, login_manager, migrate
 from app.routes.auth import auth_bp
 from app.routes.documents import documents_bp
 from app.routes.health import health_bp
+from app.routes.planner import planner_bp
 from app.routes.pyq import pyq_bp
 from app.routes.quizzes import quizzes_bp
 from app.routes.subjects import subjects_bp
@@ -99,5 +100,6 @@ def create_app(config_class: type[Config] = Config) -> Flask:
     app.register_blueprint(pyq_bp, url_prefix="/api/pyq")
     app.register_blueprint(quizzes_bp, url_prefix="/api/quizzes")
     app.register_blueprint(weakness_bp, url_prefix="/api/weakness")
+    app.register_blueprint(planner_bp, url_prefix="/api/planner")
 
     return app
