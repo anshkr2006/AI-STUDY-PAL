@@ -1,3 +1,4 @@
+import { Menu } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTheme } from "../../context/ThemeContext";
 
@@ -49,36 +50,29 @@ export function DashboardHeader({
       })
     : "—";
 
+  const todayLabel = new Date().toLocaleDateString(undefined, {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  });
+
   return (
-    <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-800/80 bg-slate-950/90 px-4 sm:px-6 backdrop-blur">
+    <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-800/80 bg-[#080B14]/90 px-4 sm:px-6 backdrop-blur">
       <div className="flex items-center gap-3 min-w-0">
         <button
           type="button"
           onClick={onOpenMobileMenu}
           aria-label="Open navigation menu"
-          className="rounded-lg border border-slate-800 bg-slate-900 p-2 text-slate-300 hover:bg-slate-800 hover:text-white lg:hidden cursor-pointer"
+          className="rounded-lg border border-slate-800 bg-[#0D1220] p-2 text-slate-300 hover:bg-slate-800 hover:text-white lg:hidden cursor-pointer"
         >
-          <svg
-            className="h-5 w-5"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <line x1="3" y1="6" x2="21" y2="6" />
-            <line x1="3" y1="12" x2="21" y2="12" />
-            <line x1="3" y1="18" x2="21" y2="18" />
-          </svg>
+          <Menu className="h-5 w-5" aria-hidden="true" />
         </button>
 
         <div className="min-w-0">
-          <p className="text-[11px] font-medium uppercase tracking-wider text-indigo-400">
-            Academic Workspace
+          <p className="text-[11px] font-medium uppercase tracking-wider text-[#A78BFA]">
+            Academic Workspace &middot; <span className="text-[#A1A9BC]">{todayLabel}</span>
           </p>
-          <h1 className="truncate text-base sm:text-lg font-semibold text-white">
+          <h1 className="truncate font-display text-base sm:text-lg font-bold text-white">
             {title}
           </h1>
         </div>

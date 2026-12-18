@@ -27,46 +27,57 @@ export function Sidebar({
     onCloseMobile();
   };
 
-  const renderNavList = (isCollapsed) => (
-    <nav aria-label="Dashboard navigation" className="flex-1 space-y-1 px-3 py-4 overflow-y-auto">
-      {DASHBOARD_NAV_ITEMS.map((item) => {
-        const isActive = activeId === item.id;
-        return (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() => handleNavClick(item.id)}
-            title={isCollapsed ? item.label : undefined}
-            aria-current={isActive ? "page" : undefined}
-            className={`relative w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition cursor-pointer ${
-              isActive
-                ? "text-indigo-200"
-                : "text-slate-400 hover:bg-slate-800/70 hover:text-slate-100"
-            } ${isCollapsed ? "justify-center" : "justify-between"}`}
-          >
-            {isActive && (
-              <motion.span
-                layoutId={isCollapsed ? "sidebar-pill-collapsed" : "sidebar-pill"}
-                transition={{ type: "spring", stiffness: 380, damping: 32 }}
-                className="absolute inset-0 rounded-xl border border-indigo-500/35 bg-gradient-to-r from-indigo-500/20 to-violet-500/10"
-                aria-hidden="true"
-              />
-            )}
-            <span className="relative flex items-center gap-3 min-w-0">
-              <NavIcon id={item.id} />
-              {!isCollapsed && <span className="truncate">{item.label}</span>}
-            </span>
+  const renderNavList = (isCollapsed) => {
+    let lastGroup = "";
+    return (
+      <nav aria-label="Dashboard navigation" className="flex-1 space-y-1 px-3 py-4 overflow-y-auto">
+        {DASHBOARD_NAV_ITEMS.map((item) => {
+          const isActive = activeId === item.id;
+          const showGroupHeader = !isCollapsed && item.group && item.group !== lastGroup;
+          lastGroup = item.group || lastGroup;
+          return (
+            <div key={item.id}>
+              {showGroupHeader && (
+                <p className="px-3 pt-3 pb-1 text-[10px] font-semibold uppercase tracking-widest text-slate-500">
+                  {item.group}
+                </p>
+              )}
+              <button
+                type="button"
+                onClick={() => handleNavClick(item.id)}
+                title={isCollapsed ? item.label : undefined}
+                aria-current={isActive ? "page" : undefined}
+                className={`relative w-full flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition cursor-pointer ${
+                  isActive
+                    ? "text-white"
+                    : "text-[#A1A9BC] hover:bg-slate-800/70 hover:text-white"
+                } ${isCollapsed ? "justify-center" : "justify-between"}`}
+              >
+                {isActive && (
+                  <motion.span
+                    layoutId={isCollapsed ? "sidebar-pill-collapsed" : "sidebar-pill"}
+                    transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                    className="absolute inset-0 rounded-xl border border-[#6366F1]/40 bg-gradient-to-r from-[#6366F1]/20 to-[#A78BFA]/10"
+                    aria-hidden="true"
+                  />
+                )}
+                <span className="relative flex items-center gap-3 min-w-0">
+                  <NavIcon id={item.id} />
+                  {!isCollapsed && <span className="truncate">{item.label}</span>}
+                </span>
 
-            {!isCollapsed && item.comingSoon && (
-              <span className="relative shrink-0 rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium text-slate-400 border border-slate-700/80">
-                Soon
-              </span>
-            )}
-          </button>
-        );
-      })}
-    </nav>
-  );
+                {!isCollapsed && item.comingSoon && (
+                  <span className="relative shrink-0 rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium text-slate-400 border border-slate-700/80">
+                    Soon
+                  </span>
+                )}
+              </button>
+            </div>
+          );
+        })}
+      </nav>
+    );
+  };
 
   return (
     <>

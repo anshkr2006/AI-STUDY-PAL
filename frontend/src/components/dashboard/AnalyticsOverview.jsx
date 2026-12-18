@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { AnimatedProgressBar } from "../motion/ScrollPrimitives";
+import { AnimatedProgressBar, NumberTicker } from "../motion/ScrollPrimitives";
 import { EmptyStateCard } from "./EmptyStateCard";
 import { NavIcon } from "./NavIcon";
 
@@ -92,26 +92,36 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
 
       {/* Top KPI Cards (real metrics or meaningful N/A) */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/75 p-4">
-          <p className="text-xs text-slate-400">Registered Subjects</p>
-          <p className="mt-1 text-2xl font-semibold text-white">{totals.subjects}</p>
-        </div>
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/75 p-4">
-          <p className="text-xs text-slate-400">Avg. Syllabus Coverage</p>
-          <p className="mt-1 text-2xl font-semibold text-indigo-300">
-            {syllabus_coverage_avg !== null ? `${syllabus_coverage_avg}%` : "—"}
+        <div className="rounded-2xl border border-slate-800 bg-[#111827] p-4 transition duration-150 hover:border-[#6366F1]/40">
+          <p className="text-xs text-[#A1A9BC]">Registered Subjects</p>
+          <p className="mt-1 font-display text-2xl font-bold text-white">
+            <NumberTicker value={totals.subjects} />
           </p>
         </div>
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/75 p-4">
-          <p className="text-xs text-slate-400">Study Plan Completion</p>
-          <p className="mt-1 text-2xl font-semibold text-emerald-300">
-            {plan_completion.percent !== null ? `${plan_completion.percent}%` : "—"}
+        <div className="rounded-2xl border border-slate-800 bg-[#111827] p-4 transition duration-150 hover:border-[#6366F1]/40">
+          <p className="text-xs text-[#A1A9BC]">Avg. Syllabus Coverage</p>
+          <p className="mt-1 font-display text-2xl font-bold text-[#A78BFA]">
+            {syllabus_coverage_avg !== null ? (
+              <NumberTicker value={syllabus_coverage_avg} suffix="%" decimals={1} />
+            ) : (
+              "—"
+            )}
           </p>
         </div>
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/75 p-4">
-          <p className="text-xs text-slate-400">Revision Due Today</p>
-          <p className="mt-1 text-2xl font-semibold text-amber-300">
-            {revision_summary.due_today}
+        <div className="rounded-2xl border border-slate-800 bg-[#111827] p-4 transition duration-150 hover:border-[#6366F1]/40">
+          <p className="text-xs text-[#A1A9BC]">Study Plan Completion</p>
+          <p className="mt-1 font-display text-2xl font-bold text-[#34D399]">
+            {plan_completion.percent !== null ? (
+              <NumberTicker value={plan_completion.percent} suffix="%" />
+            ) : (
+              "—"
+            )}
+          </p>
+        </div>
+        <div className="rounded-2xl border border-slate-800 bg-[#111827] p-4 transition duration-150 hover:border-[#6366F1]/40">
+          <p className="text-xs text-[#A1A9BC]">Revision Due Today</p>
+          <p className="mt-1 font-display text-2xl font-bold text-amber-300">
+            <NumberTicker value={revision_summary.due_today} />
           </p>
           <p className="text-[11px] text-slate-500">
             {revision_summary.total_cards} total cards
