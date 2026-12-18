@@ -57,6 +57,6 @@ export const DASHBOARD_NAV_ITEMS = [
     id: "settings",
     label: "Settings",
     description: "Manage your profile, academic term, and preferences.",
-    comingSoon: true,
+    comingSoon: false,
   },
 ];

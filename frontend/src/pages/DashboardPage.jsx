@@ -1,3 +1,4 @@
+import { motion } from "framer-motion";
 import { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { getAnalyticsOverview } from "../api/analytics";
@@ -10,6 +11,7 @@ import { PlannerSection } from "../components/planner/PlannerSection";
 import { PyqAnalyzerSection } from "../components/pyq/PyqAnalyzerSection";
 import { QuizzesSection } from "../components/quizzes/QuizzesSection";
 import { RevisionSection } from "../components/revision/RevisionSection";
+import { SettingsSection } from "../components/settings/SettingsSection";
 import { SubjectsSection } from "../components/subjects/SubjectsSection";
 import { SyllabusAnalyzerSection } from "../components/syllabus/SyllabusAnalyzerSection";
 import { VivaSection } from "../components/viva/VivaSection";
@@ -30,6 +32,7 @@ export function DashboardPage() {
   const isPlannerRoute = location.pathname.startsWith("/dashboard/planner");
   const isVivaRoute = location.pathname.startsWith("/dashboard/viva");
   const isRevisionRoute = location.pathname.startsWith("/dashboard/revision");
+  const isSettingsRoute = location.pathname.startsWith("/dashboard/settings");
 
   const [activeNavId, setActiveNavId] = useState(
     isSubjectsRoute
@@ -48,6 +51,8 @@ export function DashboardPage() {
       ? "viva"
       : isRevisionRoute
       ? "revision"
+      : isSettingsRoute
+      ? "settings"
       : "overview"
   );
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -75,6 +80,8 @@ export function DashboardPage() {
       setActiveNavId("viva");
     } else if (location.pathname.startsWith("/dashboard/revision")) {
       setActiveNavId("revision");
+    } else if (location.pathname.startsWith("/dashboard/settings")) {
+      setActiveNavId("settings");
     } else if (location.pathname === "/dashboard") {
       setActiveNavId((prev) =>
         [
@@ -86,6 +93,7 @@ export function DashboardPage() {
           "planner",
           "viva",
           "revision",
+          "settings",
         ].includes(prev)
           ? "overview"
           : prev
@@ -134,6 +142,8 @@ export function DashboardPage() {
       navigate("/dashboard/viva");
     } else if (id === "revision") {
       navigate("/dashboard/revision");
+    } else if (id === "settings") {
+      navigate("/dashboard/settings");
     } else {
       navigate("/dashboard");
       fetchOverviewAnalytics();
@@ -171,7 +181,13 @@ export function DashboardPage() {
         />
 
         <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-6xl space-y-6">
+          <motion.div
+            key={activeItem.id}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.18 }}
+            className="mx-auto max-w-6xl space-y-6"
+          >
             {activeItem.id === "subjects" ? (
               <SubjectsSection
                 selectedSubjectId={subjectId || null}
@@ -196,6 +212,8 @@ export function DashboardPage() {
               <VivaSection />
             ) : activeItem.id === "revision" ? (
               <RevisionSection />
+            ) : activeItem.id === "settings" ? (
+              <SettingsSection />
             ) : activeItem.comingSoon ? (
               <ComingSoonPanel
                 item={activeItem}
@@ -210,7 +228,7 @@ export function DashboardPage() {
                 onRefresh={fetchOverviewAnalytics}
               />
             )}
-          </div>
+          </motion.div>
         </main>
       </div>
     </div>

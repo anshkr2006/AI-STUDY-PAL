@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useTheme } from "../../context/ThemeContext";
 
 function getInitials(name) {
   if (!name || typeof name !== "string") return "U";
@@ -15,6 +16,7 @@ export function DashboardHeader({
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
+  const { theme, toggleTheme } = useTheme();
 
   useEffect(() => {
     if (!menuOpen) return undefined;
@@ -82,8 +84,18 @@ export function DashboardHeader({
         </div>
       </div>
 
-      {/* User Profile Menu */}
-      <div className="relative" ref={menuRef}>
+      {/* Theme Toggle & User Profile Menu */}
+      <div className="flex items-center gap-2.5">
+        <button
+          type="button"
+          onClick={toggleTheme}
+          aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
+          className="rounded-lg border border-slate-800 bg-slate-900/90 p-2 text-xs font-medium text-slate-300 hover:border-slate-700 hover:text-white transition cursor-pointer"
+        >
+          {theme === "dark" ? "☀️" : "🌙"}
+        </button>
+
+        <div className="relative" ref={menuRef}>
         <button
           type="button"
           onClick={() => setMenuOpen((prev) => !prev)}
@@ -158,6 +170,7 @@ export function DashboardHeader({
             </div>
           </div>
         )}
+        </div>
       </div>
     </header>
   );
