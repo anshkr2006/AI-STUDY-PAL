@@ -12,6 +12,7 @@ from app.routes.health import health_bp
 from app.routes.planner import planner_bp
 from app.routes.pyq import pyq_bp
 from app.routes.quizzes import quizzes_bp
+from app.routes.revision import revision_bp
 from app.routes.subjects import subjects_bp
 from app.routes.weakness import weakness_bp
 from app.routes.syllabus import syllabus_bp
@@ -103,5 +104,6 @@ def create_app(config_class: type[Config] = Config) -> Flask:
     app.register_blueprint(weakness_bp, url_prefix="/api/weakness")
     app.register_blueprint(planner_bp, url_prefix="/api/planner")
     app.register_blueprint(viva_bp, url_prefix="/api/viva")
+    app.register_blueprint(revision_bp, url_prefix="/api/revision")
 
     return app

@@ -48,6 +48,12 @@ export const DASHBOARD_NAV_ITEMS = [
     comingSoon: false,
   },
   {
+    id: "revision",
+    label: "Smart Revision",
+    description: "Spaced repetition flashcards and daily recall queue.",
+    comingSoon: false,
+  },
+  {
     id: "settings",
     label: "Settings",
     description: "Manage your profile, academic term, and preferences.",
