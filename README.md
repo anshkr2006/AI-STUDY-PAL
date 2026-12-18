@@ -33,10 +33,12 @@ AI-Study-Pal-V2/
 │   │   │   └── user.py       # User model with email normalization & Werkzeug hashing
 │   │   └── routes/
 │   │       ├── __init__.py
+│   │       ├── auth.py       # POST /api/auth/register endpoint
 │   │       └── health.py     # GET /api/health and GET /api/health/db endpoints
 │   ├── migrations/           # Alembic / Flask-Migrate database migrations
 │   ├── tests/
 │   │   ├── __init__.py
+│   │   ├── test_auth_register.py # Isolated registration API tests
 │   │   ├── test_health.py    # Pytest health check tests
 │   │   └── test_user_model.py # Isolated User model tests
 │   ├── .env.example          # Example backend environment variables
@@ -90,3 +92,14 @@ cd backend
 .\venv\Scripts\Activate.ps1
 pytest
 ```
+
+## API Endpoints
+
+- `GET /api/health` — Service health status
+- `GET /api/health/db` — PostgreSQL connectivity check (`200` connected, `503` disconnected)
+- `POST /api/auth/register` — Register a new user account:
+  - **Request JSON:** `{"name": "Ansh Kumar", "email": "ansh@example.com", "password": "SecurePassword123"}` (minimum 8 characters)
+  - **Responses:**
+    - `201 Created`: User created (returns `id`, `name`, `email`, `created_at`; never returns passwords or hashes)
+    - `400 Bad Request`: Invalid JSON or validation error
+    - `409 Conflict`: Email already registered
