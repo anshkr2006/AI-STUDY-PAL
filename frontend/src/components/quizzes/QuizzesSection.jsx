@@ -8,6 +8,7 @@ import {
 import { listSubjects } from "../../api/subjects";
 import { EmptyStateCard } from "../dashboard/EmptyStateCard";
 import { NavIcon } from "../dashboard/NavIcon";
+import { WeaknessPanel } from "./WeaknessPanel";
 
 export function QuizzesSection() {
   const [subjects, setSubjects] = useState([]);
@@ -428,6 +429,16 @@ export function QuizzesSection() {
           )}
         </section>
       )}
+
+      {/* Adaptive Weakness Detection & Prerequisite Diagnostics */}
+      <WeaknessPanel
+        subjectId={subjectId}
+        refreshKey={attempts.length}
+        onSelectPracticeTopic={(topic, diff) => {
+          setTopicName(topic);
+          setDifficulty(diff || "easy");
+        }}
+      />
 
       {/* Topic-wise Accuracy & Attempt History */}
       {(topicAccuracy.length > 0 || attempts.length > 0) && (
