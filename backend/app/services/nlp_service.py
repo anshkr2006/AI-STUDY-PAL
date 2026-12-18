@@ -62,17 +62,28 @@ def extract_syllabus_units_and_topics(
         cleaned = re.sub(r"^[\s•●▪◦\-*\d.)]+", "", normalized).strip()
         if not cleaned or len(cleaned) < 3:
             return
-        parts = re.split(r"[;•|]+|,\s+", cleaned)
-        for part in parts:
-            # Strip leading "Category: " prefix if followed by list items, keep meaningful phrase
-            topic = re.sub(r"\s+", " ", part).strip(" .:-")
-            if ":" in topic:
-                prefix, rest = topic.split(":", 1)
-                if len(rest.strip()) >= 3 and len(prefix.strip()) <= 35:
-                    topic = f"{prefix.strip()}: {rest.strip()}"
-            if 3 <= len(topic) <= 180 and not topic.isdigit():
-                if topic not in current_unit["topics"]:
-                    current_unit["topics"].append(topic)
+        clauses = re.split(r"[;•|]+|\.\s+", cleaned)
+        for clause in clauses:
+            active_category: str | None = None
+            for part in re.split(r",\s+", clause):
+                topic = re.sub(r"\s+", " ", part).strip(" .:-")
+                if not topic or topic.isdigit():
+                    continue
+                if ":" in topic:
+                    prefix, rest = topic.split(":", 1)
+                    prefix_clean = prefix.strip()
+                    rest_clean = rest.strip()
+                    if len(prefix_clean) <= 35:
+                        active_category = prefix_clean
+                    if len(rest_clean) >= 1 and len(prefix_clean) <= 35:
+                        topic = f"{prefix_clean}: {rest_clean}"
+                elif len(topic) <= 2 and active_category:
+                    topic = f"{active_category}: {topic}"
+
+                is_single_letter_topic = len(topic) == 1 and topic.isalpha() and topic.isupper()
+                if (3 <= len(topic) <= 180 or is_single_letter_topic) and not topic.isdigit():
+                    if topic not in current_unit["topics"]:
+                        current_unit["topics"].append(topic)
 
     summary_lines: list[str] = []
 
@@ -185,21 +196,45 @@ class TextChunk:
     text: str
 
 
+def _stem_token(token: str) -> str:
+    """Apply lightweight plural/suffix normalization for offline matching."""
+    if len(token) >= 5 and token.endswith("ies"):
+        return token[:-3] + "y"
+    if len(token) >= 5 and token.endswith("es") and not token.endswith("ses"):
+        return token[:-2]
+    if len(token) >= 4 and token.endswith("s") and not token.endswith("ss"):
+        return token[:-1]
+    return token
+
+
 def tokenize_keywords(text: str) -> set[str]:
-    """Extract normalized meaningful keywords from text."""
-    tokens = re.findall(r"[a-zA-Z0-9]{2,}", text.lower())
-    return {t for t in tokens if t not in STOPWORDS}
+    """Extract normalized meaningful keywords (including hyphenated terms) from text."""
+    tokens = re.findall(r"[a-zA-Z0-9]+(?:-[a-zA-Z0-9]+)+|[a-zA-Z0-9]{2,}", text.lower())
+    return {_stem_token(t) for t in tokens if t not in STOPWORDS}
 
 
 def keyword_overlap_score(query: str, target: str) -> float:
-    """Compute fraction of query keywords present in target text."""
+    """Compute fraction of query keywords present in target text (with compound-term support)."""
     q_tokens = tokenize_keywords(query)
     if not q_tokens:
         return 0.0
     t_tokens = tokenize_keywords(target)
     if not t_tokens:
         return 0.0
-    return len(q_tokens & t_tokens) / len(q_tokens)
+
+    matched = 0.0
+    for qt in q_tokens:
+        if qt in t_tokens:
+            matched += 1.0
+        elif "-" in qt:
+            sub_parts = [
+                _stem_token(p)
+                for p in qt.split("-")
+                if len(p) >= 3 and p not in STOPWORDS
+            ]
+            if sub_parts and any(sp in t_tokens for sp in sub_parts):
+                matched += 0.7
+    return min(1.0, matched / len(q_tokens))
 
 
 def chunk_document_pages(
@@ -275,9 +310,23 @@ def compute_similarity_matrix(
             pass
 
     try:
+        def _tfidf_tokenizer(text: str) -> list[str]:
+            raw = re.findall(r"[a-zA-Z0-9]+(?:-[a-zA-Z0-9]+)+|[a-zA-Z0-9]{2,}", text.lower())
+            out: list[str] = []
+            for tok in raw:
+                if tok in STOPWORDS:
+                    continue
+                out.append(_stem_token(tok))
+                if "-" in tok:
+                    for part in tok.split("-"):
+                        if len(part) >= 2 and part not in STOPWORDS:
+                            out.append(_stem_token(part))
+            return out
+
         vectorizer = TfidfVectorizer(
+            tokenizer=_tfidf_tokenizer,
+            token_pattern=None,
             ngram_range=(1, 2),
-            stop_words="english",
             min_df=1,
         )
         all_texts = queries + corpus

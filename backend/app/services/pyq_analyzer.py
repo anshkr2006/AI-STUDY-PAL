@@ -147,13 +147,21 @@ def analyze_pyq_questions(
     if syllabus_topics:
         topic_labels = [t["topic_name"] for t in syllabus_topics]
         sim_matrix, _ = compute_similarity_matrix(q_texts, topic_labels)
+        generic_qualifier_re = re.compile(
+            r"\b(?:concepts?|basics?|overview|introduction|fundamentals?)\b",
+            re.IGNORECASE,
+        )
         for idx, q in enumerate(questions):
             best_score = 0.0
             best_topic = None
+            first_sentence = re.split(r"[.?!]\s+", q_texts[idx], maxsplit=1)[0]
             for t_idx, t_info in enumerate(syllabus_topics):
                 vec = float(sim_matrix[idx, t_idx])
                 kw = keyword_overlap_score(t_info["topic_name"], q_texts[idx])
-                score = 0.6 * vec + 0.4 * kw
+                primary_kw = keyword_overlap_score(t_info["topic_name"], first_sentence)
+                score = 0.40 * vec + 0.45 * kw + 0.15 * primary_kw
+                if generic_qualifier_re.search(t_info["topic_name"]):
+                    score *= 0.85
                 if score > best_score:
                     best_score = score
                     best_topic = t_info

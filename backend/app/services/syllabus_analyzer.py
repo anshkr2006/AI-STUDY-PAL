@@ -1,7 +1,30 @@
-"""Syllabus vs Notes Gap Analysis service."""
+"""Syllabus vs Notes Gap Analysis service.
+
+Coverage Scoring Formula
+------------------------
+For each syllabus topic ``t`` and each document chunk ``c``:
+    raw_score(t, c) = min(1.0, 0.55 * semantic_sim(t, c) + 0.45 * keyword_overlap(t, c))
+
+Chunks are classified as either **explanatory** (lecture notes / textbooks) or
+**assignment_mention** (tutorial sheets, problem sets, or question papers).
+- If explanatory chunks reach ``>= 0.45``, status is ``"covered"`` (``coverage_type="explanatory"``).
+- If explanatory chunks reach ``0.20..0.449``, status is ``"partial"`` (``coverage_type="explanatory"``).
+- If no explanatory chunk reaches ``0.20`` but an assignment/question chunk reaches ``>= 0.20``,
+  the topic is marked ``"partial"`` with ``coverage_type="assignment_mention"`` and its
+  ``coverage_score`` is capped at ``0.39`` so assignment prompts are never mistaken for
+  explanatory lecture coverage.
+- Otherwise status is ``"missing"`` (``coverage_type="none"``).
+
+Summary metrics:
+- ``overall_coverage``: ``round((sum(coverage_score) / total_topics) * 100, 1)`` — continuous
+  mean coverage across all topics (0.0–100.0%).
+- ``covered_rate``: ``round((covered_count / total_topics) * 100, 1)`` — percentage of topics
+  strictly classified as ``"covered"``.
+"""
 
 from __future__ import annotations
 
+import re
 from typing import Sequence
 
 from app.services.nlp_service import (
@@ -9,6 +32,42 @@ from app.services.nlp_service import (
     compute_similarity_matrix,
     keyword_overlap_score,
 )
+
+_ASSIGNMENT_TITLE_RE = re.compile(
+    r"(?:assignment|tutorial|worksheet|problem\s*set|question\s*paper|\bpyq\b)",
+    re.IGNORECASE,
+)
+_QUESTION_MARKER_RE = re.compile(r"(?:^|\n)\s*(?:Q\.?\s*\d+|\d+[.)])\s+", re.IGNORECASE)
+_PROMPT_VERB_RE = re.compile(
+    r"\b(?:explain|differentiate|compare|contrast|define|describe|discuss|write\s+short|draw|design|simplify|convert|derive|calculate|solve)\b",
+    re.IGNORECASE,
+)
+
+SCORING_FORMULA_DOC = (
+    "overall_coverage = mean(per-topic coverage_score) * 100; "
+    "coverage_score = min(1.0, 0.55 * semantic_sim + 0.45 * keyword_overlap), "
+    "capped at 0.39 for assignment-only mentions; "
+    "covered >= 0.45 (explanatory), partial >= 0.20, missing < 0.20."
+)
+
+
+def is_assignment_or_question_chunk(
+    title: str,
+    text: str,
+    category: str = "",
+) -> bool:
+    """Detect whether a document chunk is an assignment/question sheet rather than lecture notes."""
+    if category.strip().lower() in {"pyq", "assignment", "question_paper"}:
+        return True
+    if _ASSIGNMENT_TITLE_RE.search(title or ""):
+        return True
+    q_markers = len(_QUESTION_MARKER_RE.findall(text))
+    prompt_hits = len(_PROMPT_VERB_RE.findall(text))
+    if q_markers >= 2 and (prompt_hits >= 2 or "?" in text):
+        return True
+    if "tutorial sheet" in text.lower() and prompt_hits >= 1:
+        return True
+    return False
 
 
 def analyze_topics_against_notes(
@@ -35,12 +94,21 @@ def analyze_topics_against_notes(
         return {
             "topics": [],
             "overall_coverage": 0.0,
+            "covered_rate": 0.0,
             "covered_count": 0,
             "partial_count": 0,
             "missing_count": 0,
+            "assignment_only_count": 0,
             "total_topics": 0,
             "method_used": "none",
+            "scoring_formula": SCORING_FORMULA_DOC,
         }
+
+    page_categories = {
+        (int(p["document_id"]), int(p["page_number"])): str(p.get("category") or "")
+        for p in note_pages
+        if "document_id" in p and "page_number" in p
+    }
 
     chunks = chunk_document_pages(note_pages)
     if not chunks:
@@ -48,6 +116,7 @@ def analyze_topics_against_notes(
             {
                 **t,
                 "status": "missing",
+                "coverage_type": "none",
                 "coverage_score": 0.0,
                 "matched_references": [],
                 "recommendation": (
@@ -59,12 +128,24 @@ def analyze_topics_against_notes(
         return {
             "topics": results,
             "overall_coverage": 0.0,
+            "covered_rate": 0.0,
             "covered_count": 0,
             "partial_count": 0,
             "missing_count": len(results),
+            "assignment_only_count": 0,
             "total_topics": len(results),
             "method_used": "keyword",
+            "scoring_formula": SCORING_FORMULA_DOC,
         }
+
+    chunk_is_assignment = [
+        is_assignment_or_question_chunk(
+            c.document_title,
+            c.text,
+            page_categories.get((c.document_id, c.page_number), ""),
+        )
+        for c in chunks
+    ]
 
     queries = [t["topic_name"] for t in flat_topics]
     corpus = [c.text for c in chunks]
@@ -74,20 +155,27 @@ def analyze_topics_against_notes(
     covered_count = 0
     partial_count = 0
     missing_count = 0
+    assignment_only_count = 0
     total_score = 0.0
 
     for idx, topic in enumerate(flat_topics):
         topic_name = topic["topic_name"]
         scored_chunks: list[tuple[float, int]] = []
+        best_explanatory = 0.0
+        best_assignment = 0.0
         for c_idx, chunk in enumerate(chunks):
             vec_sim = float(sim_matrix[idx, c_idx])
             kw_sim = keyword_overlap_score(topic_name, chunk.text)
             combined = min(1.0, 0.55 * vec_sim + 0.45 * kw_sim)
             scored_chunks.append((combined, c_idx))
+            if chunk_is_assignment[c_idx]:
+                if combined > best_assignment:
+                    best_assignment = combined
+            else:
+                if combined > best_explanatory:
+                    best_explanatory = combined
 
         scored_chunks.sort(key=lambda item: item[0], reverse=True)
-        best_score = round(scored_chunks[0][0], 3) if scored_chunks else 0.0
-        total_score += best_score
 
         refs = []
         seen_doc_pages: set[tuple[int, int]] = set()
@@ -108,12 +196,15 @@ def analyze_topics_against_notes(
                     "document_title": chunk.document_title,
                     "page_number": chunk.page_number,
                     "score": round(score, 3),
+                    "source_kind": "assignment" if chunk_is_assignment[c_idx] else "notes",
                     "excerpt": excerpt,
                 }
             )
 
-        if best_score >= 0.45:
+        if best_explanatory >= 0.45:
+            best_score = round(best_explanatory, 3)
             status = "covered"
+            coverage_type = "explanatory"
             covered_count += 1
             ref_label = (
                 f"{refs[0]['document_title']} (p. {refs[0]['page_number']})"
@@ -121,8 +212,10 @@ def analyze_topics_against_notes(
                 else "selected notes"
             )
             recommendation = f"Covered in {ref_label}. Review key definitions and practice problems."
-        elif best_score >= 0.20:
+        elif best_explanatory >= 0.20:
+            best_score = round(best_explanatory, 3)
             status = "partial"
+            coverage_type = "explanatory"
             partial_count += 1
             ref_hint = (
                 f" (see {refs[0]['document_title']}, p. {refs[0]['page_number']})"
@@ -130,15 +223,34 @@ def analyze_topics_against_notes(
                 else ""
             )
             recommendation = f"Partially covered{ref_hint}. Expand your notes with deeper explanations and worked examples for '{topic_name}'."
+        elif best_assignment >= 0.20:
+            best_score = round(min(0.39, best_assignment), 3)
+            status = "partial"
+            coverage_type = "assignment_mention"
+            partial_count += 1
+            assignment_only_count += 1
+            ref_label = (
+                f"{refs[0]['document_title']}, p. {refs[0]['page_number']}"
+                if refs
+                else "assignment sheet"
+            )
+            recommendation = (
+                f"Mentioned only in assignment/problem sheet ({ref_label}), not explained in lecture notes. "
+                f"Upload explanatory notes for '{topic_name}'."
+            )
         else:
+            best_score = round(max(best_explanatory, best_assignment), 3)
             status = "missing"
+            coverage_type = "none"
             missing_count += 1
             recommendation = f"Not found in selected notes. Study '{topic_name}' from your textbook or upload dedicated lecture notes."
 
+        total_score += best_score
         results.append(
             {
                 **topic,
                 "status": status,
+                "coverage_type": coverage_type,
                 "coverage_score": best_score,
                 "matched_references": refs,
                 "recommendation": recommendation,
@@ -146,12 +258,16 @@ def analyze_topics_against_notes(
         )
 
     overall_coverage = round((total_score / len(results)) * 100, 1)
+    covered_rate = round((covered_count / len(results)) * 100, 1)
     return {
         "topics": results,
         "overall_coverage": overall_coverage,
+        "covered_rate": covered_rate,
         "covered_count": covered_count,
         "partial_count": partial_count,
         "missing_count": missing_count,
+        "assignment_only_count": assignment_only_count,
         "total_topics": len(results),
         "method_used": method_used,
+        "scoring_formula": SCORING_FORMULA_DOC,
     }

@@ -11,6 +11,7 @@ from app.services.nlp_service import (
     compute_similarity_matrix,
     tokenize_keywords,
 )
+from app.services.syllabus_analyzer import is_assignment_or_question_chunk
 
 
 def validate_mcq_payload(data: dict[str, object]) -> dict[str, str]:
@@ -38,7 +39,11 @@ def validate_mcq_payload(data: dict[str, object]) -> dict[str, str]:
 
 
 _HEADER_NOISE_RE = re.compile(
-    r"(?:unit\s*\d+|section\s*[a-z]|tutorial\s*sheet|assignment|faculty|school\s*of|review\s*date|subject\s*code|subject\s*name|name\s*of\s*faculty|hncu-frm|department\s*:|semester\s*:)",
+    r"(?:unit\s*\d+|section\s*[a-z]|tutorial\s*sheet|assignment|faculty|school\s*of|review\s*date|subject\s*code|subject\s*name|name\s*of\s*faculty|hncu-frm|department\s*:|semester\s*:|class\s*:|course\s*:|date\s*:|\b(?:dr|prof)\.\s*[a-z])",
+    re.IGNORECASE,
+)
+_IMPERATIVE_PROMPT_RE = re.compile(
+    r"^(?:explain|differentiate|compare|contrast|define|describe|discuss|write|draw|list|state|design|simplify|convert|derive|show|prove|find|calculate|solve|determine|what|why|how|which)\b",
     re.IGNORECASE,
 )
 _GENERIC_CLOZE_WORDS = frozenset(
@@ -50,14 +55,24 @@ _GENERIC_CLOZE_WORDS = frozenset(
 )
 
 
+def _is_metadata_line(line: str) -> bool:
+    """Detect form headers, key-value metadata, or short title lines."""
+    if _HEADER_NOISE_RE.search(line):
+        return True
+    if line.count(":") >= 2:
+        return True
+    return False
+
+
 def _extract_candidate_sentences(text: str) -> list[str]:
-    """Split text into clean, complete informational sentences."""
-    # Drop obvious form/header lines before joining wrapped lines
+    """Split text into clean, complete explanatory sentences (skipping headers & prompts)."""
     kept_lines = [
         ln.strip()
         for ln in text.splitlines()
-        if ln.strip() and not _HEADER_NOISE_RE.search(ln)
+        if ln.strip() and not _is_metadata_line(ln.strip())
     ]
+    if not kept_lines:
+        return []
     normalized = re.sub(r"-\s*\n\s*", "-", "\n".join(kept_lines))
     normalized = re.sub(r"\s+", " ", normalized).strip()
     raw_sentences = re.split(r"(?<=[.!?])\s+|\bQ\d+\.\s*", normalized)
@@ -66,7 +81,7 @@ def _extract_candidate_sentences(text: str) -> list[str]:
         s = re.sub(r"^\s*\d+[.)]\s*", "", raw).strip()
         if not (40 <= len(s) <= 260):
             continue
-        if _HEADER_NOISE_RE.search(s):
+        if s.endswith("?") or _is_metadata_line(s) or _IMPERATIVE_PROMPT_RE.match(s):
             continue
         if re.search(r"\b(?:the|a|an|of|on|in|to|for|with|by|and|or)\s*$", s, re.IGNORECASE):
             continue
@@ -109,6 +124,8 @@ def generate_grounded_mcqs(
         if score < 0.05 and len(generated) > 0:
             break
         chunk = chunks[idx]
+        if is_assignment_or_question_chunk(chunk.document_title, chunk.text):
+            continue
         sentences = _extract_candidate_sentences(chunk.text)
         for sent in sentences:
             if len(generated) >= count:
