@@ -20,10 +20,159 @@ STOPWORDS = frozenset(
     }
 )
 
-UNIT_HEADER_RE = re.compile(
-    r"^(?:unit|module|chapter|part|section)\s*[-–:]?\s*([ivxlcdm\d]+)?\s*[-–:.]?\s*(.*)$",
+UNIT_NUMBER_RE = re.compile(
+    r"^unit\s*(?:number|no\.?)?\s*[:\-]?\s*([ivxlcdm\d]+)\s*$",
     re.IGNORECASE,
 )
+UNIT_HEADER_RE = re.compile(
+    r"^(?:unit|module|chapter|part|section)\s*[-–:]?\s*([ivxlcdm\d]+)\s*[-–:.]\s*(.+)$",
+    re.IGNORECASE,
+)
+TEMPLATE_STOP_RE = re.compile(
+    r"^(?:\d+\.\s*)?(?:brief description of self-learning|books recommended|textbooks|reference books|practical content|course outcomes|co-po mapping)\b",
+    re.IGNORECASE,
+)
+TEMPLATE_SKIP_RE = re.compile(
+    r"^(?:no\.?\s*of\s*hours|content\s*summary|course\s*template|title\s*:)\b",
+    re.IGNORECASE,
+)
+
+
+def extract_syllabus_units_and_topics(
+    pages: Sequence[dict[str, object]],
+) -> list[dict[str, object]]:
+    """Extract structured units and topics from syllabus page texts."""
+    units: list[dict[str, object]] = []
+    current_unit: dict[str, object] | None = None
+    reading_title = False
+    reading_summary = False
+
+    def flush_unit() -> None:
+        nonlocal current_unit
+        if current_unit and current_unit["topics"]:
+            units.append(current_unit)
+        current_unit = None
+
+    def add_topics_from_text(block_text: str) -> None:
+        if current_unit is None:
+            return
+        # Rejoin hyphenated line breaks (e.g., UV-\nEPROM -> UV-EPROM)
+        normalized = re.sub(r"-\s*\n\s*", "-", block_text)
+        normalized = re.sub(r"\s+", " ", normalized).strip()
+        cleaned = re.sub(r"^[\s•●▪◦\-*\d.)]+", "", normalized).strip()
+        if not cleaned or len(cleaned) < 3:
+            return
+        parts = re.split(r"[;•|]+|,\s+", cleaned)
+        for part in parts:
+            # Strip leading "Category: " prefix if followed by list items, keep meaningful phrase
+            topic = re.sub(r"\s+", " ", part).strip(" .:-")
+            if ":" in topic:
+                prefix, rest = topic.split(":", 1)
+                if len(rest.strip()) >= 3 and len(prefix.strip()) <= 35:
+                    topic = f"{prefix.strip()}: {rest.strip()}"
+            if 3 <= len(topic) <= 180 and not topic.isdigit():
+                if topic not in current_unit["topics"]:
+                    current_unit["topics"].append(topic)
+
+    summary_lines: list[str] = []
+
+    def flush_summary() -> None:
+        if summary_lines:
+            add_topics_from_text("\n".join(summary_lines))
+            summary_lines.clear()
+
+    stop_parsing = False
+    for page in pages:
+        if stop_parsing:
+            break
+        text = str(page.get("text_content") or "")
+        for raw_line in text.splitlines():
+            line = raw_line.strip()
+            if not line:
+                continue
+
+            if units and TEMPLATE_STOP_RE.match(line):
+                flush_summary()
+                flush_unit()
+                stop_parsing = True
+                break
+
+            num_match = UNIT_NUMBER_RE.match(line)
+            if num_match:
+                flush_summary()
+                flush_unit()
+                unit_num = num_match.group(1)
+                current_unit = {
+                    "unit_name": f"Unit {unit_num}",
+                    "unit_order": len(units) + 1,
+                    "topics": [],
+                }
+                reading_title = True
+                reading_summary = False
+                continue
+
+            hdr_match = UNIT_HEADER_RE.match(line)
+            if hdr_match and len(line) < 100:
+                flush_summary()
+                flush_unit()
+                unit_num = hdr_match.group(1)
+                unit_title = hdr_match.group(2).strip(" -:")
+                current_unit = {
+                    "unit_name": f"Unit {unit_num}: {unit_title}"[:180],
+                    "unit_order": len(units) + 1,
+                    "topics": [],
+                }
+                reading_title = False
+                reading_summary = True
+                continue
+
+            if current_unit is None:
+                continue
+
+            if line.lower().startswith("title:"):
+                title_part = line.split(":", 1)[1].strip()
+                if title_part:
+                    current_unit["unit_name"] = f"{current_unit['unit_name']}: {title_part}"[:180]
+                reading_title = True
+                reading_summary = False
+                continue
+
+            if line.lower().startswith("no. of hours") or line.lower().startswith("no of hours"):
+                reading_title = False
+                reading_summary = False
+                continue
+
+            if line.lower().startswith("content summary"):
+                reading_title = False
+                reading_summary = True
+                after_colon = line.split(":", 1)[1].strip() if ":" in line else ""
+                if after_colon:
+                    summary_lines.append(after_colon)
+                continue
+
+            if reading_title and not TEMPLATE_SKIP_RE.match(line):
+                current_unit["unit_name"] = f"{current_unit['unit_name']} {line}"[:180]
+                continue
+
+            if reading_summary and not TEMPLATE_SKIP_RE.match(line):
+                summary_lines.append(line)
+
+    flush_summary()
+    flush_unit()
+
+    # Fallback for unstructured syllabi without explicit Unit headers
+    if not units:
+        fallback_unit = {"unit_name": "General Syllabus", "unit_order": 1, "topics": []}
+        current_unit = fallback_unit
+        for page in pages:
+            for raw_line in str(page.get("text_content") or "").splitlines():
+                line = raw_line.strip()
+                if line and not TEMPLATE_SKIP_RE.match(line):
+                    add_topics_from_text(line)
+        if fallback_unit["topics"]:
+            units.append(fallback_unit)
+
+    return units
 
 
 @dataclass
@@ -143,54 +292,3 @@ def compute_similarity_matrix(
             for j, c in enumerate(corpus):
                 matrix[i, j] = keyword_overlap_score(q, c)
         return matrix, "keyword"
-
-
-def extract_syllabus_units_and_topics(
-    pages: Sequence[dict[str, object]],
-) -> list[dict[str, object]]:
-    """Extract structured units and topics from syllabus page texts."""
-    units: list[dict[str, object]] = []
-    current_unit = {"unit_name": "General Syllabus", "unit_order": 1, "topics": []}
-
-    def add_topics_from_line(line_text: str) -> None:
-        cleaned = re.sub(r"^[\s•●▪◦\-*\d.)]+", "", line_text).strip()
-        if not cleaned or len(cleaned) < 3:
-            return
-        parts = re.split(r"[;•|]+|,\s+", cleaned)
-        for part in parts:
-            topic = re.sub(r"\s+", " ", part).strip(" .:-")
-            if len(topic) >= 3 and len(topic) <= 180:
-                if topic not in current_unit["topics"]:
-                    current_unit["topics"].append(topic)
-
-    for page in pages:
-        text = str(page.get("text_content") or "")
-        for raw_line in text.splitlines():
-            line = raw_line.strip()
-            if not line:
-                continue
-
-            match = UNIT_HEADER_RE.match(line)
-            if match and (match.group(1) or ":" in line or len(line) < 90):
-                if current_unit["topics"]:
-                    units.append(current_unit)
-                unit_num = match.group(1) or str(len(units) + 1)
-                unit_title = (match.group(2) or "").strip(" -:")
-                label = (
-                    f"Unit {unit_num}: {unit_title}"
-                    if unit_title
-                    else f"Unit {unit_num}"
-                )
-                current_unit = {
-                    "unit_name": label[:180],
-                    "unit_order": len(units) + 1,
-                    "topics": [],
-                }
-                continue
-
-            add_topics_from_line(line)
-
-    if current_unit["topics"]:
-        units.append(current_unit)
-
-    return units

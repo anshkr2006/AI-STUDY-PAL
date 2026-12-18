@@ -49,50 +49,87 @@ def _extract_marks(text: str) -> float | None:
         return None
 
 
+END_OF_PAPER_RE = re.compile(
+    r"^(?:end of paper|synthetic practice paper|note:|instructions:)\b",
+    re.IGNORECASE,
+)
+
+
 def extract_questions_from_document(
     document_id: int,
     document_title: str,
     pages: Sequence[dict[str, object]],
 ) -> list[dict[str, object]]:
-    """Extract candidate exam questions with page numbers, year, and optional marks."""
+    """Extract candidate exam questions with multi-line grouping, page numbers, year, and marks."""
     exam_year = _detect_year(document_title, pages)
     extracted: list[dict[str, object]] = []
+
+    active_q_lines: list[str] = []
+    active_page: int = 1
+
+    def flush_active_question() -> None:
+        if not active_q_lines:
+            return
+        full_text = re.sub(r"\s+", " ", " ".join(active_q_lines)).strip()
+        active_q_lines.clear()
+        if len(full_text) < 10:
+            return
+        marks = _extract_marks(full_text)
+        cleaned_q = MARKS_RE.sub("", full_text).strip(" -:;.")
+        if len(cleaned_q) < 8:
+            cleaned_q = full_text
+        extracted.append(
+            {
+                "document_id": document_id,
+                "document_title": document_title,
+                "page_number": active_page,
+                "exam_year": exam_year,
+                "marks": marks,
+                "question_text": cleaned_q,
+            }
+        )
 
     for page in pages:
         page_num = int(page.get("page_number") or 1)
         text = str(page.get("text_content") or "")
         for raw_line in text.splitlines():
             line = re.sub(r"\s+", " ", raw_line).strip()
-            if len(line) < 12:
+            if not line:
                 continue
+
+            if END_OF_PAPER_RE.match(line):
+                flush_active_question()
+                break
 
             q_match = QUESTION_START_RE.match(line)
             if q_match:
+                flush_active_question()
                 q_body = q_match.group(1).strip()
-            elif line.endswith("?") or EXAM_VERB_RE.match(line):
-                q_body = line
-            else:
+                if q_body:
+                    active_q_lines.append(q_body)
+                    active_page = page_num
                 continue
 
-            if len(q_body) < 10:
+            if active_q_lines:
+                active_q_lines.append(line)
                 continue
 
-            marks = _extract_marks(q_body)
-            cleaned_q = MARKS_RE.sub("", q_body).strip(" -:;.")
-            if len(cleaned_q) < 8:
-                cleaned_q = q_body
+            if len(line) >= 12 and (line.endswith("?") or EXAM_VERB_RE.match(line)):
+                marks = _extract_marks(line)
+                cleaned_q = MARKS_RE.sub("", line).strip(" -:;.")
+                if len(cleaned_q) >= 8:
+                    extracted.append(
+                        {
+                            "document_id": document_id,
+                            "document_title": document_title,
+                            "page_number": page_num,
+                            "exam_year": exam_year,
+                            "marks": marks,
+                            "question_text": cleaned_q,
+                        }
+                    )
 
-            extracted.append(
-                {
-                    "document_id": document_id,
-                    "document_title": document_title,
-                    "page_number": page_num,
-                    "exam_year": exam_year,
-                    "marks": marks,
-                    "question_text": cleaned_q,
-                }
-            )
-
+    flush_active_question()
     return extracted
 
 

@@ -37,14 +37,41 @@ def validate_mcq_payload(data: dict[str, object]) -> dict[str, str]:
     return errors
 
 
+_HEADER_NOISE_RE = re.compile(
+    r"(?:unit\s*\d+|section\s*[a-z]|tutorial\s*sheet|assignment|faculty|school\s*of|review\s*date|subject\s*code|subject\s*name|name\s*of\s*faculty|hncu-frm|department\s*:|semester\s*:)",
+    re.IGNORECASE,
+)
+_GENERIC_CLOZE_WORDS = frozenset(
+    {
+        "following", "between", "compare", "contrast", "explain", "define",
+        "differentiate", "describe", "discuss", "write", "short", "notes",
+        "basis", "using", "given", "below", "above", "various", "different",
+    }
+)
+
+
 def _extract_candidate_sentences(text: str) -> list[str]:
-    """Split text into clean informational sentences."""
-    raw_sentences = re.split(r"(?<=[.!?])\s+|\n+", text)
-    return [
-        re.sub(r"\s+", " ", s).strip()
-        for s in raw_sentences
-        if 35 <= len(s.strip()) <= 260
+    """Split text into clean, complete informational sentences."""
+    # Drop obvious form/header lines before joining wrapped lines
+    kept_lines = [
+        ln.strip()
+        for ln in text.splitlines()
+        if ln.strip() and not _HEADER_NOISE_RE.search(ln)
     ]
+    normalized = re.sub(r"-\s*\n\s*", "-", "\n".join(kept_lines))
+    normalized = re.sub(r"\s+", " ", normalized).strip()
+    raw_sentences = re.split(r"(?<=[.!?])\s+|\bQ\d+\.\s*", normalized)
+    results: list[str] = []
+    for raw in raw_sentences:
+        s = re.sub(r"^\s*\d+[.)]\s*", "", raw).strip()
+        if not (40 <= len(s) <= 260):
+            continue
+        if _HEADER_NOISE_RE.search(s):
+            continue
+        if re.search(r"\b(?:the|a|an|of|on|in|to|for|with|by|and|or)\s*$", s, re.IGNORECASE):
+            continue
+        results.append(s)
+    return results
 
 
 def generate_grounded_mcqs(
@@ -91,10 +118,16 @@ def generate_grounded_mcqs(
             words = re.findall(r"\b[A-Za-z][A-Za-z0-9_-]{3,}\b", sent)
             topic_words = tokenize_keywords(topic_name)
             candidates = [
-                w for w in words if w.lower() not in topic_words and len(w) >= 5
+                w
+                for w in words
+                if w.lower() not in topic_words
+                and w.lower() not in _GENERIC_CLOZE_WORDS
+                and len(w) >= 5
             ]
             if not candidates:
-                candidates = [w for w in words if len(w) >= 5]
+                candidates = [
+                    w for w in words if w.lower() not in _GENERIC_CLOZE_WORDS and len(w) >= 4
+                ]
             if not candidates:
                 continue
 
