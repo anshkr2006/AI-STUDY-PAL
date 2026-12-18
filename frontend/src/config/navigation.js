@@ -21,7 +21,7 @@ export const DASHBOARD_NAV_ITEMS = [
     id: "syllabus",
     label: "Syllabus Analyzer",
     description: "Compare your syllabus against uploaded study notes to find gaps.",
-    comingSoon: true,
+    comingSoon: false,
   },
   {
     id: "pyq",

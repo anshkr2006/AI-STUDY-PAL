@@ -10,6 +10,7 @@ from app.routes.auth import auth_bp
 from app.routes.documents import documents_bp
 from app.routes.health import health_bp
 from app.routes.subjects import subjects_bp
+from app.routes.syllabus import syllabus_bp
 
 
 def _validate_security_config(app: Flask) -> None:
@@ -91,5 +92,6 @@ def create_app(config_class: type[Config] = Config) -> Flask:
     app.register_blueprint(auth_bp, url_prefix="/api/auth")
     app.register_blueprint(subjects_bp, url_prefix="/api/subjects")
     app.register_blueprint(documents_bp, url_prefix="/api/documents")
+    app.register_blueprint(syllabus_bp, url_prefix="/api/syllabus")
 
     return app

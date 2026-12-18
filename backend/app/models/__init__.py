@@ -2,6 +2,14 @@
 
 from app.models.document import DocumentPage, StudyDocument
 from app.models.subject import Subject
+from app.models.syllabus_analysis import SyllabusAnalysis, SyllabusTopic
 from app.models.user import User
 
-__all__ = ["User", "Subject", "StudyDocument", "DocumentPage"]
+__all__ = [
+    "User",
+    "Subject",
+    "StudyDocument",
+    "DocumentPage",
+    "SyllabusAnalysis",
+    "SyllabusTopic",
+]

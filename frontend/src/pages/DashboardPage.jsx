@@ -8,6 +8,7 @@ import { NavIcon } from "../components/dashboard/NavIcon";
 import { Sidebar } from "../components/dashboard/Sidebar";
 import { MaterialsSection } from "../components/materials/MaterialsSection";
 import { SubjectsSection } from "../components/subjects/SubjectsSection";
+import { SyllabusAnalyzerSection } from "../components/syllabus/SyllabusAnalyzerSection";
 import { DASHBOARD_NAV_ITEMS } from "../config/navigation";
 import { useAuth } from "../context/AuthContext";
 
@@ -19,9 +20,16 @@ export function DashboardPage() {
 
   const isSubjectsRoute = location.pathname.startsWith("/dashboard/subjects");
   const isMaterialsRoute = location.pathname.startsWith("/dashboard/materials");
+  const isSyllabusRoute = location.pathname.startsWith("/dashboard/syllabus");
 
   const [activeNavId, setActiveNavId] = useState(
-    isSubjectsRoute ? "subjects" : isMaterialsRoute ? "materials" : "overview"
+    isSubjectsRoute
+      ? "subjects"
+      : isMaterialsRoute
+      ? "materials"
+      : isSyllabusRoute
+      ? "syllabus"
+      : "overview"
   );
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -37,9 +45,13 @@ export function DashboardPage() {
       setActiveNavId("subjects");
     } else if (location.pathname.startsWith("/dashboard/materials")) {
       setActiveNavId("materials");
+    } else if (location.pathname.startsWith("/dashboard/syllabus")) {
+      setActiveNavId("syllabus");
     } else if (location.pathname === "/dashboard") {
       setActiveNavId((prev) =>
-        prev === "subjects" || prev === "materials" ? "overview" : prev
+        prev === "subjects" || prev === "materials" || prev === "syllabus"
+          ? "overview"
+          : prev
       );
     }
   }, [location.pathname]);
@@ -78,6 +90,8 @@ export function DashboardPage() {
       navigate("/dashboard/subjects");
     } else if (id === "materials") {
       navigate("/dashboard/materials");
+    } else if (id === "syllabus") {
+      navigate("/dashboard/syllabus");
     } else {
       navigate("/dashboard");
     }
@@ -129,6 +143,8 @@ export function DashboardPage() {
               />
             ) : activeItem.id === "materials" ? (
               <MaterialsSection />
+            ) : activeItem.id === "syllabus" ? (
+              <SyllabusAnalyzerSection />
             ) : activeItem.comingSoon ? (
               <ComingSoonPanel
                 item={activeItem}
