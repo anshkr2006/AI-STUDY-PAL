@@ -1,16 +1,34 @@
-"""Authentication Blueprint for user registration."""
+"""Authentication Blueprint for registration, login, logout, and session status."""
 
 import re
 from flask import Blueprint, jsonify, request
+from flask_login import current_user, login_required, login_user, logout_user
+from flask_wtf.csrf import generate_csrf
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
-from app.extensions import db
+from app.extensions import db, limiter
 from app.models.user import User
 
 auth_bp = Blueprint("auth", __name__)
 
 EMAIL_REGEX = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 MIN_PASSWORD_LENGTH = 8
+
+
+def _serialize_user(user: User) -> dict[str, object]:
+    """Return safe public user fields without sensitive attributes."""
+    return {
+        "id": user.id,
+        "name": user.name,
+        "email": user.email,
+        "created_at": user.created_at.isoformat(),
+    }
+
+
+@auth_bp.route("/csrf-token", methods=["GET"])
+def get_csrf_token():
+    """Return a CSRF token for state-changing API requests."""
+    return jsonify({"csrf_token": generate_csrf()}), 200
 
 
 @auth_bp.route("/register", methods=["POST"])
@@ -66,12 +84,7 @@ def register():
             jsonify(
                 {
                     "message": "User registered successfully.",
-                    "user": {
-                        "id": user.id,
-                        "name": user.name,
-                        "email": user.email,
-                        "created_at": user.created_at.isoformat(),
-                    },
+                    "user": _serialize_user(user),
                 }
             ),
             201,
@@ -82,3 +95,56 @@ def register():
     except SQLAlchemyError:
         db.session.rollback()
         return jsonify({"error": "Database error occurred during registration."}), 500
+
+
+@auth_bp.route("/login", methods=["POST"])
+@limiter.limit("5 per minute")
+def login():
+    """Authenticate a user and establish a secure session."""
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"error": "Request body must be valid JSON."}), 400
+
+    raw_email = payload.get("email")
+    raw_password = payload.get("password")
+
+    errors: dict[str, str] = {}
+    if not isinstance(raw_email, str) or not raw_email.strip():
+        errors["email"] = "Email is required."
+    if not isinstance(raw_password, str) or not raw_password:
+        errors["password"] = "Password is required."
+
+    if errors:
+        return jsonify({"error": "Invalid input.", "details": errors}), 400
+
+    normalized_email = User.normalize_email(raw_email)
+    user = User.query.filter_by(email=normalized_email).first()
+
+    if user is None or not user.check_password(raw_password):
+        return jsonify({"error": "Invalid email or password."}), 401
+
+    login_user(user)
+    return (
+        jsonify(
+            {
+                "message": "Logged in successfully.",
+                "user": _serialize_user(user),
+            }
+        ),
+        200,
+    )
+
+
+@auth_bp.route("/logout", methods=["POST"])
+@login_required
+def logout():
+    """Clear the authenticated user session."""
+    logout_user()
+    return jsonify({"message": "Logged out successfully."}), 200
+
+
+@auth_bp.route("/me", methods=["GET"])
+@login_required
+def get_current_user():
+    """Return the currently authenticated user's profile details."""
+    return jsonify({"user": _serialize_user(current_user)}), 200

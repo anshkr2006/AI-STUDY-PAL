@@ -31,13 +31,14 @@ AI-Study-Pal-V2/
 │   │   ├── models/
 │   │   │   ├── __init__.py
 │   │   │   └── user.py       # User model with email normalization & Werkzeug hashing
-│   │   └── routes/
-│   │       ├── __init__.py
-│   │       ├── auth.py       # POST /api/auth/register endpoint
-│   │       └── health.py     # GET /api/health and GET /api/health/db endpoints
+│   │   ├── routes/
+│   │   │   ├── __init__.py
+│   │   │   ├── auth.py       # Auth endpoints (/register, /login, /logout, /me, /csrf-token)
+│   │   │   └── health.py     # GET /api/health and GET /api/health/db endpoints
 │   ├── migrations/           # Alembic / Flask-Migrate database migrations
 │   ├── tests/
 │   │   ├── __init__.py
+│   │   ├── test_auth.py      # Isolated login, logout, session, CSRF, rate-limit tests
 │   │   ├── test_auth_register.py # Isolated registration API tests
 │   │   ├── test_health.py    # Pytest health check tests
 │   │   └── test_user_model.py # Isolated User model tests
@@ -103,3 +104,9 @@ pytest
     - `201 Created`: User created (returns `id`, `name`, `email`, `created_at`; never returns passwords or hashes)
     - `400 Bad Request`: Invalid JSON or validation error
     - `409 Conflict`: Email already registered
+- `GET /api/auth/csrf-token` — Issue a CSRF token (`X-CSRFToken` header for state-changing requests)
+- `POST /api/auth/login` — Authenticate user and create an `HttpOnly`, `SameSite=Lax` session cookie (rate limited to `5 per minute`):
+  - **Request JSON:** `{"email": "ansh@example.com", "password": "SecurePassword123"}`
+  - **Responses:** `200 OK` (user object), `400 Bad Request`, `401 Unauthorized`, `429 Too Many Requests`
+- `POST /api/auth/logout` — Clear authenticated session (`200 OK`, `401 Unauthorized` if not logged in)
+- `GET /api/auth/me` — Return currently authenticated user (`200 OK`, `401 Unauthorized` if not logged in)

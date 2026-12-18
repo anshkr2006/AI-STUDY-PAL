@@ -1,13 +1,14 @@
 """User database model with email normalization and Werkzeug password hashing."""
 
 from datetime import datetime, timezone
+from flask_login import UserMixin
 from sqlalchemy.orm import validates
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from app.extensions import db
 
 
-class User(db.Model):
+class User(UserMixin, db.Model):
     """Represents a registered application user."""
 
     __tablename__ = "users"
