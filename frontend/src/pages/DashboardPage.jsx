@@ -8,6 +8,7 @@ import { NavIcon } from "../components/dashboard/NavIcon";
 import { Sidebar } from "../components/dashboard/Sidebar";
 import { MaterialsSection } from "../components/materials/MaterialsSection";
 import { PyqAnalyzerSection } from "../components/pyq/PyqAnalyzerSection";
+import { QuizzesSection } from "../components/quizzes/QuizzesSection";
 import { SubjectsSection } from "../components/subjects/SubjectsSection";
 import { SyllabusAnalyzerSection } from "../components/syllabus/SyllabusAnalyzerSection";
 import { DASHBOARD_NAV_ITEMS } from "../config/navigation";
@@ -23,6 +24,7 @@ export function DashboardPage() {
   const isMaterialsRoute = location.pathname.startsWith("/dashboard/materials");
   const isSyllabusRoute = location.pathname.startsWith("/dashboard/syllabus");
   const isPyqRoute = location.pathname.startsWith("/dashboard/pyq");
+  const isQuizzesRoute = location.pathname.startsWith("/dashboard/quizzes");
 
   const [activeNavId, setActiveNavId] = useState(
     isSubjectsRoute
@@ -33,6 +35,8 @@ export function DashboardPage() {
       ? "syllabus"
       : isPyqRoute
       ? "pyq"
+      : isQuizzesRoute
+      ? "quizzes"
       : "overview"
   );
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -53,9 +57,11 @@ export function DashboardPage() {
       setActiveNavId("syllabus");
     } else if (location.pathname.startsWith("/dashboard/pyq")) {
       setActiveNavId("pyq");
+    } else if (location.pathname.startsWith("/dashboard/quizzes")) {
+      setActiveNavId("quizzes");
     } else if (location.pathname === "/dashboard") {
       setActiveNavId((prev) =>
-        ["subjects", "materials", "syllabus", "pyq"].includes(prev)
+        ["subjects", "materials", "syllabus", "pyq", "quizzes"].includes(prev)
           ? "overview"
           : prev
       );
@@ -100,6 +106,8 @@ export function DashboardPage() {
       navigate("/dashboard/syllabus");
     } else if (id === "pyq") {
       navigate("/dashboard/pyq");
+    } else if (id === "quizzes") {
+      navigate("/dashboard/quizzes");
     } else {
       navigate("/dashboard");
     }
@@ -155,6 +163,8 @@ export function DashboardPage() {
               <SyllabusAnalyzerSection />
             ) : activeItem.id === "pyq" ? (
               <PyqAnalyzerSection />
+            ) : activeItem.id === "quizzes" ? (
+              <QuizzesSection />
             ) : activeItem.comingSoon ? (
               <ComingSoonPanel
                 item={activeItem}

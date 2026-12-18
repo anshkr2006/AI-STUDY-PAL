@@ -10,6 +10,7 @@ from app.routes.auth import auth_bp
 from app.routes.documents import documents_bp
 from app.routes.health import health_bp
 from app.routes.pyq import pyq_bp
+from app.routes.quizzes import quizzes_bp
 from app.routes.subjects import subjects_bp
 from app.routes.syllabus import syllabus_bp
 
@@ -95,5 +96,6 @@ def create_app(config_class: type[Config] = Config) -> Flask:
     app.register_blueprint(documents_bp, url_prefix="/api/documents")
     app.register_blueprint(syllabus_bp, url_prefix="/api/syllabus")
     app.register_blueprint(pyq_bp, url_prefix="/api/pyq")
+    app.register_blueprint(quizzes_bp, url_prefix="/api/quizzes")
 
     return app

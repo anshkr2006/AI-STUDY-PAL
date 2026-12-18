@@ -2,6 +2,7 @@
 
 from app.models.document import DocumentPage, StudyDocument
 from app.models.pyq import PyqAnalysis, PyqQuestion
+from app.models.quiz import QuizAttempt, QuizQuestionBank, QuizResponse
 from app.models.subject import Subject
 from app.models.syllabus_analysis import SyllabusAnalysis, SyllabusTopic
 from app.models.user import User
@@ -15,4 +16,7 @@ __all__ = [
     "SyllabusTopic",
     "PyqAnalysis",
     "PyqQuestion",
+    "QuizQuestionBank",
+    "QuizAttempt",
+    "QuizResponse",
 ]

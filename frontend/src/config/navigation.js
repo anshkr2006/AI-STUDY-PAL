@@ -33,7 +33,7 @@ export const DASHBOARD_NAV_ITEMS = [
     id: "quizzes",
     label: "Practice & Quizzes",
     description: "Targeted practice sets focused on your weakest topics.",
-    comingSoon: true,
+    comingSoon: false,
   },
   {
     id: "planner",
