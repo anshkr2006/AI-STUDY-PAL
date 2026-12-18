@@ -14,8 +14,8 @@ export const DASHBOARD_NAV_ITEMS = [
   {
     id: "materials",
     label: "Study Materials",
-    description: "Upload lecture notes, PDFs, and reference textbooks.",
-    comingSoon: true,
+    description: "Upload syllabus PDFs, lecture notes, and previous year question papers.",
+    comingSoon: false,
   },
   {
     id: "syllabus",

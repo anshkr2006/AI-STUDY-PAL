@@ -7,6 +7,7 @@ from flask_wtf.csrf import CSRFError
 from app.config import Config, WEAK_SECRET_KEYS, parse_cors_origins
 from app.extensions import csrf, db, limiter, login_manager, migrate
 from app.routes.auth import auth_bp
+from app.routes.documents import documents_bp
 from app.routes.health import health_bp
 from app.routes.subjects import subjects_bp
 
@@ -67,6 +68,10 @@ def create_app(config_class: type[Config] = Config) -> Flask:
     def handle_rate_limit(_error):
         return jsonify({"error": "Too many requests. Please try again later."}), 429
 
+    @app.errorhandler(413)
+    def handle_file_too_large(_error):
+        return jsonify({"error": "Uploaded file exceeds maximum allowed size."}), 413
+
     # Initialize database and migration extensions when a URI is configured
     if app.config.get("SQLALCHEMY_DATABASE_URI"):
         db.init_app(app)
@@ -85,5 +90,6 @@ def create_app(config_class: type[Config] = Config) -> Flask:
     app.register_blueprint(health_bp, url_prefix="/api")
     app.register_blueprint(auth_bp, url_prefix="/api/auth")
     app.register_blueprint(subjects_bp, url_prefix="/api/subjects")
+    app.register_blueprint(documents_bp, url_prefix="/api/documents")
 
     return app

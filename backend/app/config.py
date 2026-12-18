@@ -68,6 +68,15 @@ class Config:
     RATELIMIT_ENABLED = os.getenv("RATELIMIT_ENABLED", "true").lower() == "true"
     RATELIMIT_STORAGE_URI = os.getenv("RATELIMIT_STORAGE_URI", "memory://")
 
+    # Document upload security (stored outside publicly served folders)
+    UPLOAD_FOLDER = os.getenv(
+        "UPLOAD_FOLDER",
+        os.path.abspath(
+            os.path.join(os.path.dirname(__file__), "..", "instance", "uploads")
+        ),
+    )
+    MAX_CONTENT_LENGTH = int(os.getenv("MAX_UPLOAD_BYTES", str(20 * 1024 * 1024)))
+
     # Comma-separated list of trusted CORS origins
     CORS_ORIGINS = parse_cors_origins(
         os.getenv("CORS_ORIGINS", "http://localhost:5173")

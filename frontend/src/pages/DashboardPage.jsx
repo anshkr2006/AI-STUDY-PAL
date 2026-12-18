@@ -6,6 +6,7 @@ import { DashboardHeader } from "../components/dashboard/DashboardHeader";
 import { EmptyStateCard } from "../components/dashboard/EmptyStateCard";
 import { NavIcon } from "../components/dashboard/NavIcon";
 import { Sidebar } from "../components/dashboard/Sidebar";
+import { MaterialsSection } from "../components/materials/MaterialsSection";
 import { SubjectsSection } from "../components/subjects/SubjectsSection";
 import { DASHBOARD_NAV_ITEMS } from "../config/navigation";
 import { useAuth } from "../context/AuthContext";
@@ -17,9 +18,10 @@ export function DashboardPage() {
   const { subjectId } = useParams();
 
   const isSubjectsRoute = location.pathname.startsWith("/dashboard/subjects");
+  const isMaterialsRoute = location.pathname.startsWith("/dashboard/materials");
 
   const [activeNavId, setActiveNavId] = useState(
-    isSubjectsRoute ? "subjects" : "overview"
+    isSubjectsRoute ? "subjects" : isMaterialsRoute ? "materials" : "overview"
   );
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -33,8 +35,12 @@ export function DashboardPage() {
   useEffect(() => {
     if (location.pathname.startsWith("/dashboard/subjects")) {
       setActiveNavId("subjects");
+    } else if (location.pathname.startsWith("/dashboard/materials")) {
+      setActiveNavId("materials");
     } else if (location.pathname === "/dashboard") {
-      setActiveNavId((prev) => (prev === "subjects" ? "overview" : prev));
+      setActiveNavId((prev) =>
+        prev === "subjects" || prev === "materials" ? "overview" : prev
+      );
     }
   }, [location.pathname]);
 
@@ -70,6 +76,8 @@ export function DashboardPage() {
     setActiveNavId(id);
     if (id === "subjects") {
       navigate("/dashboard/subjects");
+    } else if (id === "materials") {
+      navigate("/dashboard/materials");
     } else {
       navigate("/dashboard");
     }
@@ -119,6 +127,8 @@ export function DashboardPage() {
                 }}
                 onSubjectsChanged={fetchOverviewSubjects}
               />
+            ) : activeItem.id === "materials" ? (
+              <MaterialsSection />
             ) : activeItem.comingSoon ? (
               <ComingSoonPanel
                 item={activeItem}

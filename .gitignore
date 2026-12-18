@@ -5,6 +5,8 @@ __pycache__/
 *.egg-info/
 .Python
 backend/venv/
+backend/instance/
+backend/uploads/
 .venv/
 venv/
 .pytest_cache/

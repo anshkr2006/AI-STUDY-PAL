@@ -34,6 +34,12 @@ class Subject(db.Model):
     )
 
     user = db.relationship("User", back_populates="subjects")
+    documents = db.relationship(
+        "StudyDocument",
+        back_populates="subject",
+        lazy="select",
+        cascade="all, delete-orphan",
+    )
 
     def to_dict(self) -> dict[str, object]:
         """Serialize subject fields into a JSON-safe dictionary."""
