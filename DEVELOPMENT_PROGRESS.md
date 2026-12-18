@@ -23,3 +23,8 @@ Branch: `v2-development` (backup at `backup-before-core-features`)
 - [x] **Phase 11 — Premium UI and UX Redesign** (Light/dark theme toggle, Framer Motion with reduced-motion, toast notifications, skeletons, profile/settings)
 - [x] **Phase 12 — Security, Testing and Optimization** (Full security audit, labelled educational dataset evaluation, backend/E2E/lint/build verification)
 - [x] **Phase 13 — Deployment Preparation** (Docker, Docker Compose, GitHub Actions CI, production config, comprehensive README.md)
+
+## Final Pre-Release Improvements
+- [x] Persisted study preferences (`default_daily_hours`, `default_quiz_difficulty`, `external_ai_consent`) in PostgreSQL (`users` table + `GET/PATCH /api/auth/preferences`)
+- [x] Route-based code splitting and lazy loading (`React.lazy` + `Suspense`) reducing main JS chunk to `265.32 kB`
+- [x] End-to-end Playwright verification for PYQ Analyzer, Adaptive Weakness Detection, AI Viva Simulator, Smart Revision System, and persisted preferences

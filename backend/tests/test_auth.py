@@ -155,3 +155,34 @@ def test_login_rate_limiting_returns_429(client):
     assert limited_res.get_json() == {
         "error": "Too many requests. Please try again later."
     }
+
+
+def test_preferences_persistence(client):
+    """GET/PATCH /api/auth/preferences should persist study preferences and consent."""
+    assert client.get("/api/auth/preferences").status_code == 401
+
+    headers = _get_csrf_headers(client)
+    client.post(
+        "/api/auth/login",
+        json={"email": "ansh@example.com", "password": "SecurePassword123"},
+        headers=headers,
+    )
+
+    patch_res = client.patch(
+        "/api/auth/preferences",
+        json={
+            "default_daily_hours": 4.5,
+            "default_quiz_difficulty": "hard",
+            "external_ai_consent": True,
+        },
+        headers=_get_csrf_headers(client),
+    )
+    assert patch_res.status_code == 200
+    prefs = patch_res.get_json()["preferences"]
+    assert prefs["default_daily_hours"] == 4.5
+    assert prefs["default_quiz_difficulty"] == "hard"
+    assert prefs["external_ai_consent"] is True
+
+    get_res = client.get("/api/auth/preferences")
+    assert get_res.status_code == 200
+    assert get_res.get_json()["preferences"] == prefs

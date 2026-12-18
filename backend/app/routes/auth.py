@@ -16,12 +16,17 @@ MIN_PASSWORD_LENGTH = 8
 
 
 def _serialize_user(user: User) -> dict[str, object]:
-    """Return safe public user fields without sensitive attributes."""
+    """Return safe public user fields and study preferences without sensitive attributes."""
     return {
         "id": user.id,
         "name": user.name,
         "email": user.email,
         "created_at": user.created_at.isoformat(),
+        "preferences": {
+            "default_daily_hours": user.default_daily_hours,
+            "default_quiz_difficulty": user.default_quiz_difficulty,
+            "external_ai_consent": user.external_ai_consent,
+        },
     }
 
 
@@ -148,3 +153,61 @@ def logout():
 def get_current_user():
     """Return the currently authenticated user's profile details."""
     return jsonify({"user": _serialize_user(current_user)}), 200
+
+
+@auth_bp.route("/preferences", methods=["GET"])
+@login_required
+def get_preferences():
+    """Return the authenticated user's persisted study preferences."""
+    return jsonify({"preferences": _serialize_user(current_user)["preferences"]}), 200
+
+
+@auth_bp.route("/preferences", methods=["PATCH"])
+@login_required
+def update_preferences():
+    """Update and persist the authenticated user's study preferences."""
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"error": "Request body must be valid JSON."}), 400
+
+    if "default_daily_hours" in payload:
+        try:
+            hours = float(payload["default_daily_hours"])
+        except (TypeError, ValueError):
+            return jsonify({"error": "default_daily_hours must be a number."}), 400
+        if not (0.5 <= hours <= 16.0):
+            return (
+                jsonify({"error": "default_daily_hours must be between 0.5 and 16."}),
+                400,
+            )
+        current_user.default_daily_hours = hours
+
+    if "default_quiz_difficulty" in payload:
+        diff = str(payload["default_quiz_difficulty"] or "").strip().lower()
+        if diff not in ("easy", "medium", "hard"):
+            return (
+                jsonify({"error": "default_quiz_difficulty must be easy, medium, or hard."}),
+                400,
+            )
+        current_user.default_quiz_difficulty = diff
+
+    if "external_ai_consent" in payload:
+        if not isinstance(payload["external_ai_consent"], bool):
+            return jsonify({"error": "external_ai_consent must be a boolean."}), 400
+        current_user.external_ai_consent = payload["external_ai_consent"]
+
+    try:
+        db.session.commit()
+        return (
+            jsonify(
+                {
+                    "message": "Preferences saved.",
+                    "preferences": _serialize_user(current_user)["preferences"],
+                    "user": _serialize_user(current_user),
+                }
+            ),
+            200,
+        )
+    except SQLAlchemyError:
+        db.session.rollback()
+        return jsonify({"error": "Database error occurred while saving preferences."}), 500

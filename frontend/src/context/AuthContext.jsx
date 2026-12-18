@@ -55,6 +55,17 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
+  const updatePreferences = useCallback(async (preferences) => {
+    const data = await apiRequest("/api/auth/preferences", {
+      method: "PATCH",
+      body: preferences,
+    });
+    if (data?.user) {
+      setUser(data.user);
+    }
+    return data;
+  }, []);
+
   const value = useMemo(
     () => ({
       user,
@@ -63,8 +74,9 @@ export function AuthProvider({ children }) {
       register,
       logout,
       refreshUser,
+      updatePreferences,
     }),
-    [user, isLoading, login, register, logout, refreshUser]
+    [user, isLoading, login, register, logout, refreshUser, updatePreferences]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

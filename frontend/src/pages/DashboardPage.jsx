@@ -1,22 +1,68 @@
 import { motion } from "framer-motion";
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { getAnalyticsOverview } from "../api/analytics";
 import { AnalyticsOverview } from "../components/dashboard/AnalyticsOverview";
 import { ComingSoonPanel } from "../components/dashboard/ComingSoonPanel";
 import { DashboardHeader } from "../components/dashboard/DashboardHeader";
 import { Sidebar } from "../components/dashboard/Sidebar";
-import { MaterialsSection } from "../components/materials/MaterialsSection";
-import { PlannerSection } from "../components/planner/PlannerSection";
-import { PyqAnalyzerSection } from "../components/pyq/PyqAnalyzerSection";
-import { QuizzesSection } from "../components/quizzes/QuizzesSection";
-import { RevisionSection } from "../components/revision/RevisionSection";
-import { SettingsSection } from "../components/settings/SettingsSection";
-import { SubjectsSection } from "../components/subjects/SubjectsSection";
-import { SyllabusAnalyzerSection } from "../components/syllabus/SyllabusAnalyzerSection";
-import { VivaSection } from "../components/viva/VivaSection";
 import { DASHBOARD_NAV_ITEMS } from "../config/navigation";
 import { useAuth } from "../context/AuthContext";
+
+const MaterialsSection = lazy(() =>
+  import("../components/materials/MaterialsSection").then((m) => ({
+    default: m.MaterialsSection,
+  }))
+);
+const PlannerSection = lazy(() =>
+  import("../components/planner/PlannerSection").then((m) => ({
+    default: m.PlannerSection,
+  }))
+);
+const PyqAnalyzerSection = lazy(() =>
+  import("../components/pyq/PyqAnalyzerSection").then((m) => ({
+    default: m.PyqAnalyzerSection,
+  }))
+);
+const QuizzesSection = lazy(() =>
+  import("../components/quizzes/QuizzesSection").then((m) => ({
+    default: m.QuizzesSection,
+  }))
+);
+const RevisionSection = lazy(() =>
+  import("../components/revision/RevisionSection").then((m) => ({
+    default: m.RevisionSection,
+  }))
+);
+const SettingsSection = lazy(() =>
+  import("../components/settings/SettingsSection").then((m) => ({
+    default: m.SettingsSection,
+  }))
+);
+const SubjectsSection = lazy(() =>
+  import("../components/subjects/SubjectsSection").then((m) => ({
+    default: m.SubjectsSection,
+  }))
+);
+const SyllabusAnalyzerSection = lazy(() =>
+  import("../components/syllabus/SyllabusAnalyzerSection").then((m) => ({
+    default: m.SyllabusAnalyzerSection,
+  }))
+);
+const VivaSection = lazy(() =>
+  import("../components/viva/VivaSection").then((m) => ({
+    default: m.VivaSection,
+  }))
+);
+
+function SectionFallback() {
+  return (
+    <div className="flex items-center justify-center gap-3 rounded-2xl border border-slate-800 bg-slate-900/60 py-14 text-sm text-slate-300">
+      <span className="h-4 w-4 animate-spin rounded-full border-2 border-indigo-400 border-t-transparent" />
+      <span>Loading module...</span>
+    </div>
+  );
+}
 
 export function DashboardPage() {
   const { user, logout } = useAuth();
@@ -188,7 +234,8 @@ export function DashboardPage() {
             transition={{ duration: 0.18 }}
             className="mx-auto max-w-6xl space-y-6"
           >
-            {activeItem.id === "subjects" ? (
+            <Suspense fallback={<SectionFallback />}>
+              {activeItem.id === "subjects" ? (
               <SubjectsSection
                 selectedSubjectId={subjectId || null}
                 onClearSelectedSubject={() => {
@@ -228,6 +275,7 @@ export function DashboardPage() {
                 onRefresh={fetchOverviewAnalytics}
               />
             )}
+            </Suspense>
           </motion.div>
         </main>
       </div>

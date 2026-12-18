@@ -55,7 +55,7 @@ flowchart LR
 ## Key API Endpoints
 
 - **Health**: `GET /api/health`, `GET /api/health/db`
-- **Auth**: `GET /api/auth/csrf-token`, `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`
+- **Auth**: `GET /api/auth/csrf-token`, `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`, `GET/PATCH /api/auth/preferences`
 - **Subjects**: `GET/POST /api/subjects`, `GET/PATCH/DELETE /api/subjects/<id>`
 - **Documents**: `GET/POST /api/documents`, `GET/DELETE /api/documents/<id>`, `GET /api/documents/<id>/preview`, `GET /api/documents/<id>/download`
 - **Syllabus Gap**: `POST /api/syllabus/extract`, `POST /api/syllabus/analyze`, `GET /api/syllabus/analyses`, `GET/DELETE /api/syllabus/analyses/<id>`
@@ -106,10 +106,10 @@ Frontend: `http://localhost:5173` · Backend: `http://127.0.0.1:5000`
 
 ## Test Results
 
-- **Backend (`pytest -v`)**: `43 passed` (covering Auth, Security/CORS, Subjects, Documents, Syllabus Gap, PYQ, Quizzes, Weakness, Planner, Viva, Revision, Analytics, AI/RAG, and Labelled NLP Evaluation).
+- **Backend (`pytest -v`)**: `44 passed` (covering Auth, Preferences Persistence, Security/CORS, Subjects, Documents, Syllabus Gap, PYQ, Quizzes, Weakness, Planner, Viva, Revision, Analytics, AI/RAG, and Labelled NLP Evaluation).
 - **Labelled NLP Evaluation (`test_nlp_evaluation.py`)**: `6/6 (100.0%)` syllabus coverage classification, `6/6 (100.0%)` PYQ topic classification on the manually labelled test set.
-- **Frontend Production Build (`npm run build`)**: Succeeds cleanly with Vite.
-- **Playwright Isolated Chromium E2E**: Verified Signup, Login, all 10 dashboard routes, theme toggle, desktop & mobile (`390x844`) responsiveness, and Logout with `0` unexpected console/page errors.
+- **Frontend Production Build (`npm run build`)**: Route-based code splitting via `React.lazy` + `Suspense` (main chunk `265.32 kB` / `84.14 kB` gzipped, zero >500 kB warnings).
+- **Playwright Isolated Chromium E2E**: Verified Signup, Login, Subject creation, PDF uploads, Syllabus Gap, PYQ Analyzer, Quizzes, Adaptive Weakness Detection, Study Planner, AI Viva, Smart Revision, Persisted Preferences, Theme Toggle, desktop & mobile (`390x844`) responsiveness, and Logout with `0` unexpected console/page errors.
 
 ## Known Limitations
 

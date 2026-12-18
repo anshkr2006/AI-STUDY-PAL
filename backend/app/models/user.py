@@ -28,6 +28,9 @@ class User(UserMixin, db.Model):
         default=lambda: datetime.now(timezone.utc),
         onupdate=lambda: datetime.now(timezone.utc),
     )
+    default_daily_hours = db.Column(db.Float, nullable=False, default=3.0)
+    default_quiz_difficulty = db.Column(db.String(20), nullable=False, default="medium")
+    external_ai_consent = db.Column(db.Boolean, nullable=False, default=False)
 
     subjects = db.relationship(
         "Subject",

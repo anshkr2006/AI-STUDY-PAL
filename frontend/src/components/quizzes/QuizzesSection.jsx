@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useAuth } from "../../context/AuthContext";
 import {
   createManualQuestion,
   listQuizAttempts,
@@ -11,13 +12,16 @@ import { NavIcon } from "../dashboard/NavIcon";
 import { WeaknessPanel } from "./WeaknessPanel";
 
 export function QuizzesSection() {
+  const { user } = useAuth();
   const [subjects, setSubjects] = useState([]);
   const [attempts, setAttempts] = useState([]);
   const [topicAccuracy, setTopicAccuracy] = useState([]);
 
   const [subjectId, setSubjectId] = useState("");
   const [topicName, setTopicName] = useState("");
-  const [difficulty, setDifficulty] = useState("medium");
+  const [difficulty, setDifficulty] = useState(
+    user?.preferences?.default_quiz_difficulty || "medium"
+  );
   const [questionCount, setQuestionCount] = useState(5);
   const [timeLimitMin, setTimeLimitMin] = useState(5);
 

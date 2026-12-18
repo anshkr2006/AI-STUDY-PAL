@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useAuth } from "../../context/AuthContext";
 import {
   createPlan,
   deletePlan,
@@ -11,13 +12,16 @@ import { EmptyStateCard } from "../dashboard/EmptyStateCard";
 import { NavIcon } from "../dashboard/NavIcon";
 
 export function PlannerSection() {
+  const { user } = useAuth();
   const [subjects, setSubjects] = useState([]);
   const [plans, setPlans] = useState([]);
   const [activePlan, setActivePlan] = useState(null);
 
   const [title, setTitle] = useState("");
   const [examDate, setExamDate] = useState("");
-  const [dailyHours, setDailyHours] = useState(3);
+  const [dailyHours, setDailyHours] = useState(
+    user?.preferences?.default_daily_hours ?? 3
+  );
   const [targetMarks, setTargetMarks] = useState(85);
   const [selectedSubjectIds, setSelectedSubjectIds] = useState([]);
   const [completedInput, setCompletedInput] = useState("");
