@@ -1,68 +1,84 @@
-# AI Study Pal
+# AI Study Pal V2
 
-AI Study Pal is a beginner-friendly AI-based study assistant project designed to help students with productivity, learning support, and smart interaction features.
+An adaptive academic intelligence platform for university students.
 
----
+## Planned Features (Future Phases)
 
-## Features
+1. Syllabus vs Notes Gap Analyzer
+2. Previous Year Question Paper Analysis
+3. Adaptive Weakness Detection
+4. Personalized Study Planner
+5. AI Viva Simulator
+6. Performance Analytics
 
-- AI-powered study assistance
-- Basic NLP-based interaction
-- Productivity-focused design
-- Simple and user-friendly interface
-- Machine learning model integration
-- Data analysis support
+## Tech Stack
 
----
-
-## Technologies Used
-
-- Python
-- Flask
-- Machine Learning
-- NLP
-- HTML/CSS
-- JavaScript
-
----
+- **Frontend:** React, Vite, Tailwind CSS
+- **Backend:** Python Flask (REST APIs, Application Factory + Blueprints)
+- **Database (Phase 2+):** PostgreSQL, SQLAlchemy, Flask-Migrate
+- **Testing:** Pytest
+- **Version Control:** Git
 
 ## Project Structure
 
-```bash
-AI-Study-Pal/
-│
-├── app.py
-├── data_analysis.py
-├── ml_model.py
-├── nlp_module.py
-├── train_model.py
-├── model.pkl
-│
-├── templates/
-├── static/
-│
+```text
+AI-Study-Pal-V2/
+├── backend/
+│   ├── app/
+│   │   ├── __init__.py       # Flask application factory (create_app)
+│   │   ├── config.py         # Environment-based configuration
+│   │   └── routes/
+│   │       ├── __init__.py
+│   │       └── health.py     # GET /api/health endpoint
+│   ├── tests/
+│   │   ├── __init__.py
+│   │   └── test_health.py    # Pytest health check test
+│   ├── .env.example          # Example backend environment variables
+│   ├── requirements.txt      # Python dependencies
+│   └── run.py                # Flask development server entrypoint
+├── frontend/
+│   ├── src/
+│   │   ├── App.jsx           # Root component with backend health status
+│   │   ├── index.css         # Tailwind CSS entry
+│   │   └── main.jsx          # React entrypoint
+│   ├── .env.example          # Example frontend environment variables
+│   ├── index.html
+│   ├── package.json
+│   └── vite.config.js
+├── .gitignore
 └── README.md
+```
 
-What I Learned-
+## Setup & Run (Windows PowerShell)
 
-Project structuring
-Machine learning workflow basics
-NLP integration
-Flask application development
-Logic building and debugging
+### 1. Backend Setup
 
-Future Improvements-
+```powershell
+cd backend
+python -m venv venv
+.\venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+Copy-Item .env.example .env
+python run.py
+```
 
-Better AI responses
-Improved UI/UX
-More advanced NLP features
-User authentication system
-Cloud deployment
+The backend runs at `http://127.0.0.1:5000` (health check: `GET http://127.0.0.1:5000/api/health`).
 
-## Author
+### 2. Frontend Setup
 
-Ansh Kumar  
-GitHub:https://github.com/anshkr2006
+```powershell
+cd frontend
+npm install
+Copy-Item .env.example .env
+npm run dev
+```
 
+The frontend runs at `http://localhost:5173`.
 
+### 3. Run Backend Tests
 
+```powershell
+cd backend
+.\venv\Scripts\Activate.ps1
+pytest
+```
