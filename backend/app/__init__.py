@@ -6,6 +6,7 @@ from flask_wtf.csrf import CSRFError
 
 from app.config import Config, WEAK_SECRET_KEYS, parse_cors_origins
 from app.extensions import csrf, db, limiter, login_manager, migrate
+from app.routes.analytics import analytics_bp
 from app.routes.auth import auth_bp
 from app.routes.documents import documents_bp
 from app.routes.health import health_bp
@@ -105,5 +106,6 @@ def create_app(config_class: type[Config] = Config) -> Flask:
     app.register_blueprint(planner_bp, url_prefix="/api/planner")
     app.register_blueprint(viva_bp, url_prefix="/api/viva")
     app.register_blueprint(revision_bp, url_prefix="/api/revision")
+    app.register_blueprint(analytics_bp, url_prefix="/api/analytics")
 
     return app
