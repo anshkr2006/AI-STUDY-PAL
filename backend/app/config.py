@@ -6,6 +6,16 @@ from dotenv import load_dotenv
 load_dotenv()
 
 
+def _normalize_database_url(raw_url: str) -> str:
+    """Normalize PostgreSQL URLs to use the psycopg (v3) SQLAlchemy dialect."""
+    url = raw_url.strip()
+    if url.startswith("postgres://"):
+        return "postgresql+psycopg://" + url[len("postgres://") :]
+    if url.startswith("postgresql://"):
+        return "postgresql+psycopg://" + url[len("postgresql://") :]
+    return url
+
+
 class Config:
     """Base configuration class."""
 
@@ -13,8 +23,8 @@ class Config:
     FLASK_ENV = os.getenv("FLASK_ENV", "development")
     DEBUG = os.getenv("FLASK_DEBUG", "true").lower() == "true"
 
-    # Database URI prepared for Phase 2 (PostgreSQL)
-    SQLALCHEMY_DATABASE_URI = os.getenv("DATABASE_URL", "")
+    # PostgreSQL connection URI (Phase 2+)
+    SQLALCHEMY_DATABASE_URI = _normalize_database_url(os.getenv("DATABASE_URL", ""))
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
     # Comma-separated list of allowed CORS origins
