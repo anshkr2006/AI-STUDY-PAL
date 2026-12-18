@@ -57,9 +57,12 @@ const VivaSection = lazy(() =>
 
 function SectionFallback() {
   return (
-    <div className="flex items-center justify-center gap-3 rounded-2xl border border-slate-800 bg-slate-900/60 py-14 text-sm text-slate-300">
-      <span className="h-4 w-4 animate-spin rounded-full border-2 border-indigo-400 border-t-transparent" />
-      <span>Loading module...</span>
+    <div className="space-y-4 animate-pulse" aria-busy="true" aria-label="Loading module">
+      <div className="h-24 rounded-2xl border border-slate-800 bg-slate-900/60" />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="h-44 rounded-2xl border border-slate-800 bg-slate-900/60" />
+        <div className="h-44 rounded-2xl border border-slate-800 bg-slate-900/60" />
+      </div>
     </div>
   );
 }
@@ -229,9 +232,9 @@ export function DashboardPage() {
         <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8">
           <motion.div
             key={activeItem.id}
-            initial={{ opacity: 0, y: 6 }}
+            initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.18 }}
+            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
             className="mx-auto max-w-6xl space-y-6"
           >
             <Suspense fallback={<SectionFallback />}>

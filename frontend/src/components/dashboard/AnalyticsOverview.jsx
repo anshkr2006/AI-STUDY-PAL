@@ -1,4 +1,5 @@
 import { useNavigate } from "react-router-dom";
+import { AnimatedProgressBar } from "../motion/ScrollPrimitives";
 import { EmptyStateCard } from "./EmptyStateCard";
 import { NavIcon } from "./NavIcon";
 
@@ -7,9 +8,17 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center gap-3 rounded-2xl border border-slate-800 bg-slate-900/60 py-14 text-sm text-slate-300">
-        <span className="h-4 w-4 animate-spin rounded-full border-2 border-indigo-400 border-t-transparent" />
-        <span>Loading academic analytics...</span>
+      <div className="space-y-6 animate-pulse" aria-busy="true" aria-label="Loading academic analytics">
+        <div className="h-28 rounded-2xl border border-slate-800 bg-slate-900/60" />
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          {[0, 1, 2, 3].map((idx) => (
+            <div key={idx} className="h-24 rounded-2xl border border-slate-800 bg-slate-900/60" />
+          ))}
+        </div>
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <div className="h-56 rounded-2xl border border-slate-800 bg-slate-900/60" />
+          <div className="h-56 rounded-2xl border border-slate-800 bg-slate-900/60" />
+        </div>
       </div>
     );
   }
@@ -157,12 +166,11 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
                           {s.syllabus_coverage !== null ? `${s.syllabus_coverage}%` : "Not analyzed"}
                         </span>
                       </div>
-                      <div className="h-1.5 w-full rounded-full bg-slate-800 overflow-hidden">
-                        <div
-                          className="h-full bg-indigo-500"
-                          style={{ width: `${s.syllabus_coverage ?? 0}%` }}
-                        />
-                      </div>
+                      <AnimatedProgressBar
+                        percent={s.syllabus_coverage ?? 0}
+                        className="h-1.5 w-full rounded-full bg-slate-800 overflow-hidden"
+                        barClassName="h-full w-full origin-left rounded-full bg-indigo-500"
+                      />
                     </div>
                     <div>
                       <div className="flex justify-between text-slate-400 mb-1">
@@ -171,12 +179,11 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
                           {s.quiz_accuracy !== null ? `${s.quiz_accuracy}%` : "No quizzes"}
                         </span>
                       </div>
-                      <div className="h-1.5 w-full rounded-full bg-slate-800 overflow-hidden">
-                        <div
-                          className="h-full bg-emerald-500"
-                          style={{ width: `${s.quiz_accuracy ?? 0}%` }}
-                        />
-                      </div>
+                      <AnimatedProgressBar
+                        percent={s.quiz_accuracy ?? 0}
+                        className="h-1.5 w-full rounded-full bg-slate-800 overflow-hidden"
+                        barClassName="h-full w-full origin-left rounded-full bg-emerald-500"
+                      />
                     </div>
                   </div>
                 </button>

@@ -1,3 +1,4 @@
+import { motion } from "framer-motion";
 import { useEffect } from "react";
 import { DASHBOARD_NAV_ITEMS } from "../../config/navigation";
 import { NavIcon } from "./NavIcon";
@@ -37,19 +38,27 @@ export function Sidebar({
             onClick={() => handleNavClick(item.id)}
             title={isCollapsed ? item.label : undefined}
             aria-current={isActive ? "page" : undefined}
-            className={`w-full flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition cursor-pointer ${
+            className={`relative w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition cursor-pointer ${
               isActive
-                ? "bg-indigo-500/15 text-indigo-300 border border-indigo-500/30"
-                : "text-slate-400 border border-transparent hover:bg-slate-800/70 hover:text-slate-100"
+                ? "text-indigo-200"
+                : "text-slate-400 hover:bg-slate-800/70 hover:text-slate-100"
             } ${isCollapsed ? "justify-center" : "justify-between"}`}
           >
-            <span className="flex items-center gap-3 min-w-0">
+            {isActive && (
+              <motion.span
+                layoutId={isCollapsed ? "sidebar-pill-collapsed" : "sidebar-pill"}
+                transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                className="absolute inset-0 rounded-xl border border-indigo-500/35 bg-gradient-to-r from-indigo-500/20 to-violet-500/10"
+                aria-hidden="true"
+              />
+            )}
+            <span className="relative flex items-center gap-3 min-w-0">
               <NavIcon id={item.id} />
               {!isCollapsed && <span className="truncate">{item.label}</span>}
             </span>
 
             {!isCollapsed && item.comingSoon && (
-              <span className="shrink-0 rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium text-slate-400 border border-slate-700/80">
+              <span className="relative shrink-0 rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium text-slate-400 border border-slate-700/80">
                 Soon
               </span>
             )}

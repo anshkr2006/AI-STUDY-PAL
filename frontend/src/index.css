@@ -1,5 +1,22 @@
 @import "tailwindcss";
 
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
+    letter-spacing: -0.02em;
+  }
+
+  :focus-visible {
+    outline: 2px solid rgb(129 140 248);
+    outline-offset: 2px;
+  }
+}
+
 /* Light theme surface adaptation when data-theme="light" is active */
 html[data-theme="light"] body {
   background-color: #f8fafc;
@@ -7,7 +24,9 @@ html[data-theme="light"] body {
 }
 
 html[data-theme="light"] .bg-slate-950,
+html[data-theme="light"] .bg-slate-950\/95,
 html[data-theme="light"] .bg-slate-950\/90,
+html[data-theme="light"] .bg-slate-950\/80,
 html[data-theme="light"] .bg-slate-950\/75,
 html[data-theme="light"] .bg-slate-950\/70,
 html[data-theme="light"] .bg-slate-950\/60 {
@@ -15,11 +34,17 @@ html[data-theme="light"] .bg-slate-950\/60 {
 }
 
 html[data-theme="light"] .bg-slate-900,
+html[data-theme="light"] .bg-slate-900\/90,
 html[data-theme="light"] .bg-slate-900\/80,
 html[data-theme="light"] .bg-slate-900\/75,
 html[data-theme="light"] .bg-slate-900\/70,
 html[data-theme="light"] .bg-slate-900\/60 {
   background-color: #ffffff !important;
+}
+
+html[data-theme="light"] .bg-slate-800\/80,
+html[data-theme="light"] .bg-slate-800\/60 {
+  background-color: #f1f5f9 !important;
 }
 
 html[data-theme="light"] .border-slate-800,
@@ -39,9 +64,15 @@ html[data-theme="light"] .text-slate-400 {
   color: #475569 !important;
 }
 
+/* Keep solid indigo/violet CTA buttons crisp white in light mode */
+html[data-theme="light"] .bg-indigo-600,
+html[data-theme="light"] .bg-indigo-500,
+html[data-theme="light"] .from-indigo-600 {
+  color: #ffffff !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
+  html {
+    scroll-behavior: auto;
   }
 }
