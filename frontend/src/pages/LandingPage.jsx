@@ -4,241 +4,283 @@ import {
   useMotionValueEvent,
   useScroll,
 } from "framer-motion";
+import {
+  ArrowRight,
+  BarChart3,
+  BookOpenCheck,
+  CalendarClock,
+  ChevronDown,
+  FileSearch,
+  GitBranch,
+  GraduationCap,
+  Menu,
+  Mic,
+  Moon,
+  RotateCw,
+  ShieldCheck,
+  Sparkles,
+  Sun,
+  Target,
+  X,
+} from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
   AnimatedProgressBar,
-  ParallaxLayer,
+  ContainerScrollReveal,
   RevealOnScroll,
   ScrollProgressBar,
+  SplitTextReveal,
   StaggerGroup,
   StaggerItem,
 } from "../components/motion/ScrollPrimitives";
 import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
 
-const HERO_TABS = [
+const PREVIEW_TABS = [
+  {
+    id: "overview",
+    label: "Dashboard Overview",
+    badge: "Demonstration Data · Sample Course",
+    kpis: [
+      { label: "Syllabus Coverage", value: "68%", accent: "text-[#6366F1]" },
+      { label: "Quiz Accuracy", value: "74%", accent: "text-[#34D399]" },
+      { label: "Weak Concepts", value: "2", accent: "text-amber-300" },
+      { label: "Revision Due", value: "6", accent: "text-[#A78BFA]" },
+    ],
+    rows: [
+      { title: "Recommended: Strengthen Boolean Algebra (Prereq)", badge: "Priority 1", pct: 42, note: "Triggered by <60% quiz score in 4-Variable K-Maps" },
+      { title: "Unit 5 · Cache & Virtual Memory", badge: "Covered", pct: 84, note: "Lecture_Notes_U5.pdf · Page 4" },
+      { title: "Unit 1 · Gray & BCD Codes", badge: "Covered", pct: 88, note: "Lecture_Notes_U1.pdf · Page 2" },
+    ],
+  },
   {
     id: "gaps",
     label: "Gap Analysis",
-    badge: "Sample Course · DECA (Demo)",
-    headline: "Syllabus Coverage vs. Lecture Notes",
-    metric: "68.4%",
-    metricLabel: "Weighted Coverage",
+    badge: "Demonstration Data · Syllabus vs Notes",
+    kpis: [
+      { label: "Covered", value: "14", accent: "text-[#34D399]" },
+      { label: "Partial / Mention", value: "11", accent: "text-amber-300" },
+      { label: "Missing", value: "6", accent: "text-rose-300" },
+      { label: "Formula", value: "Verified", accent: "text-[#A78BFA]" },
+    ],
     rows: [
-      { title: "Unit 1 · Gray & BCD Codes", status: "Covered", pct: 86, ref: "Lecture_Notes_U1.pdf · p. 4" },
-      { title: "Unit 2 · 4-Variable K-Maps", status: "Partial", pct: 48, ref: "Tutorial_Sheet_2.pdf · p. 1" },
-      { title: "Unit 5 · Cache & Virtual Memory", status: "Covered", pct: 82, ref: "Memory_Notes.pdf · p. 9" },
+      { title: "Cache Memory & Virtual Memory", badge: "Explanatory", pct: 84, note: "Matched in lecture notes (p. 4)" },
+      { title: "UV-EPROM (matched via EPROM)", badge: "Assignment Mention", pct: 39, note: "Capped at 39% — upload lecture prose" },
+      { title: "Mealy Machine Circuits", badge: "Missing", pct: 8, note: "Scheduled automatically in Study Planner" },
     ],
   },
   {
-    id: "pyq",
-    label: "PYQ Engine",
-    badge: "Sample Course · 5-Year Papers (Demo)",
-    headline: "High-Yield Exam Topic Frequency",
-    metric: "14",
-    metricLabel: "Repeated Clusters",
-    rows: [
-      { title: "K-Map Minimization & Don't Cares", status: "4x Asked", pct: 92, ref: "2022, 2023, 2024, 2025" },
-      { title: "SRAM vs DRAM & Cache Mapping", status: "3x Asked", pct: 76, ref: "2022, 2024, 2025" },
-      { title: "Mealy vs Moore FSM Design", status: "2x Asked", pct: 58, ref: "2023, 2025" },
-    ],
-  },
-  {
-    id: "planner",
+    id: "plan",
     label: "Study Plan",
-    badge: "Exam in 6 Days · Survival Mode (Demo)",
-    headline: "Prerequisite-Ordered Daily Queue",
-    metric: "2.5h",
-    metricLabel: "Daily Focus Target",
+    badge: "Demonstration Data · 6 Days Left",
+    kpis: [
+      { label: "Daily Target", value: "2.5h", accent: "text-[#6366F1]" },
+      { label: "Mode", value: "Survival", accent: "text-amber-300" },
+      { label: "Tasks Done", value: "5/12", accent: "text-[#34D399]" },
+      { label: "Prereq Order", value: "Active", accent: "text-[#A78BFA]" },
+    ],
     rows: [
-      { title: "1. Boolean Algebra (Prereq Fix)", status: "Priority 1", pct: 100, ref: "1.0h · Weak Prereq" },
-      { title: "2. K-Maps Simplification", status: "Priority 2", pct: 60, ref: "1.0h · High PYQ Weight" },
-      { title: "3. SM-2 Flashcards Due", status: "Due Today", pct: 40, ref: "0.5h · 8 Cards" },
+      { title: "1. Boolean Algebra Review", badge: "1.0h Today", pct: 100, note: "Prerequisite for K-Maps" },
+      { title: "2. 4-Variable K-Map Practice", badge: "1.0h Today", pct: 60, note: "Asked 4x in past papers" },
+      { title: "3. SM-2 Flashcard Recall", badge: "0.5h Today", pct: 40, note: "6 cards due today" },
     ],
   },
 ];
 
-const FEATURES = [
+const STICKY_FEATURES = [
   {
-    id: "syllabus",
-    tag: "Differentiator",
-    title: "Syllabus vs. Notes Gap Analyzer",
-    summary: "Extracts units and topics from university syllabus PDFs, compares them against your notes, and pinpoints missing or assignment-only topics with exact page numbers.",
-    highlight: "Separates assignment mentions from real explanatory lecture notes.",
-    accent: "from-indigo-500/20 to-violet-500/10 border-indigo-500/30",
+    id: "gap",
+    step: "01",
+    icon: FileSearch,
+    title: "Syllabus Gap Analyzer",
+    description:
+      "Parse units and topics directly from your university syllabus PDF, edit them anytime, and compare them against your notes with exact page references—separating assignment mentions from true lecture coverage.",
+    demoTitle: "Syllabus vs. Notes Gap Matrix (Demo)",
+    demoItems: [
+      { name: "Cache Memory & Virtual Memory", tag: "Covered · Notes p. 4", pct: 84, color: "bg-[#34D399]" },
+      { name: "UV-EPROM (via EPROM)", tag: "Assignment Mention · 39%", pct: 39, color: "bg-amber-400" },
+      { name: "Mealy State Machine Circuits", tag: "Missing · 0%", pct: 6, color: "bg-rose-400" },
+    ],
   },
   {
     id: "pyq",
-    tag: "Exam Intel",
-    title: "Previous Year Question Analyzer",
-    summary: "Extracts multi-line questions, exam years, and marks from past papers, groups them by syllabus topic, and clusters semantically repeated concepts.",
-    highlight: "Evidence-linked question clusters with interactive marks distribution.",
-    accent: "from-violet-500/20 to-fuchsia-500/10 border-violet-500/30",
-  },
-  {
-    id: "quiz",
-    tag: "Assessment",
-    title: "Source-Grounded Adaptive Quizzes",
-    summary: "Generates MCQs grounded strictly in your explanatory study materials with answer hiding until submission, timers, and detailed page-cited explanations.",
-    highlight: "Skips header noise and assignment prompts automatically.",
-    accent: "from-cyan-500/20 to-indigo-500/10 border-cyan-500/30",
+    step: "02",
+    icon: BookOpenCheck,
+    title: "Previous Year Paper Intelligence",
+    description:
+      "Extract multi-line questions, exam years, and marks from past papers. Group questions by syllabus topic and cluster semantically repeated concepts so you know which units carry historical weight.",
+    demoTitle: "Repeated Concept Clusters (Demo)",
+    demoItems: [
+      { name: "K-Map Simplification (Unit 2)", tag: "4x Repeated · 2022–2025", pct: 90, color: "bg-[#6366F1]" },
+      { name: "SRAM vs DRAM & Cache (Unit 5)", tag: "3x Repeated · 5 Marks", pct: 74, color: "bg-[#A78BFA]" },
+      { name: "Race-Around in JK Flip-Flop (Unit 4)", tag: "2x Repeated · 5 Marks", pct: 55, color: "bg-[#6366F1]" },
+    ],
   },
   {
     id: "weakness",
-    tag: "Graph Engine",
-    title: "Prerequisite Weakness Detection",
-    summary: "Uses NetworkX concept dependency graphs and real quiz attempts to separate untested topics from genuine weak concepts—and diagnoses missing prerequisites first.",
-    highlight: "Struggling with K-Maps? Automatically surfaces Boolean Algebra.",
-    accent: "from-amber-500/20 to-rose-500/10 border-amber-500/30",
+    step: "03",
+    icon: GitBranch,
+    title: "Adaptive Weakness Detection",
+    description:
+      "Distinguish untested topics from genuine weak concepts using actual quiz attempts. A NetworkX prerequisite dependency graph surfaces foundational gaps before you drill advanced topics.",
+    demoTitle: "Prerequisite Dependency Diagnosis (Demo)",
+    demoItems: [
+      { name: "Boolean Algebra (Prerequisite)", tag: "Diagnose First · Foundational", pct: 45, color: "bg-amber-400" },
+      { name: "4-Variable K-Maps", tag: "Weak (< 60%) · 2 Attempts", pct: 35, color: "bg-rose-400" },
+      { name: "Gray & Excess-3 Codes", tag: "Mastered (90%)", pct: 90, color: "bg-[#34D399]" },
+    ],
   },
   {
     id: "planner",
-    tag: "Scheduling",
-    title: "Dynamic Study Planner",
-    summary: "Builds daily and weekly schedules around your exam date, daily hours, prerequisite order, PYQ weight, and missed-task rescheduling—plus Exam Survival Mode.",
-    highlight: "Respects prerequisite order and auto-rebalances missed sessions.",
-    accent: "from-emerald-500/20 to-teal-500/10 border-emerald-500/30",
+    step: "04",
+    icon: CalendarClock,
+    title: "Personalized Study Planner",
+    description:
+      "Generate daily and weekly study schedules based on your exam date, daily study hours, prerequisite order, syllabus gaps, and PYQ importance—with one-click missed-task rescheduling and Exam Survival Mode.",
+    demoTitle: "Prerequisite-Ordered Schedule (Demo)",
+    demoItems: [
+      { name: "Day 1 · Boolean Algebra (1.0h)", tag: "Prerequisite · Scheduled", pct: 100, color: "bg-[#34D399]" },
+      { name: "Day 1 · K-Map Reduction (1.0h)", tag: "High PYQ Priority", pct: 72, color: "bg-[#6366F1]" },
+      { name: "Day 2 · Mealy FSM Design (1.5h)", tag: "Missing Coverage", pct: 48, color: "bg-[#A78BFA]" },
+    ],
   },
+];
+
+const BENTO_CARDS = [
   {
     id: "viva",
-    tag: "Active Recall",
-    title: "AI Viva & SM-2 Revision",
-    summary: "Practice one-question-at-a-time oral viva exams with rubric feedback alongside an SM-2 spaced repetition flashcard queue tuned to your recall history.",
-    highlight: "Local-first processing; explicit consent required before any external AI.",
-    accent: "from-sky-500/20 to-indigo-500/10 border-sky-500/30",
+    icon: Mic,
+    title: "AI Viva Simulator",
+    description:
+      "Practice one-question-at-a-time oral exams grounded in your uploaded materials, with adaptive follow-up questions and rubric clarity feedback.",
+    meta: "Interactive turn-by-turn oral evaluation",
+    span: "md:col-span-2",
+  },
+  {
+    id: "revision",
+    icon: RotateCw,
+    title: "Smart Revision",
+    description:
+      "SM-2 spaced repetition flashcards with Today's Revision Queue and adaptive recall intervals.",
+    meta: "Connected to quiz performance",
+    span: "md:col-span-1",
+  },
+  {
+    id: "quizzes",
+    icon: Target,
+    title: "Practice Quizzes",
+    description:
+      "Source-grounded and manual MCQs with timers, strict answer hiding before submission, and page-cited explanations.",
+    meta: "Easy, Medium & Hard tiers",
+    span: "md:col-span-1",
+  },
+  {
+    id: "analytics",
+    icon: BarChart3,
+    title: "Performance Analytics",
+    description:
+      "Subject-wise syllabus coverage, quiz accuracy trends, weak vs. strong concepts, and real study plan completion metrics.",
+    meta: "100% backed by PostgreSQL records",
+    span: "md:col-span-2",
   },
 ];
 
-const SHOWCASE_STEPS = [
+const FAQ_ITEMS = [
   {
-    step: "01",
-    title: "Upload & Index With Page Provenance",
-    body: "Upload syllabi, lecture notes, and past papers outside public directories. PyMuPDF extracts text page-by-page so every insight traces back to an exact page number.",
-    previewTitle: "Document Pipeline · Page Provenance",
-    previewItems: [
-      { label: "DECA_Syllabus_2025.pdf", meta: "6 units · 63 topics extracted", pct: 100 },
-      { label: "Memory_Architecture_Notes.pdf", meta: "18 pages · Explanatory prose", pct: 100 },
-      { label: "Sample_PYQ_2025.pdf", meta: "6 questions · Marks & year parsed", pct: 100 },
-    ],
+    q: "What study materials are supported?",
+    a: "You can upload PDF syllabi, lecture notes, tutorial sheets, and previous year question papers (PYQs). Text is extracted page-by-page using PyMuPDF so every reference preserves its exact document title and page number.",
   },
   {
-    step: "02",
-    title: "Expose Hidden Coverage Gaps",
-    body: "TF-IDF + optional local embeddings compare each syllabus topic against your notes, distinguishing true lecture explanations from bare assignment mentions.",
-    previewTitle: "Gap Report · Formula Verified",
-    previewItems: [
-      { label: "Cache Memory & Virtual Memory", meta: "Explanatory · Lecture Notes p. 4", pct: 84 },
-      { label: "UV-EPROM (matched via EPROM)", meta: "Assignment Mention · Capped 39%", pct: 39 },
-      { label: "Mealy Machine Circuits", meta: "Missing · Prioritized in Plan", pct: 12 },
-    ],
+    q: "How does syllabus analysis work?",
+    a: "The analyzer extracts units and topics from your syllabus PDF (which you can review and edit) and compares them against your uploaded notes using local TF-IDF, keyword/abbreviation matching, and optional local embeddings—distinguishing assignment mentions from explanatory lecture notes.",
   },
   {
-    step: "03",
-    title: "Trace Weaknesses to Prerequisites",
-    body: "Take topic quizzes without seeing answers prematurely. Low mastery triggers prerequisite graph traversal so you fix foundational concepts before advanced ones.",
-    previewTitle: "Mastery Graph · Prerequisite Check",
-    previewItems: [
-      { label: "Boolean Algebra (Prerequisite)", meta: "Diagnostic Recommended First", pct: 42 },
-      { label: "4-Variable K-Maps", meta: "Weak (< 60%) · 2 attempts", pct: 35 },
-      { label: "Gray & BCD Codes", meta: "Strong (90%) · Mastered", pct: 90 },
-    ],
+    q: "How are personalized study plans generated?",
+    a: "You enter your exam date, available daily study hours, and subjects. The planner orders topics using prerequisite dependencies, syllabus gaps, weak quiz topics, and historical PYQ frequency, and supports Survival Mode plus automatic missed-task rescheduling.",
   },
   {
-    step: "04",
-    title: "Execute Your Adaptive Exam Plan",
-    body: "Generate a realistic daily schedule up to exam day, test yourself in the AI Viva Simulator, and lock in retention with SM-2 spaced repetition.",
-    previewTitle: "Adaptive Schedule & SM-2 Queue",
-    previewItems: [
-      { label: "Today · 1.0h Boolean Algebra", meta: "Prerequisite · On Track", pct: 100 },
-      { label: "Viva · Explain Race-Around", meta: "Rubric Clarity: 8/10", pct: 80 },
-      { label: "SM-2 Queue · 6 Flashcards Due", meta: "Next interval: 4 days", pct: 65 },
-    ],
+    q: "How is my document privacy protected?",
+    a: "Uploaded PDFs are stored outside publicly served web directories, authenticated via session cookies and CSRF protection, and strictly isolated per user in PostgreSQL.",
   },
-];
-
-const WORKFLOW_NODES = [
-  { num: "1", title: "Ingest", desc: "Syllabus, Notes & PYQ PDFs parsed with page numbers" },
-  { num: "2", title: "Analyze", desc: "Semantic gap detection & repeated PYQ clustering" },
-  { num: "3", title: "Diagnose", desc: "Source quizzes & NetworkX prerequisite mastery" },
-  { num: "4", title: "Master", desc: "Survival-mode planner, AI Viva & SM-2 recall" },
+  {
+    q: "Does AI Study Pal V2 require external AI APIs?",
+    a: "No. Core parsing, gap analysis, PYQ clustering, weakness graphs, study planning, and SM-2 spaced repetition run locally. Optional Gemini API features only run if you explicitly grant consent in Settings.",
+  },
 ];
 
 export function LandingPage() {
   const { user } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const [scrolled, setScrolled] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [activeHeroTab, setActiveHeroTab] = useState("gaps");
-  const [activeFeature, setActiveFeature] = useState(0);
-  const [activeShowcase, setActiveShowcase] = useState(0);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState("overview");
+  const [activeSticky, setActiveSticky] = useState(0);
+  const [openFaq, setOpenFaq] = useState(0);
 
   const { scrollY } = useScroll();
-  useMotionValueEvent(scrollY, "change", (latest) => {
-    setScrolled(latest > 24);
+  useMotionValueEvent(scrollY, "change", (y) => {
+    setScrolled(y > 20);
   });
 
-  const currentHero = HERO_TABS.find((t) => t.id === activeHeroTab) || HERO_TABS[0];
-  const currentShowcase = SHOWCASE_STEPS[activeShowcase] || SHOWCASE_STEPS[0];
+  const currentTab = PREVIEW_TABS.find((t) => t.id === activeTab) || PREVIEW_TABS[0];
+  const currentSticky = STICKY_FEATURES[activeSticky] || STICKY_FEATURES[0];
 
   return (
-    <div className="min-h-screen bg-[#050816] bg-slate-950 text-slate-100 selection:bg-indigo-500/30 selection:text-indigo-200 overflow-x-clip">
+    <div className="min-h-screen bg-[#080B14] text-[#F8FAFC] selection:bg-[#6366F1]/30 overflow-x-clip">
       <ScrollProgressBar />
 
-      {/* Glass Sticky Navigation Bar */}
+      {/* SECTION A — Minimal Floating Navigation */}
       <header
-        className={`sticky top-0 z-40 transition-all duration-300 ${
+        className={`sticky top-0 z-40 transition-all duration-200 ${
           scrolled
-            ? "border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-xl shadow-lg shadow-indigo-950/20"
-            : "border-b border-transparent bg-transparent backdrop-blur-sm"
+            ? "border-b border-slate-800/80 bg-[#080B14]/85 backdrop-blur-xl shadow-lg shadow-black/20"
+            : "border-b border-transparent bg-transparent"
         }`}
       >
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6 lg:px-8">
-          <Link to="/" className="flex items-center gap-2.5 group">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/25 transition-transform duration-200 group-hover:scale-105">
-              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
-                <path d="M6 12v5c3 3 9 3 12 0v-5" />
-              </svg>
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
+          <Link to="/" className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#6366F1] text-white shadow-sm shadow-indigo-500/30">
+              <GraduationCap className="h-4 w-4" aria-hidden="true" />
             </span>
-            <span className="font-display text-base font-bold tracking-tight text-white sm:text-lg">
-              AI Study Pal <span className="text-indigo-400">V2</span>
+            <span className="font-display text-base font-bold tracking-tight text-white">
+              AI Study Pal
             </span>
           </Link>
 
-          <nav aria-label="Primary" className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-300">
-            <a href="#features" className="hover:text-white transition-colors">Features</a>
-            <a href="#showcase" className="hover:text-white transition-colors">Showcase</a>
-            <a href="#workflow" className="hover:text-white transition-colors">Workflow</a>
+          <nav aria-label="Main navigation" className="hidden md:flex items-center gap-7 text-sm text-[#A1A9BC]">
+            <a href="#features" className="hover:text-white transition-colors duration-150">Features</a>
+            <a href="#how-it-works" className="hover:text-white transition-colors duration-150">How It Works</a>
+            <a href="#faq" className="hover:text-white transition-colors duration-150">FAQ</a>
           </nav>
 
-          <div className="hidden md:flex items-center gap-3">
+          <div className="hidden md:flex items-center gap-2.5">
             <button
               type="button"
               onClick={toggleTheme}
               aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
-              className="rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-xs font-medium text-slate-300 hover:border-indigo-500/50 hover:text-white transition cursor-pointer"
+              className="rounded-lg border border-slate-800 bg-[#0D1220] p-2 text-[#A1A9BC] hover:text-white hover:border-slate-700 transition cursor-pointer"
             >
-              {theme === "dark" ? "Light" : "Dark"}
+              {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
             {user ? (
               <Link
                 to="/dashboard"
-                className="rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-2 text-sm font-semibold text-white shadow-md shadow-indigo-600/25 hover:from-indigo-500 hover:to-violet-500 transition"
+                className="rounded-lg bg-[#6366F1] px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 transition duration-150"
               >
-                Open Dashboard
+                Dashboard
               </Link>
             ) : (
               <>
                 <Link
                   to="/login"
-                  className="rounded-xl border border-slate-800 bg-slate-900/60 px-4 py-2 text-sm font-medium text-slate-200 hover:border-slate-700 hover:text-white transition"
+                  className="rounded-lg border border-slate-800 bg-[#0D1220] px-4 py-2 text-sm font-medium text-[#F8FAFC] hover:border-slate-700 transition duration-150"
                 >
-                  Sign In
+                  Login
                 </Link>
                 <Link
                   to="/signup"
-                  className="rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-2 text-sm font-semibold text-white shadow-md shadow-indigo-600/25 hover:from-indigo-500 hover:to-violet-500 transition"
+                  className="rounded-lg bg-[#6366F1] px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 transition duration-150"
                 >
                   Get Started
                 </Link>
@@ -248,56 +290,48 @@ export function LandingPage() {
 
           <button
             type="button"
-            onClick={() => setMobileMenuOpen((v) => !v)}
+            onClick={() => setMobileOpen((v) => !v)}
             aria-label="Toggle navigation menu"
-            aria-expanded={mobileMenuOpen}
-            className="md:hidden rounded-xl border border-slate-800 bg-slate-900/70 p-2 text-slate-200 cursor-pointer"
+            aria-expanded={mobileOpen}
+            className="md:hidden rounded-lg border border-slate-800 bg-[#0D1220] p-2 text-slate-200 cursor-pointer"
           >
-            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
-              {mobileMenuOpen ? (
-                <path d="M18 6L6 18M6 6l12 12" />
-              ) : (
-                <path d="M4 6h16M4 12h16M4 18h16" />
-              )}
-            </svg>
+            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
         </div>
 
         <AnimatePresence>
-          {mobileMenuOpen && (
+          {mobileOpen && (
             <motion.div
               initial={{ opacity: 0, y: -8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.18 }}
-              className="md:hidden border-t border-slate-800 bg-slate-950/95 backdrop-blur-xl px-4 py-4 space-y-3"
+              className="md:hidden border-t border-slate-800 bg-[#080B14]/95 backdrop-blur-xl px-4 py-4 space-y-3"
             >
-              <div className="flex flex-col gap-2 text-sm text-slate-300">
-                <a href="#features" onClick={() => setMobileMenuOpen(false)} className="py-1.5 hover:text-white">Features</a>
-                <a href="#showcase" onClick={() => setMobileMenuOpen(false)} className="py-1.5 hover:text-white">Showcase</a>
-                <a href="#workflow" onClick={() => setMobileMenuOpen(false)} className="py-1.5 hover:text-white">Workflow</a>
+              <div className="flex flex-col gap-2 text-sm text-[#A1A9BC]">
+                <a href="#features" onClick={() => setMobileOpen(false)} className="py-1.5 hover:text-white">Features</a>
+                <a href="#how-it-works" onClick={() => setMobileOpen(false)} className="py-1.5 hover:text-white">How It Works</a>
+                <a href="#faq" onClick={() => setMobileOpen(false)} className="py-1.5 hover:text-white">FAQ</a>
               </div>
-              <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-800">
+              <div className="flex items-center gap-2 pt-2 border-t border-slate-800">
                 <button
                   type="button"
                   onClick={toggleTheme}
-                  className="rounded-lg border border-slate-800 bg-slate-900 px-3 py-2 text-xs text-slate-300 cursor-pointer"
+                  aria-label="Toggle theme"
+                  className="rounded-lg border border-slate-800 bg-[#0D1220] p-2 text-[#A1A9BC] cursor-pointer"
                 >
-                  {theme === "dark" ? "Light Mode" : "Dark Mode"}
+                  {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
                 </button>
                 {user ? (
-                  <Link
-                    to="/dashboard"
-                    className="flex-1 text-center rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white"
-                  >
-                    Open Dashboard
+                  <Link to="/dashboard" className="flex-1 text-center rounded-lg bg-[#6366F1] px-4 py-2 text-sm font-medium text-white">
+                    Dashboard
                   </Link>
                 ) : (
                   <>
-                    <Link to="/login" className="rounded-lg border border-slate-700 px-4 py-2 text-sm text-slate-200">
-                      Sign In
+                    <Link to="/login" className="rounded-lg border border-slate-800 px-4 py-2 text-sm text-white">
+                      Login
                     </Link>
-                    <Link to="/signup" className="flex-1 text-center rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white">
+                    <Link to="/signup" className="flex-1 text-center rounded-lg bg-[#6366F1] px-4 py-2 text-sm font-medium text-white">
                       Get Started
                     </Link>
                   </>
@@ -308,294 +342,246 @@ export function LandingPage() {
         </AnimatePresence>
       </header>
 
-      {/* Cinematic Hero Section */}
-      <section className="relative pt-14 pb-20 sm:pt-20 sm:pb-28">
-        {/* Ambient radial gradients with subtle parallax */}
-        <ParallaxLayer offset={28} className="pointer-events-none absolute inset-0 overflow-hidden">
-          <div className="absolute -top-24 left-1/2 h-96 w-[44rem] -translate-x-1/2 rounded-full bg-indigo-600/20 blur-3xl" />
-          <div className="absolute top-32 right-0 h-72 w-72 rounded-full bg-violet-600/15 blur-3xl" />
-        </ParallaxLayer>
+      {/* SECTION B — Hero with Subtle Aurora & Split-Text Reveal */}
+      <section className="relative pt-16 pb-14 sm:pt-24 sm:pb-20 overflow-hidden">
+        {/* Subtle low-intensity Aurora lighting */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+          <div className="aurora-layer absolute -top-32 left-1/2 h-[28rem] w-[54rem] -translate-x-1/2 rounded-full bg-gradient-to-r from-[#6366F1]/20 via-[#A78BFA]/15 to-[#6366F1]/10 blur-3xl" />
+        </div>
 
-        <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid items-center gap-12 lg:grid-cols-12">
-            {/* Hero Copy */}
-            <div className="lg:col-span-6">
-              <motion.div
-                initial={{ opacity: 0, y: 14 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.45 }}
-                className="inline-flex items-center gap-2 rounded-full border border-indigo-500/30 bg-indigo-500/10 px-3.5 py-1.5 text-xs font-semibold text-indigo-300"
-              >
-                <span className="h-2 w-2 rounded-full bg-indigo-400" />
-                Local-First Adaptive Academic Intelligence
-              </motion.div>
+        <div className="relative mx-auto max-w-4xl px-4 text-center sm:px-6">
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4 }}
+            className="inline-flex items-center gap-2 rounded-full border border-slate-800 bg-[#0D1220] px-3.5 py-1.5 text-xs font-medium text-[#A78BFA]"
+          >
+            <Sparkles className="h-3.5 w-3.5 text-[#6366F1]" aria-hidden="true" />
+            Adaptive Academic Intelligence
+          </motion.div>
 
-              <h1 className="mt-6 font-display text-4xl font-extrabold tracking-tight text-white sm:text-5xl lg:text-6xl leading-[1.08]">
-                <motion.span
-                  initial={{ opacity: 0, y: 18 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.5, delay: 0.08 }}
-                  className="block"
-                >
-                  Master Every Syllabus.
-                </motion.span>
-                <motion.span
-                  initial={{ opacity: 0, y: 18 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.5, delay: 0.18 }}
-                  className="block bg-gradient-to-r from-indigo-400 via-violet-400 to-cyan-300 bg-clip-text text-transparent"
-                >
-                  Close Every Study Gap.
-                </motion.span>
-              </h1>
+          <h1 className="mt-6 font-display text-4xl font-bold tracking-tight text-white sm:text-6xl leading-[1.08]">
+            <SplitTextReveal
+              text="Know what to study next."
+              highlightWords={["study", "next."]}
+            />
+          </h1>
 
-              <motion.p
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.28 }}
-                className="mt-5 max-w-xl text-base leading-relaxed text-slate-300 sm:text-lg"
-              >
-                Upload your university syllabus, lecture notes, and past exam papers. AI Study Pal V2 pinpoints missing topics with page citations, maps repeated PYQ concepts, detects weak prerequisites, and builds your daily exam plan.
-              </motion.p>
+          <motion.p
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, delay: 0.28 }}
+            className="mt-5 mx-auto max-w-2xl text-base sm:text-lg leading-relaxed text-[#A1A9BC]"
+          >
+            Turn your syllabus, notes and past papers into a personalized exam preparation plan.
+          </motion.p>
 
-              <motion.div
-                initial={{ opacity: 0, y: 14 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.45, delay: 0.36 }}
-                className="mt-8 flex flex-wrap items-center gap-3.5"
-              >
-                {user ? (
-                  <Link
-                    to="/dashboard"
-                    className="rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-6 py-3.5 text-sm font-semibold text-white shadow-lg shadow-indigo-600/30 hover:from-indigo-500 hover:to-violet-500 transition"
-                  >
-                    Continue to Dashboard &rarr;
-                  </Link>
-                ) : (
-                  <>
-                    <Link
-                      to="/signup"
-                      className="rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-6 py-3.5 text-sm font-semibold text-white shadow-lg shadow-indigo-600/30 hover:from-indigo-500 hover:to-violet-500 transition"
-                    >
-                      Start Studying Free &rarr;
-                    </Link>
-                    <Link
-                      to="/login"
-                      className="rounded-xl border border-slate-700 bg-slate-900/70 px-6 py-3.5 text-sm font-semibold text-slate-200 hover:border-indigo-500/50 hover:text-white transition"
-                    >
-                      Sign In
-                    </Link>
-                  </>
-                )}
-              </motion.div>
-
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 0.5, delay: 0.45 }}
-                className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-slate-400"
-              >
-                <span>PyMuPDF Page Provenance</span>
-                <span>&bull;</span>
-                <span>NetworkX Prerequisite Graphs</span>
-                <span>&bull;</span>
-                <span>SM-2 Spaced Repetition</span>
-              </motion.div>
-            </div>
-
-            {/* Floating Application Dashboard Preview (Clearly Labelled Demo Data) */}
-            <div className="lg:col-span-6">
-              <ParallaxLayer offset={-18}>
-                <motion.div
-                  initial={{ opacity: 0, y: 24, scale: 0.98 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  transition={{ duration: 0.65, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                  whileHover={{ y: -4 }}
-                  className="rounded-2xl border border-slate-800/90 bg-slate-900/80 p-5 sm:p-6 shadow-2xl shadow-indigo-950/50 backdrop-blur-xl"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-4">
-                    <div className="flex items-center gap-2">
-                      <span className="h-2.5 w-2.5 rounded-full bg-rose-500/80" />
-                      <span className="h-2.5 w-2.5 rounded-full bg-amber-400/80" />
-                      <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/80" />
-                      <span className="ml-2 text-xs font-medium text-slate-400">
-                        {currentHero.badge}
-                      </span>
-                    </div>
-                    <div className="flex rounded-lg border border-slate-800 bg-slate-950/70 p-0.5">
-                      {HERO_TABS.map((tab) => (
-                        <button
-                          key={tab.id}
-                          type="button"
-                          onClick={() => setActiveHeroTab(tab.id)}
-                          className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
-                            activeHeroTab === tab.id
-                              ? "bg-indigo-600 text-white"
-                              : "text-slate-400 hover:text-white"
-                          }`}
-                        >
-                          {tab.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <AnimatePresence mode="wait">
-                    <motion.div
-                      key={currentHero.id}
-                      initial={{ opacity: 0, y: 8 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -6 }}
-                      transition={{ duration: 0.22 }}
-                      className="mt-5 space-y-4"
-                    >
-                      <div className="flex items-end justify-between gap-4">
-                        <div>
-                          <p className="text-[11px] font-semibold uppercase tracking-wider text-indigo-400">
-                            Live Workspace Preview
-                          </p>
-                          <h2 className="mt-0.5 text-base font-semibold text-white">
-                            {currentHero.headline}
-                          </h2>
-                        </div>
-                        <div className="text-right">
-                          <p className="text-2xl font-bold text-white">{currentHero.metric}</p>
-                          <p className="text-[11px] text-slate-400">{currentHero.metricLabel}</p>
-                        </div>
-                      </div>
-
-                      <div className="space-y-3">
-                        {currentHero.rows.map((row) => (
-                          <div
-                            key={row.title}
-                            className="rounded-xl border border-slate-800 bg-slate-950/70 p-3.5"
-                          >
-                            <div className="flex items-center justify-between gap-2 text-xs">
-                              <span className="font-medium text-slate-100">{row.title}</span>
-                              <span className="rounded-md bg-indigo-500/15 px-2 py-0.5 text-[11px] font-semibold text-indigo-300">
-                                {row.status}
-                              </span>
-                            </div>
-                            <div className="mt-2">
-                              <AnimatedProgressBar percent={row.pct} />
-                            </div>
-                            <p className="mt-1.5 text-[11px] text-slate-400">{row.ref}</p>
-                          </div>
-                        ))}
-                      </div>
-                    </motion.div>
-                  </AnimatePresence>
-                </motion.div>
-              </ParallaxLayer>
-            </div>
-          </div>
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.38 }}
+            className="mt-8 flex flex-wrap items-center justify-center gap-3.5"
+          >
+            <Link
+              to={user ? "/dashboard" : "/signup"}
+              className="inline-flex items-center gap-2 rounded-xl bg-[#6366F1] px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-600/20 hover:bg-indigo-500 transition duration-150"
+            >
+              {user ? "Open Dashboard" : "Get Started"}
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+            <a
+              href="#features"
+              className="inline-flex items-center gap-2 rounded-xl border border-slate-800 bg-[#0D1220] px-6 py-3 text-sm font-semibold text-[#F8FAFC] hover:border-slate-700 transition duration-150"
+            >
+              Explore Features
+            </a>
+          </motion.div>
         </div>
       </section>
 
-      {/* Interactive Feature Cards */}
-      <section id="features" className="relative py-20 border-t border-slate-800/70">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <RevealOnScroll className="max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-widest text-indigo-400">
-              Platform Capabilities
-            </p>
-            <h2 className="mt-2 font-display text-3xl font-bold text-white sm:text-4xl">
-              Six specialized engines built for university exams
-            </h2>
-            <p className="mt-3 text-sm sm:text-base text-slate-400">
-              Select any module card to inspect how it connects your course materials to measurable exam readiness.
-            </p>
-          </RevealOnScroll>
+      {/* SECTION C — Cinematic Dashboard Reveal (Container Scroll Animation) */}
+      <section className="pb-20 px-4 sm:px-6">
+        <ContainerScrollReveal className="mx-auto max-w-5xl">
+          <div className="rounded-2xl border border-slate-800/90 bg-[#111827] p-4 sm:p-6 shadow-2xl shadow-black/50">
+            {/* Window Top Bar */}
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+              <div className="flex items-center gap-2.5">
+                <div className="flex gap-1.5" aria-hidden="true">
+                  <span className="h-2.5 w-2.5 rounded-full bg-slate-700" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-slate-700" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-slate-700" />
+                </div>
+                <span className="rounded-md border border-slate-800 bg-[#080B14] px-2.5 py-1 text-[11px] font-medium text-[#A1A9BC]">
+                  {currentTab.badge}
+                </span>
+              </div>
 
-          <StaggerGroup className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {FEATURES.map((feat, idx) => {
-              const isSelected = activeFeature === idx;
-              return (
-                <StaggerItem key={feat.id}>
-                  <motion.button
+              <div className="flex rounded-lg border border-slate-800 bg-[#080B14] p-0.5">
+                {PREVIEW_TABS.map((tab) => (
+                  <button
+                    key={tab.id}
                     type="button"
-                    onClick={() => setActiveFeature(idx)}
-                    whileHover={{ y: -4 }}
-                    transition={{ duration: 0.2 }}
-                    className={`h-full w-full text-left rounded-2xl border bg-gradient-to-br p-6 transition cursor-pointer ${
-                      feat.accent
-                    } ${
-                      isSelected
-                        ? "ring-2 ring-indigo-400/70 shadow-xl shadow-indigo-950/40"
-                        : "hover:border-slate-700"
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`rounded-md px-3 py-1.5 text-xs font-medium transition duration-150 cursor-pointer ${
+                      activeTab === tab.id
+                        ? "bg-[#6366F1] text-white"
+                        : "text-[#A1A9BC] hover:text-white"
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="rounded-full border border-white/10 bg-slate-950/50 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-300">
-                        {feat.tag}
-                      </span>
-                      <span className="text-xs font-mono text-slate-400">0{idx + 1}</span>
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={currentTab.id}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.2 }}
+                className="mt-5 space-y-5"
+              >
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  {currentTab.kpis.map((kpi) => (
+                    <div
+                      key={kpi.label}
+                      className="rounded-xl border border-slate-800 bg-[#0D1220] p-3.5"
+                    >
+                      <p className="text-[11px] text-[#A1A9BC]">{kpi.label}</p>
+                      <p className={`mt-1 font-display text-xl font-bold ${kpi.accent}`}>
+                        {kpi.value}
+                      </p>
                     </div>
-                    <h3 className="mt-4 font-display text-lg font-bold text-white">
-                      {feat.title}
-                    </h3>
-                    <p className="mt-2 text-sm leading-relaxed text-slate-300">
-                      {feat.summary}
-                    </p>
-                    <p className="mt-4 border-t border-white/10 pt-3 text-xs font-medium text-indigo-300">
-                      {feat.highlight}
-                    </p>
-                  </motion.button>
-                </StaggerItem>
-              );
-            })}
-          </StaggerGroup>
-        </div>
+                  ))}
+                </div>
+
+                <div className="space-y-2.5">
+                  {currentTab.rows.map((row) => (
+                    <div
+                      key={row.title}
+                      className="rounded-xl border border-slate-800 bg-[#080B14] p-3.5"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <span className="font-medium text-white">{row.title}</span>
+                        <span className="rounded-md bg-[#6366F1]/15 px-2 py-0.5 text-[11px] font-medium text-[#A78BFA]">
+                          {row.badge}
+                        </span>
+                      </div>
+                      <div className="mt-2">
+                        <AnimatedProgressBar percent={row.pct} />
+                      </div>
+                      <p className="mt-1.5 text-[11px] text-[#A1A9BC]">{row.note}</p>
+                    </div>
+                  ))}
+                </div>
+              </motion.div>
+            </AnimatePresence>
+          </div>
+        </ContainerScrollReveal>
       </section>
 
-      {/* Sticky Product Showcase Section */}
-      <section id="showcase" className="relative py-24 border-t border-slate-800/70 bg-gradient-to-b from-slate-950 via-indigo-950/15 to-slate-950">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      {/* SECTION D — Interactive Feature Showcase (Sticky Scroll Reveal) */}
+      <section id="how-it-works" className="py-20 border-t border-slate-800/70 bg-[#0D1220]/50">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <RevealOnScroll className="max-w-2xl mb-14">
-            <p className="text-xs font-semibold uppercase tracking-widest text-violet-400">
-              Guided Product Walkthrough
+            <p className="text-xs font-semibold uppercase tracking-widest text-[#A78BFA]">
+              How It Works
             </p>
             <h2 className="mt-2 font-display text-3xl font-bold text-white sm:text-4xl">
-              From raw PDFs to a daily exam strategy
+              Four connected engines from syllabus to exam day
             </h2>
           </RevealOnScroll>
 
           <div className="grid gap-10 lg:grid-cols-12 lg:items-start">
-            {/* Sticky Left Preview */}
-            <div className="lg:col-span-5 lg:sticky lg:top-24">
-              <div className="rounded-2xl border border-slate-800 bg-slate-900/90 p-6 shadow-2xl shadow-indigo-950/40 backdrop-blur-xl">
-                <div className="flex items-center justify-between text-xs text-slate-400">
-                  <span className="font-semibold uppercase tracking-wider text-indigo-400">
-                    Step {currentShowcase.step} · Demo State
-                  </span>
-                  <span>Interactive Preview</span>
-                </div>
+            {/* Left Side: Feature Titles & Descriptions */}
+            <div className="lg:col-span-6 space-y-5">
+              {STICKY_FEATURES.map((item, idx) => {
+                const Icon = item.icon;
+                const isActive = activeSticky === idx;
+                return (
+                  <motion.div
+                    key={item.id}
+                    onViewportEnter={() => setActiveSticky(idx)}
+                    viewport={{ amount: 0.55 }}
+                    onClick={() => setActiveSticky(idx)}
+                    className={`rounded-2xl border p-6 transition duration-150 cursor-pointer ${
+                      isActive
+                        ? "border-[#6366F1]/60 bg-[#111827] shadow-lg shadow-black/30"
+                        : "border-slate-800/80 bg-[#080B14]/70 hover:border-slate-700"
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#6366F1]/15 text-[#A78BFA]">
+                        <Icon className="h-4 w-4" aria-hidden="true" />
+                      </span>
+                      <div>
+                        <span className="text-[11px] font-mono text-[#A1A9BC]">STEP {item.step}</span>
+                        <h3 className="font-display text-lg font-bold text-white">{item.title}</h3>
+                      </div>
+                    </div>
+                    <p className="mt-3 text-sm leading-relaxed text-[#A1A9BC]">
+                      {item.description}
+                    </p>
 
+                    {/* Mobile inline preview */}
+                    <div className="mt-4 lg:hidden rounded-xl border border-slate-800 bg-[#0D1220] p-3.5 space-y-2.5">
+                      {item.demoItems.map((d) => (
+                        <div key={d.name} className="text-xs">
+                          <div className="flex justify-between gap-2 text-slate-200">
+                            <span className="truncate">{d.name}</span>
+                            <span className="shrink-0 text-[#A78BFA]">{d.tag}</span>
+                          </div>
+                          <div className="mt-1.5 h-1.5 w-full rounded-full bg-slate-800 overflow-hidden">
+                            <div className={`h-full rounded-full ${d.color}`} style={{ width: `${d.pct}%` }} />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </motion.div>
+                );
+              })}
+            </div>
+
+            {/* Right Side: Desktop Sticky Visual Demonstration */}
+            <div className="hidden lg:block lg:col-span-6 lg:sticky lg:top-24">
+              <div className="rounded-2xl border border-slate-800 bg-[#111827] p-6 shadow-xl">
+                <div className="flex items-center justify-between text-xs text-[#A1A9BC] border-b border-slate-800 pb-3.5">
+                  <span className="font-semibold text-[#A78BFA]">
+                    STEP {currentSticky.step} · LIVE PREVIEW
+                  </span>
+                  <span>Demo Data</span>
+                </div>
                 <AnimatePresence mode="wait">
                   <motion.div
-                    key={currentShowcase.step}
-                    initial={{ opacity: 0, y: 10 }}
+                    key={currentSticky.id}
+                    initial={{ opacity: 0, y: 8 }}
                     animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -10 }}
-                    transition={{ duration: 0.25 }}
-                    className="mt-4"
+                    exit={{ opacity: 0, y: -6 }}
+                    transition={{ duration: 0.22 }}
+                    className="mt-5"
                   >
-                    <h3 className="font-display text-xl font-bold text-white">
-                      {currentShowcase.previewTitle}
+                    <h3 className="font-display text-lg font-bold text-white">
+                      {currentSticky.demoTitle}
                     </h3>
-                    <div className="mt-5 space-y-3.5">
-                      {currentShowcase.previewItems.map((item) => (
+                    <div className="mt-4 space-y-3.5">
+                      {currentSticky.demoItems.map((d) => (
                         <div
-                          key={item.label}
-                          className="rounded-xl border border-slate-800 bg-slate-950/80 p-3.5"
+                          key={d.name}
+                          className="rounded-xl border border-slate-800 bg-[#080B14] p-4"
                         >
-                          <div className="flex items-center justify-between gap-2 text-xs">
-                            <span className="font-semibold text-white">{item.label}</span>
-                            <span className="text-indigo-300 font-mono">{item.pct}%</span>
+                          <div className="flex items-center justify-between gap-3 text-xs">
+                            <span className="font-medium text-white">{d.name}</span>
+                            <span className="shrink-0 rounded-md bg-slate-800 px-2 py-0.5 text-[11px] text-[#A78BFA]">
+                              {d.tag}
+                            </span>
                           </div>
-                          <p className="mt-1 text-[11px] text-slate-400">{item.meta}</p>
-                          <div className="mt-2">
-                            <AnimatedProgressBar percent={item.pct} />
+                          <div className="mt-2.5">
+                            <AnimatedProgressBar
+                              percent={d.pct}
+                              barClassName={`h-full w-full origin-left rounded-full ${d.color}`}
+                            />
                           </div>
                         </div>
                       ))}
@@ -604,121 +590,152 @@ export function LandingPage() {
                 </AnimatePresence>
               </div>
             </div>
-
-            {/* Right Storytelling Steps */}
-            <div className="lg:col-span-7 space-y-6">
-              {SHOWCASE_STEPS.map((s, idx) => {
-                const isActive = activeShowcase === idx;
-                return (
-                  <motion.div
-                    key={s.step}
-                    onViewportEnter={() => setActiveShowcase(idx)}
-                    viewport={{ amount: 0.55 }}
-                    onClick={() => setActiveShowcase(idx)}
-                    className={`rounded-2xl border p-6 sm:p-8 transition cursor-pointer ${
-                      isActive
-                        ? "border-indigo-500/60 bg-slate-900/90 shadow-lg shadow-indigo-950/30"
-                        : "border-slate-800/80 bg-slate-900/40 hover:border-slate-700"
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-500/20 font-mono text-xs font-bold text-indigo-300">
-                        {s.step}
-                      </span>
-                      <h3 className="font-display text-lg sm:text-xl font-bold text-white">
-                        {s.title}
-                      </h3>
-                    </div>
-                    <p className="mt-3 text-sm sm:text-base leading-relaxed text-slate-300">
-                      {s.body}
-                    </p>
-                  </motion.div>
-                );
-              })}
-            </div>
           </div>
         </div>
       </section>
 
-      {/* Animated Academic Workflow Visualization */}
-      <section id="workflow" className="relative py-20 border-t border-slate-800/70">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <RevealOnScroll className="text-center max-w-2xl mx-auto">
-            <p className="text-xs font-semibold uppercase tracking-widest text-indigo-400">
-              End-to-End Pipeline
+      {/* SECTION E — Bento Feature Grid */}
+      <section id="features" className="py-20 border-t border-slate-800/70">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <RevealOnScroll className="max-w-2xl">
+            <p className="text-xs font-semibold uppercase tracking-widest text-[#A78BFA]">
+              Complete Academic Toolkit
             </p>
             <h2 className="mt-2 font-display text-3xl font-bold text-white sm:text-4xl">
-              How every module reinforces the next
+              Built for active recall, diagnostics, and exam readiness
             </h2>
           </RevealOnScroll>
 
-          <StaggerGroup className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {WORKFLOW_NODES.map((node, idx) => (
-              <StaggerItem key={node.num}>
-                <div className="relative h-full rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
-                  <div className="flex items-center justify-between">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 font-display text-sm font-bold text-white">
-                      {node.num}
+          <StaggerGroup className="mt-12 grid gap-4 md:grid-cols-3">
+            {BENTO_CARDS.map((card) => {
+              const Icon = card.icon;
+              return (
+                <StaggerItem key={card.id} className={card.span}>
+                  <motion.div
+                    whileHover={{ y: -3 }}
+                    transition={{ duration: 0.16 }}
+                    className="h-full rounded-2xl border border-slate-800 bg-[#111827] p-6 hover:border-[#6366F1]/40 transition"
+                  >
+                    <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#6366F1]/15 text-[#A78BFA]">
+                      <Icon className="h-5 w-5" aria-hidden="true" />
                     </span>
-                    {idx < WORKFLOW_NODES.length - 1 && (
-                      <span className="hidden lg:inline text-xs font-mono text-indigo-400">
-                        &rarr;
-                      </span>
-                    )}
-                  </div>
-                  <h3 className="mt-4 font-display text-lg font-bold text-white">{node.title}</h3>
-                  <p className="mt-2 text-sm text-slate-400 leading-relaxed">{node.desc}</p>
-                </div>
-              </StaggerItem>
-            ))}
+                    <h3 className="mt-4 font-display text-lg font-bold text-white">
+                      {card.title}
+                    </h3>
+                    <p className="mt-2 text-sm leading-relaxed text-[#A1A9BC]">
+                      {card.description}
+                    </p>
+                    <p className="mt-4 border-t border-slate-800 pt-3 text-xs font-medium text-[#34D399]">
+                      {card.meta}
+                    </p>
+                  </motion.div>
+                </StaggerItem>
+              );
+            })}
           </StaggerGroup>
         </div>
       </section>
 
-      {/* Call to Action Banner */}
-      <section className="py-16 px-4 sm:px-6 lg:px-8">
-        <RevealOnScroll className="mx-auto max-w-5xl rounded-3xl border border-indigo-500/30 bg-gradient-to-r from-indigo-950/80 via-slate-900 to-violet-950/80 p-8 sm:p-12 text-center shadow-2xl">
-          <h2 className="font-display text-2xl sm:text-4xl font-bold text-white">
-            Ready to organize your semester with real data?
-          </h2>
-          <p className="mt-3 max-w-2xl mx-auto text-sm sm:text-base text-slate-300">
-            Create an account to upload your courses, run syllabus gap analyses, and generate personalized exam schedules.
-          </p>
-          <div className="mt-7 flex flex-wrap justify-center gap-3.5">
-            <Link
-              to={user ? "/dashboard" : "/signup"}
-              className="rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-600/30 hover:from-indigo-500 hover:to-violet-500 transition"
-            >
-              {user ? "Go to My Dashboard" : "Create Free Account"}
-            </Link>
-            {!user && (
+      {/* SECTION F — Accessible FAQ Accordion & Final CTA */}
+      <section id="faq" className="py-20 border-t border-slate-800/70 bg-[#0D1220]/40">
+        <div className="mx-auto max-w-3xl px-4 sm:px-6">
+          <RevealOnScroll className="text-center mb-10">
+            <p className="text-xs font-semibold uppercase tracking-widest text-[#A78BFA]">
+              Frequently Asked Questions
+            </p>
+            <h2 className="mt-2 font-display text-3xl font-bold text-white">
+              Clear answers, no guesswork
+            </h2>
+          </RevealOnScroll>
+
+          <div className="space-y-3">
+            {FAQ_ITEMS.map((item, idx) => {
+              const isOpen = openFaq === idx;
+              return (
+                <div
+                  key={item.q}
+                  className="rounded-xl border border-slate-800 bg-[#111827] overflow-hidden"
+                >
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    onClick={() => setOpenFaq(isOpen ? -1 : idx)}
+                    className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left text-sm font-semibold text-white hover:bg-slate-800/30 transition cursor-pointer"
+                  >
+                    <span>{item.q}</span>
+                    <ChevronDown
+                      className={`h-4 w-4 shrink-0 text-[#A1A9BC] transition-transform duration-200 ${
+                        isOpen ? "rotate-180" : ""
+                      }`}
+                      aria-hidden="true"
+                    />
+                  </button>
+                  <AnimatePresence initial={false}>
+                    {isOpen && (
+                      <motion.div
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: "auto" }}
+                        exit={{ opacity: 0, height: 0 }}
+                        transition={{ duration: 0.22 }}
+                        className="overflow-hidden"
+                      >
+                        <p className="px-5 pb-4 text-sm leading-relaxed text-[#A1A9BC]">
+                          {item.a}
+                        </p>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Final Signup CTA */}
+        <RevealOnScroll className="mx-auto mt-16 max-w-5xl px-4 sm:px-6">
+          <div className="rounded-2xl border border-[#6366F1]/30 bg-gradient-to-r from-[#111827] via-[#0D1220] to-[#111827] p-8 sm:p-12 text-center shadow-xl">
+            <ShieldCheck className="mx-auto h-7 w-7 text-[#34D399]" aria-hidden="true" />
+            <h2 className="mt-4 font-display text-2xl sm:text-3xl font-bold text-white">
+              Start organizing your semester today
+            </h2>
+            <p className="mt-2.5 mx-auto max-w-xl text-sm text-[#A1A9BC]">
+              Create a free account to upload your syllabi and notes, uncover gaps, and build your personalized exam plan.
+            </p>
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
               <Link
-                to="/login"
-                className="rounded-xl border border-slate-700 bg-slate-900/70 px-6 py-3 text-sm font-semibold text-slate-200 hover:text-white transition"
+                to={user ? "/dashboard" : "/signup"}
+                className="rounded-xl bg-[#6366F1] px-6 py-3 text-sm font-semibold text-white hover:bg-indigo-500 transition duration-150"
               >
-                Sign In to Existing Account
+                {user ? "Open Dashboard" : "Get Started"}
               </Link>
-            )}
+              {!user && (
+                <Link
+                  to="/login"
+                  className="rounded-xl border border-slate-700 bg-[#080B14] px-6 py-3 text-sm font-semibold text-white hover:border-slate-600 transition duration-150"
+                >
+                  Login
+                </Link>
+              )}
+            </div>
           </div>
         </RevealOnScroll>
       </section>
 
-      {/* Professional Footer */}
-      <footer className="border-t border-slate-800/80 bg-slate-950 py-10">
-        <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-          <div>
-            <p className="font-display text-sm font-bold text-white">
-              AI Study Pal <span className="text-indigo-400">V2</span>
-            </p>
-            <p className="mt-1 text-xs text-slate-400">
-              Adaptive Academic Intelligence Platform &middot; Local-First Document Processing
-            </p>
+      {/* Minimal Footer */}
+      <footer className="border-t border-slate-800/80 bg-[#080B14] py-8">
+        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <div className="flex items-center gap-2 text-xs text-[#A1A9BC]">
+            <GraduationCap className="h-4 w-4 text-[#6366F1]" aria-hidden="true" />
+            <span className="font-semibold text-white">AI Study Pal V2</span>
+            <span>&middot;</span>
+            <span>Adaptive Academic Intelligence Platform</span>
           </div>
-          <div className="flex flex-wrap items-center gap-5 text-xs text-slate-400">
+          <div className="flex flex-wrap items-center gap-5 text-xs text-[#A1A9BC]">
             <a href="#features" className="hover:text-white transition">Features</a>
-            <a href="#showcase" className="hover:text-white transition">Showcase</a>
-            <Link to="/login" className="hover:text-white transition">Sign In</Link>
-            <Link to="/signup" className="hover:text-white transition">Sign Up</Link>
+            <a href="#how-it-works" className="hover:text-white transition">How It Works</a>
+            <a href="#faq" className="hover:text-white transition">FAQ</a>
+            <Link to="/login" className="hover:text-white transition">Login</Link>
+            <Link to="/signup" className="hover:text-white transition">Get Started</Link>
           </div>
         </div>
       </footer>
