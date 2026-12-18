@@ -27,7 +27,7 @@ export const DASHBOARD_NAV_ITEMS = [
     id: "pyq",
     label: "PYQ Analyzer",
     description: "Identify recurring topics and question patterns from past papers.",
-    comingSoon: true,
+    comingSoon: false,
   },
   {
     id: "quizzes",

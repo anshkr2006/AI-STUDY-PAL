@@ -7,6 +7,7 @@ import { EmptyStateCard } from "../components/dashboard/EmptyStateCard";
 import { NavIcon } from "../components/dashboard/NavIcon";
 import { Sidebar } from "../components/dashboard/Sidebar";
 import { MaterialsSection } from "../components/materials/MaterialsSection";
+import { PyqAnalyzerSection } from "../components/pyq/PyqAnalyzerSection";
 import { SubjectsSection } from "../components/subjects/SubjectsSection";
 import { SyllabusAnalyzerSection } from "../components/syllabus/SyllabusAnalyzerSection";
 import { DASHBOARD_NAV_ITEMS } from "../config/navigation";
@@ -21,6 +22,7 @@ export function DashboardPage() {
   const isSubjectsRoute = location.pathname.startsWith("/dashboard/subjects");
   const isMaterialsRoute = location.pathname.startsWith("/dashboard/materials");
   const isSyllabusRoute = location.pathname.startsWith("/dashboard/syllabus");
+  const isPyqRoute = location.pathname.startsWith("/dashboard/pyq");
 
   const [activeNavId, setActiveNavId] = useState(
     isSubjectsRoute
@@ -29,6 +31,8 @@ export function DashboardPage() {
       ? "materials"
       : isSyllabusRoute
       ? "syllabus"
+      : isPyqRoute
+      ? "pyq"
       : "overview"
   );
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -47,9 +51,11 @@ export function DashboardPage() {
       setActiveNavId("materials");
     } else if (location.pathname.startsWith("/dashboard/syllabus")) {
       setActiveNavId("syllabus");
+    } else if (location.pathname.startsWith("/dashboard/pyq")) {
+      setActiveNavId("pyq");
     } else if (location.pathname === "/dashboard") {
       setActiveNavId((prev) =>
-        prev === "subjects" || prev === "materials" || prev === "syllabus"
+        ["subjects", "materials", "syllabus", "pyq"].includes(prev)
           ? "overview"
           : prev
       );
@@ -92,6 +98,8 @@ export function DashboardPage() {
       navigate("/dashboard/materials");
     } else if (id === "syllabus") {
       navigate("/dashboard/syllabus");
+    } else if (id === "pyq") {
+      navigate("/dashboard/pyq");
     } else {
       navigate("/dashboard");
     }
@@ -145,6 +153,8 @@ export function DashboardPage() {
               <MaterialsSection />
             ) : activeItem.id === "syllabus" ? (
               <SyllabusAnalyzerSection />
+            ) : activeItem.id === "pyq" ? (
+              <PyqAnalyzerSection />
             ) : activeItem.comingSoon ? (
               <ComingSoonPanel
                 item={activeItem}

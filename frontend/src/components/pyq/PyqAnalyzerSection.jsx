@@ -1,0 +1,530 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { listDocuments } from "../../api/documents";
+import {
+  deletePyqAnalysis,
+  getPyqAnalysis,
+  listPyqAnalyses,
+  runPyqAnalysis,
+  updatePyqQuestion,
+} from "../../api/pyq";
+import { listSubjects } from "../../api/subjects";
+import { EmptyStateCard } from "../dashboard/EmptyStateCard";
+import { NavIcon } from "../dashboard/NavIcon";
+
+export function PyqAnalyzerSection() {
+  const [subjects, setSubjects] = useState([]);
+  const [documents, setDocuments] = useState([]);
+  const [savedAnalyses, setSavedAnalyses] = useState([]);
+
+  const [subjectId, setSubjectId] = useState("");
+  const [selectedDocIds, setSelectedDocIds] = useState([]);
+  const [activeAnalysis, setActiveAnalysis] = useState(null);
+
+  const [editingQuestion, setEditingQuestion] = useState(null);
+  const [editForm, setEditForm] = useState({
+    question_text: "",
+    exam_year: "",
+    marks: "",
+    topic_name: "",
+    unit_name: "",
+  });
+
+  const [isLoading, setIsLoading] = useState(true);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  const loadData = useCallback(async () => {
+    setIsLoading(true);
+    setError("");
+    try {
+      const [subjRes, docsRes, pyqRes] = await Promise.all([
+        listSubjects(),
+        listDocuments({ category: "pyq" }),
+        listPyqAnalyses(),
+      ]);
+      const subjList = subjRes.subjects || [];
+      setSubjects(subjList);
+      setDocuments(docsRes.documents || []);
+      setSavedAnalyses(pyqRes.analyses || []);
+      if (subjList.length > 0 && !subjectId) {
+        setSubjectId(String(subjList[0].id));
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load PYQ data.");
+    } finally {
+      setIsLoading(false);
+    }
+  }, [subjectId]);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  const subjectPyqs = useMemo(
+    () => documents.filter((d) => String(d.subject_id) === String(subjectId)),
+    [documents, subjectId]
+  );
+
+  useEffect(() => {
+    setSelectedDocIds(subjectPyqs.map((d) => d.id));
+  }, [subjectId, subjectPyqs.length]);
+
+  const handleAnalyze = async () => {
+    if (!subjectId || selectedDocIds.length === 0) {
+      setError("Select a subject and at least one PYQ PDF.");
+      return;
+    }
+    setError("");
+    setNotice("");
+    setIsAnalyzing(true);
+    try {
+      const res = await runPyqAnalysis({
+        subjectId,
+        documentIds: selectedDocIds,
+      });
+      setActiveAnalysis(res.analysis);
+      setNotice("PYQ analysis completed and saved.");
+      const listRes = await listPyqAnalyses();
+      setSavedAnalyses(listRes.analyses || []);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "PYQ analysis failed.");
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
+
+  const handleStartEdit = (q) => {
+    setEditingQuestion(q);
+    setEditForm({
+      question_text: q.question_text || "",
+      exam_year: q.exam_year ?? "",
+      marks: q.marks ?? "",
+      topic_name: q.topic_name || "",
+      unit_name: q.unit_name || "",
+    });
+  };
+
+  const handleSaveEdit = async (e) => {
+    e.preventDefault();
+    if (!editingQuestion) return;
+    setError("");
+    try {
+      const res = await updatePyqQuestion(editingQuestion.id, {
+        question_text: editForm.question_text,
+        exam_year: editForm.exam_year === "" ? null : Number(editForm.exam_year),
+        marks: editForm.marks === "" ? null : Number(editForm.marks),
+        topic_name: editForm.topic_name,
+        unit_name: editForm.unit_name,
+      });
+      setActiveAnalysis(res.analysis);
+      setEditingQuestion(null);
+      setNotice("Question updated and analytics recalculated.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to update question.");
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center gap-3 rounded-2xl border border-slate-800 bg-slate-900/60 py-14 text-sm text-slate-300">
+        <span className="h-4 w-4 animate-spin rounded-full border-2 border-indigo-400 border-t-transparent" />
+        <span>Loading PYQ Analyzer...</span>
+      </div>
+    );
+  }
+
+  const analytics = activeAnalysis?.analytics;
+  const maxFreq = Math.max(
+    1,
+    ...(analytics?.topic_frequency?.map((t) => t.frequency) || [1])
+  );
+  const maxUnitMarks = Math.max(
+    1,
+    ...(analytics?.unit_distribution?.map((u) => u.known_marks || u.question_count) || [1])
+  );
+
+  return (
+    <div className="space-y-6">
+      <section className="rounded-2xl border border-slate-800 bg-slate-900/75 p-6 shadow-xl">
+        <h2 className="text-xl font-semibold text-white">
+          Previous Year Question Paper Analyzer
+        </h2>
+        <p className="mt-1 text-sm text-slate-400">
+          Extract questions, detect semantic repeats across years, and inspect
+          historical topic & unit marks distribution.
+        </p>
+
+        {error && (
+          <div role="alert" className="mt-4 rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-300">
+            {error}
+          </div>
+        )}
+        {notice && (
+          <div role="status" className="mt-4 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300">
+            {notice}
+          </div>
+        )}
+
+        {subjects.length === 0 ? (
+          <div className="mt-5">
+            <EmptyStateCard
+              title="No subjects available"
+              description="Create a subject and upload PYQ PDFs in Study Materials first."
+              icon={<NavIcon id="pyq" />}
+            />
+          </div>
+        ) : (
+          <div className="mt-5 space-y-4">
+            <div className="max-w-sm">
+              <label htmlFor="pyq-subject" className="block text-sm font-medium text-slate-200 mb-1.5">
+                Subject
+              </label>
+              <select
+                id="pyq-subject"
+                value={subjectId}
+                onChange={(e) => setSubjectId(e.target.value)}
+                className="w-full rounded-lg border border-slate-700 bg-slate-950/90 px-3 py-2.5 text-sm text-white outline-none focus:border-indigo-400"
+              >
+                {subjects.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <p className="text-sm font-medium text-slate-200 mb-2">
+                Select PYQ PDFs
+              </p>
+              {subjectPyqs.length === 0 ? (
+                <p className="text-xs text-slate-400 rounded-lg border border-dashed border-slate-800 p-3">
+                  No PYQ PDFs uploaded for this subject yet. Upload them in Study Materials with type &ldquo;Previous Year Paper (PYQ)&rdquo;.
+                </p>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  {subjectPyqs.map((doc) => {
+                    const checked = selectedDocIds.includes(doc.id);
+                    return (
+                      <label
+                        key={doc.id}
+                        className={`inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs cursor-pointer ${
+                          checked
+                            ? "border-indigo-500/50 bg-indigo-500/15 text-indigo-200"
+                            : "border-slate-800 bg-slate-950 text-slate-400"
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() =>
+                            setSelectedDocIds((prev) =>
+                              prev.includes(doc.id)
+                                ? prev.filter((i) => i !== doc.id)
+                                : [...prev, doc.id]
+                            )
+                          }
+                          className="accent-indigo-500"
+                        />
+                        <span>{doc.title}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={handleAnalyze}
+              disabled={!subjectId || selectedDocIds.length === 0 || isAnalyzing}
+              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-50 cursor-pointer"
+            >
+              {isAnalyzing ? "Analyzing PYQs..." : "Analyze Selected Papers"}
+            </button>
+          </div>
+        )}
+      </section>
+
+      {activeAnalysis && analytics && (
+        <div className="space-y-6">
+          {/* Disclaimer & Summary */}
+          <section className="rounded-2xl border border-slate-800 bg-slate-900/75 p-6 shadow-xl space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h3 className="text-lg font-semibold text-white">
+                Historical Exam Analytics ({activeAnalysis.total_questions} Questions)
+              </h3>
+              <span className="rounded-md border border-indigo-500/30 bg-indigo-500/10 px-2.5 py-1 text-xs font-medium text-indigo-300">
+                {activeAnalysis.repeated_groups_count} Repeated Question Clusters
+              </span>
+            </div>
+
+            <p className="rounded-lg border border-slate-800 bg-slate-950/70 px-3.5 py-2 text-xs text-slate-400">
+              {analytics.disclaimer}
+            </p>
+
+            {/* Charts */}
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+              <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4 space-y-3">
+                <h4 className="text-sm font-semibold text-slate-200">
+                  Topic Occurrence Frequency
+                </h4>
+                {analytics.topic_frequency.slice(0, 8).map((t) => (
+                  <div key={t.topic_name} className="space-y-1">
+                    <div className="flex justify-between text-xs">
+                      <span className="truncate text-slate-300 pr-2">
+                        {t.topic_name}
+                      </span>
+                      <span className="text-indigo-300 font-medium">
+                        {t.frequency}x
+                      </span>
+                    </div>
+                    <div className="h-2 w-full rounded-full bg-slate-800 overflow-hidden">
+                      <div
+                        className="h-full bg-indigo-500"
+                        style={{ width: `${Math.round((t.frequency / maxFreq) * 100)}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4 space-y-3">
+                <h4 className="text-sm font-semibold text-slate-200">
+                  Unit-wise Marks &amp; Question Distribution
+                </h4>
+                {analytics.unit_distribution.map((u) => {
+                  const val = u.known_marks > 0 ? u.known_marks : u.question_count;
+                  return (
+                    <div key={u.unit_name} className="space-y-1">
+                      <div className="flex justify-between text-xs">
+                        <span className="truncate text-slate-300 pr-2">
+                          {u.unit_name}
+                        </span>
+                        <span className="text-violet-300 font-medium">
+                          {u.known_marks > 0
+                            ? `${u.known_marks} marks`
+                            : `${u.question_count} Qs (marks unknown)`}
+                        </span>
+                      </div>
+                      <div className="h-2 w-full rounded-full bg-slate-800 overflow-hidden">
+                        <div
+                          className="h-full bg-violet-500"
+                          style={{ width: `${Math.round((val / maxUnitMarks) * 100)}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+
+          {/* Repeated Clusters */}
+          {analytics.repeated_clusters?.length > 0 && (
+            <section className="rounded-2xl border border-slate-800 bg-slate-900/75 p-6 space-y-3">
+              <h3 className="text-base font-semibold text-white">
+                Frequently Repeated Questions
+              </h3>
+              {analytics.repeated_clusters.map((cluster) => (
+                <div
+                  key={cluster.repeat_group_id}
+                  className="rounded-xl border border-indigo-500/30 bg-indigo-500/5 p-4 space-y-2"
+                >
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-semibold text-indigo-300">
+                      Topic: {cluster.topic_name}
+                    </span>
+                    <span className="rounded bg-indigo-500/20 px-2 py-0.5 text-indigo-200">
+                      Repeated {cluster.occurrence_count} times
+                    </span>
+                  </div>
+                  <ul className="space-y-1 text-xs text-slate-300">
+                    {cluster.questions.map((q) => (
+                      <li key={q.id}>
+                        &bull; {q.question_text}{" "}
+                        <span className="text-slate-500">
+                          ({q.document_title}, p. {q.page_number}
+                          {q.exam_year ? `, ${q.exam_year}` : ""})
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </section>
+          )}
+
+          {/* Extracted Questions with Correction */}
+          <section className="rounded-2xl border border-slate-800 bg-slate-900/75 p-6 space-y-3">
+            <h3 className="text-base font-semibold text-white">
+              Extracted Questions &amp; Evidence
+            </h3>
+            <div className="space-y-2.5">
+              {activeAnalysis.questions.map((q) => (
+                <div
+                  key={q.id}
+                  className="rounded-xl border border-slate-800 bg-slate-950/70 p-4 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between"
+                >
+                  <div className="space-y-1">
+                    <p className="text-sm text-slate-100">{q.question_text}</p>
+                    <p className="text-xs text-slate-400">
+                      {q.document_title} &middot; Page {q.page_number} &middot;{" "}
+                      {q.exam_year ? `Year ${q.exam_year}` : "Year unknown"} &middot;{" "}
+                      {q.marks !== null ? `${q.marks} marks` : "Marks unknown"} &middot;{" "}
+                      <span className="text-indigo-300">
+                        {q.unit_name} / {q.topic_name}
+                      </span>
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleStartEdit(q)}
+                    className="self-start shrink-0 rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs text-slate-300 hover:text-white cursor-pointer"
+                  >
+                    Edit
+                  </button>
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
+      )}
+
+      {/* Saved Analyses */}
+      {savedAnalyses.length > 0 && (
+        <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6">
+          <h3 className="text-base font-semibold text-white mb-3">
+            Saved PYQ Analyses
+          </h3>
+          <div className="space-y-2">
+            {savedAnalyses.map((item) => (
+              <div
+                key={item.id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/70 px-4 py-3 text-sm"
+              >
+                <div>
+                  <p className="font-medium text-slate-100">
+                    {item.subject_name} &mdash; {item.total_questions} questions
+                  </p>
+                  <p className="text-xs text-slate-400">
+                    {item.repeated_groups_count} repeated clusters &middot;{" "}
+                    {new Date(item.created_at).toLocaleDateString()}
+                  </p>
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const res = await getPyqAnalysis(item.id);
+                      setActiveAnalysis(res.analysis);
+                    }}
+                    className="rounded-md border border-indigo-500/40 bg-indigo-500/10 px-3 py-1 text-xs text-indigo-300 cursor-pointer"
+                  >
+                    Open
+                  </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await deletePyqAnalysis(item.id);
+                      if (activeAnalysis?.id === item.id) setActiveAnalysis(null);
+                      setSavedAnalyses((prev) => prev.filter((a) => a.id !== item.id));
+                    }}
+                    className="rounded-md border border-rose-500/30 bg-rose-500/10 px-3 py-1 text-xs text-rose-300 cursor-pointer"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Edit Question Modal */}
+      {editingQuestion && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div
+            className="fixed inset-0 bg-slate-950/80 backdrop-blur-xs"
+            onClick={() => setEditingQuestion(null)}
+            aria-hidden="true"
+          />
+          <form
+            onSubmit={handleSaveEdit}
+            role="dialog"
+            aria-modal="true"
+            className="relative z-10 w-full max-w-lg rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-2xl space-y-4"
+          >
+            <h3 className="text-lg font-semibold text-white">
+              Correct Extracted Question
+            </h3>
+            <textarea
+              rows={3}
+              required
+              value={editForm.question_text}
+              onChange={(e) =>
+                setEditForm((p) => ({ ...p, question_text: e.target.value }))
+              }
+              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+            />
+            <div className="grid grid-cols-2 gap-3">
+              <input
+                type="number"
+                placeholder="Year (e.g. 2024)"
+                value={editForm.exam_year}
+                onChange={(e) =>
+                  setEditForm((p) => ({ ...p, exam_year: e.target.value }))
+                }
+                className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+              />
+              <input
+                type="number"
+                step="0.5"
+                placeholder="Marks (leave blank if unknown)"
+                value={editForm.marks}
+                onChange={(e) =>
+                  setEditForm((p) => ({ ...p, marks: e.target.value }))
+                }
+                className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+              />
+              <input
+                type="text"
+                placeholder="Unit name"
+                value={editForm.unit_name}
+                onChange={(e) =>
+                  setEditForm((p) => ({ ...p, unit_name: e.target.value }))
+                }
+                className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+              />
+              <input
+                type="text"
+                placeholder="Topic name"
+                value={editForm.topic_name}
+                onChange={(e) =>
+                  setEditForm((p) => ({ ...p, topic_name: e.target.value }))
+                }
+                className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setEditingQuestion(null)}
+                className="rounded-lg border border-slate-700 px-4 py-2 text-sm text-slate-300 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 cursor-pointer"
+              >
+                Save Correction
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+}

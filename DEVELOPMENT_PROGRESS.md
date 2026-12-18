@@ -12,7 +12,7 @@ Branch: `v2-development` (backup at `backup-before-core-features`)
 
 - [x] **Phase 1 — Study Material Management** (Document model, PyMuPDF + OCR fallback, secure storage, CRUD/preview/download APIs, frontend UI)
 - [x] **Phase 2 — Syllabus vs Notes Gap Analyzer** (Unit/topic extraction, editable topics, embeddings + keyword fallback, coverage scoring, PostgreSQL persistence, UI)
-- [ ] **Phase 3 — Previous Year Question Paper Analyzer** (Question/year/marks extraction, topic grouping, semantic repetition detection, analytics charts, UI)
+- [x] **Phase 3 — Previous Year Question Paper Analyzer** (Question/year/marks extraction, topic grouping, semantic repetition detection, analytics charts, UI)
 - [ ] **Phase 4 — Intelligent Quiz System** (Topic quizzes, MCQs, difficulty levels, source-grounded generation + manual bank, timers, attempts, review UI)
 - [ ] **Phase 5 — Adaptive Weakness Detection** (Topic mastery, NetworkX prerequisite graph, diagnostic questions, weak vs untested tracking, recommendations)
 - [ ] **Phase 6 — Intelligent Study Planner** (Dynamic schedule, Exam Survival Mode, task completion, missed task rescheduling, prerequisite-aware allocation)

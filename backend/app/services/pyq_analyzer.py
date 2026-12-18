@@ -1,0 +1,160 @@
+"""PYQ extraction, topic grouping, and semantic repetition detection service."""
+
+from __future__ import annotations
+
+import re
+from typing import Sequence
+
+import networkx as nx
+
+from app.services.nlp_service import compute_similarity_matrix, keyword_overlap_score
+
+YEAR_RE = re.compile(r"\b(20[0-3]\d|199\d)\b")
+MARKS_RE = re.compile(
+    r"(?:\[|\()\s*(\d+(?:\.\d+)?)\s*(?:marks?|m)\s*(?:\]|\))|\b(\d+(?:\.\d+)?)\s*marks?\b",
+    re.IGNORECASE,
+)
+QUESTION_START_RE = re.compile(
+    r"^(?:Q\.?\s*\d+[a-zA-Z]?[.)]?|\d+[a-zA-Z]?[.)]|\([a-zA-Z0-9]+\))\s*(.+)$",
+    re.IGNORECASE,
+)
+EXAM_VERB_RE = re.compile(
+    r"^(?:explain|define|compare|derive|discuss|write|differentiate|design|prove|what|why|how|state|list|illustrate|construct|normalize|solve)\b",
+    re.IGNORECASE,
+)
+
+
+def _detect_year(title: str, pages: Sequence[dict[str, object]]) -> int | None:
+    """Identify exam year from document title or first page header."""
+    m = YEAR_RE.search(title or "")
+    if m:
+        return int(m.group(1))
+    if pages:
+        first_text = str(pages[0].get("text_content") or "")[:500]
+        m2 = YEAR_RE.search(first_text)
+        if m2:
+            return int(m2.group(1))
+    return None
+
+
+def _extract_marks(text: str) -> float | None:
+    """Extract numeric marks if explicitly present; otherwise return None (unknown)."""
+    m = MARKS_RE.search(text)
+    if not m:
+        return None
+    raw = m.group(1) or m.group(2)
+    try:
+        return float(raw)
+    except (TypeError, ValueError):
+        return None
+
+
+def extract_questions_from_document(
+    document_id: int,
+    document_title: str,
+    pages: Sequence[dict[str, object]],
+) -> list[dict[str, object]]:
+    """Extract candidate exam questions with page numbers, year, and optional marks."""
+    exam_year = _detect_year(document_title, pages)
+    extracted: list[dict[str, object]] = []
+
+    for page in pages:
+        page_num = int(page.get("page_number") or 1)
+        text = str(page.get("text_content") or "")
+        for raw_line in text.splitlines():
+            line = re.sub(r"\s+", " ", raw_line).strip()
+            if len(line) < 12:
+                continue
+
+            q_match = QUESTION_START_RE.match(line)
+            if q_match:
+                q_body = q_match.group(1).strip()
+            elif line.endswith("?") or EXAM_VERB_RE.match(line):
+                q_body = line
+            else:
+                continue
+
+            if len(q_body) < 10:
+                continue
+
+            marks = _extract_marks(q_body)
+            cleaned_q = MARKS_RE.sub("", q_body).strip(" -:;.")
+            if len(cleaned_q) < 8:
+                cleaned_q = q_body
+
+            extracted.append(
+                {
+                    "document_id": document_id,
+                    "document_title": document_title,
+                    "page_number": page_num,
+                    "exam_year": exam_year,
+                    "marks": marks,
+                    "question_text": cleaned_q,
+                }
+            )
+
+    return extracted
+
+
+def analyze_pyq_questions(
+    questions: list[dict[str, object]],
+    syllabus_topics: list[dict[str, str]],
+) -> tuple[list[dict[str, object]], int]:
+    """Group questions by syllabus topic and detect semantically repeated questions."""
+    if not questions:
+        return [], 0
+
+    q_texts = [str(q["question_text"]) for q in questions]
+
+    # 1. Group by syllabus topic
+    if syllabus_topics:
+        topic_labels = [t["topic_name"] for t in syllabus_topics]
+        sim_matrix, _ = compute_similarity_matrix(q_texts, topic_labels)
+        for idx, q in enumerate(questions):
+            best_score = 0.0
+            best_topic = None
+            for t_idx, t_info in enumerate(syllabus_topics):
+                vec = float(sim_matrix[idx, t_idx])
+                kw = keyword_overlap_score(t_info["topic_name"], q_texts[idx])
+                score = 0.6 * vec + 0.4 * kw
+                if score > best_score:
+                    best_score = score
+                    best_topic = t_info
+            if best_topic is not None and best_score >= 0.16:
+                q["topic_name"] = best_topic["topic_name"]
+                q["unit_name"] = best_topic["unit_name"]
+            else:
+                q["topic_name"] = "Unclassified"
+                q["unit_name"] = "General"
+    else:
+        for q in questions:
+            q["topic_name"] = "Unclassified"
+            q["unit_name"] = "General"
+
+    # 2. Semantic detection of repeated questions using NetworkX connected components
+    graph = nx.Graph()
+    for i in range(len(questions)):
+        graph.add_node(i)
+
+    if len(q_texts) > 1:
+        pairwise_sim, _ = compute_similarity_matrix(q_texts, q_texts)
+        for i in range(len(q_texts)):
+            for j in range(i + 1, len(q_texts)):
+                vec = float(pairwise_sim[i, j])
+                kw = keyword_overlap_score(q_texts[i], q_texts[j])
+                if vec >= 0.55 or (vec >= 0.40 and kw >= 0.55):
+                    graph.add_edge(i, j)
+
+    repeat_groups_count = 0
+    group_id = 1
+    for component in nx.connected_components(graph):
+        if len(component) > 1:
+            for node_idx in component:
+                questions[node_idx]["repeat_group_id"] = group_id
+            group_id += 1
+            repeat_groups_count += 1
+        else:
+            node_idx = next(iter(component))
+            questions[node_idx]["repeat_group_id"] = None
+
+    return questions, repeat_groups_count
