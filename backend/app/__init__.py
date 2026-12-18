@@ -27,6 +27,7 @@ def create_app(config_class: type[Config] = Config) -> Flask:
     if app.config.get("SQLALCHEMY_DATABASE_URI"):
         db.init_app(app)
         migrate.init_app(app, db)
+        from app import models  # noqa: F401
 
     # Register Blueprints
     app.register_blueprint(health_bp, url_prefix="/api")

@@ -27,12 +27,18 @@ AI-Study-Pal-V2/
 │   ├── app/
 │   │   ├── __init__.py       # Flask application factory (create_app)
 │   │   ├── config.py         # Environment-based configuration
+│   │   ├── extensions.py     # SQLAlchemy and Flask-Migrate instances
+│   │   ├── models/
+│   │   │   ├── __init__.py
+│   │   │   └── user.py       # User model with email normalization & Werkzeug hashing
 │   │   └── routes/
 │   │       ├── __init__.py
-│   │       └── health.py     # GET /api/health endpoint
+│   │       └── health.py     # GET /api/health and GET /api/health/db endpoints
+│   ├── migrations/           # Alembic / Flask-Migrate database migrations
 │   ├── tests/
 │   │   ├── __init__.py
-│   │   └── test_health.py    # Pytest health check test
+│   │   ├── test_health.py    # Pytest health check tests
+│   │   └── test_user_model.py # Isolated User model tests
 │   ├── .env.example          # Example backend environment variables
 │   ├── requirements.txt      # Python dependencies
 │   └── run.py                # Flask development server entrypoint
@@ -59,10 +65,12 @@ python -m venv venv
 .\venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 Copy-Item .env.example .env
+# Configure DATABASE_URL in .env, then apply migrations:
+flask --app run:app db upgrade
 python run.py
 ```
 
-The backend runs at `http://127.0.0.1:5000` (health check: `GET http://127.0.0.1:5000/api/health`).
+The backend runs at `http://127.0.0.1:5000` (health checks: `GET http://127.0.0.1:5000/api/health` and `GET http://127.0.0.1:5000/api/health/db`).
 
 ### 2. Frontend Setup
 
