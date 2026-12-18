@@ -41,9 +41,23 @@ html[data-theme="light"] {
 }
 
 /* Surface & theme adaptations */
-html[data-theme="dark"] body {
+html[data-theme="dark"] body,
+html[data-theme="dark"] .bg-slate-950 {
   background-color: #080b14;
   color: #f8fafc;
+}
+
+html[data-theme="dark"] .bg-slate-900,
+html[data-theme="dark"] .bg-slate-900\/90,
+html[data-theme="dark"] .bg-slate-900\/80,
+html[data-theme="dark"] .bg-slate-900\/75,
+html[data-theme="dark"] .bg-slate-900\/70,
+html[data-theme="dark"] .bg-slate-900\/60 {
+  background-color: #111827;
+}
+
+html[data-theme="dark"] .text-slate-400 {
+  color: #a1a9bc;
 }
 
 html[data-theme="light"] body {
