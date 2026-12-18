@@ -15,6 +15,7 @@ from app.routes.quizzes import quizzes_bp
 from app.routes.subjects import subjects_bp
 from app.routes.weakness import weakness_bp
 from app.routes.syllabus import syllabus_bp
+from app.routes.viva import viva_bp
 
 
 def _validate_security_config(app: Flask) -> None:
@@ -101,5 +102,6 @@ def create_app(config_class: type[Config] = Config) -> Flask:
     app.register_blueprint(quizzes_bp, url_prefix="/api/quizzes")
     app.register_blueprint(weakness_bp, url_prefix="/api/weakness")
     app.register_blueprint(planner_bp, url_prefix="/api/planner")
+    app.register_blueprint(viva_bp, url_prefix="/api/viva")
 
     return app

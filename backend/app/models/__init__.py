@@ -8,6 +8,7 @@ from app.models.quiz import QuizAttempt, QuizQuestionBank, QuizResponse
 from app.models.subject import Subject
 from app.models.syllabus_analysis import SyllabusAnalysis, SyllabusTopic
 from app.models.user import User
+from app.models.viva import VivaSession, VivaTurn
 
 __all__ = [
     "User",
@@ -24,4 +25,6 @@ __all__ = [
     "TopicPrerequisite",
     "StudyPlan",
     "StudyPlanTask",
+    "VivaSession",
+    "VivaTurn",
 ]

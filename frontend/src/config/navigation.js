@@ -45,7 +45,7 @@ export const DASHBOARD_NAV_ITEMS = [
     id: "viva",
     label: "AI Viva",
     description: "Interactive oral exam practice and concept defense.",
-    comingSoon: true,
+    comingSoon: false,
   },
   {
     id: "settings",

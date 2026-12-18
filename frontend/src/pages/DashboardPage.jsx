@@ -12,6 +12,7 @@ import { PyqAnalyzerSection } from "../components/pyq/PyqAnalyzerSection";
 import { QuizzesSection } from "../components/quizzes/QuizzesSection";
 import { SubjectsSection } from "../components/subjects/SubjectsSection";
 import { SyllabusAnalyzerSection } from "../components/syllabus/SyllabusAnalyzerSection";
+import { VivaSection } from "../components/viva/VivaSection";
 import { DASHBOARD_NAV_ITEMS } from "../config/navigation";
 import { useAuth } from "../context/AuthContext";
 
@@ -27,6 +28,7 @@ export function DashboardPage() {
   const isPyqRoute = location.pathname.startsWith("/dashboard/pyq");
   const isQuizzesRoute = location.pathname.startsWith("/dashboard/quizzes");
   const isPlannerRoute = location.pathname.startsWith("/dashboard/planner");
+  const isVivaRoute = location.pathname.startsWith("/dashboard/viva");
 
   const [activeNavId, setActiveNavId] = useState(
     isSubjectsRoute
@@ -41,6 +43,8 @@ export function DashboardPage() {
       ? "quizzes"
       : isPlannerRoute
       ? "planner"
+      : isVivaRoute
+      ? "viva"
       : "overview"
   );
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -65,9 +69,11 @@ export function DashboardPage() {
       setActiveNavId("quizzes");
     } else if (location.pathname.startsWith("/dashboard/planner")) {
       setActiveNavId("planner");
+    } else if (location.pathname.startsWith("/dashboard/viva")) {
+      setActiveNavId("viva");
     } else if (location.pathname === "/dashboard") {
       setActiveNavId((prev) =>
-        ["subjects", "materials", "syllabus", "pyq", "quizzes", "planner"].includes(prev)
+        ["subjects", "materials", "syllabus", "pyq", "quizzes", "planner", "viva"].includes(prev)
           ? "overview"
           : prev
       );
@@ -116,6 +122,8 @@ export function DashboardPage() {
       navigate("/dashboard/quizzes");
     } else if (id === "planner") {
       navigate("/dashboard/planner");
+    } else if (id === "viva") {
+      navigate("/dashboard/viva");
     } else {
       navigate("/dashboard");
     }
@@ -175,6 +183,8 @@ export function DashboardPage() {
               <QuizzesSection />
             ) : activeItem.id === "planner" ? (
               <PlannerSection />
+            ) : activeItem.id === "viva" ? (
+              <VivaSection />
             ) : activeItem.comingSoon ? (
               <ComingSoonPanel
                 item={activeItem}

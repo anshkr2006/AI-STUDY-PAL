@@ -1,0 +1,306 @@
+import { useCallback, useEffect, useState } from "react";
+import { listSubjects } from "../../api/subjects";
+import {
+  completeVivaSession,
+  listVivaSessions,
+  startVivaSession,
+  submitVivaAnswer,
+} from "../../api/viva";
+import { EmptyStateCard } from "../dashboard/EmptyStateCard";
+import { NavIcon } from "../dashboard/NavIcon";
+
+export function VivaSection() {
+  const [subjects, setSubjects] = useState([]);
+  const [sessions, setSessions] = useState([]);
+  const [activeSession, setActiveSession] = useState(null);
+
+  const [subjectId, setSubjectId] = useState("");
+  const [topicName, setTopicName] = useState("");
+  const [difficulty, setDifficulty] = useState("medium");
+  const [answerText, setAnswerText] = useState("");
+
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState("");
+
+  const loadData = useCallback(async () => {
+    setIsLoading(true);
+    setError("");
+    try {
+      const [subjRes, sessRes] = await Promise.all([
+        listSubjects(),
+        listVivaSessions(),
+      ]);
+      const subjList = subjRes.subjects || [];
+      setSubjects(subjList);
+      setSessions(sessRes.sessions || []);
+      if (subjList.length > 0 && !subjectId) {
+        setSubjectId(String(subjList[0].id));
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load AI Viva.");
+    } finally {
+      setIsLoading(false);
+    }
+  }, [subjectId]);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  const handleStart = async (e) => {
+    e.preventDefault();
+    if (!subjectId || !topicName.trim()) {
+      setError("Select a subject and enter a topic.");
+      return;
+    }
+    setError("");
+    setIsSubmitting(true);
+    try {
+      const res = await startVivaSession({
+        subject_id: Number(subjectId),
+        topic_name: topicName.trim(),
+        difficulty,
+      });
+      setActiveSession(res.session);
+      setAnswerText("");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to start viva.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleAnswer = async (e) => {
+    e.preventDefault();
+    if (!activeSession || !answerText.trim()) return;
+    setError("");
+    setIsSubmitting(true);
+    try {
+      const res = await submitVivaAnswer(activeSession.id, answerText.trim());
+      setActiveSession(res.session);
+      setAnswerText("");
+      const hist = await listVivaSessions();
+      setSessions(hist.sessions || []);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to evaluate answer.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleFinishEarly = async () => {
+    if (!activeSession) return;
+    const res = await completeVivaSession(activeSession.id);
+    setActiveSession(res.session);
+    const hist = await listVivaSessions();
+    setSessions(hist.sessions || []);
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center gap-3 rounded-2xl border border-slate-800 bg-slate-900/60 py-14 text-sm text-slate-300">
+        <span className="h-4 w-4 animate-spin rounded-full border-2 border-indigo-400 border-t-transparent" />
+        <span>Loading AI Viva Simulator...</span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <section className="rounded-2xl border border-slate-800 bg-slate-900/75 p-6 shadow-xl">
+        <h2 className="text-xl font-semibold text-white">AI Viva Simulator</h2>
+        <p className="mt-1 text-sm text-slate-400">
+          Interactive one-question-at-a-time oral exam practice with rubric
+          scoring and prerequisite follow-ups.
+        </p>
+
+        {error && (
+          <div role="alert" className="mt-4 rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-300">
+            {error}
+          </div>
+        )}
+
+        {subjects.length === 0 ? (
+          <div className="mt-5">
+            <EmptyStateCard
+              title="No subjects available"
+              description="Add a subject in My Subjects before starting a viva session."
+              icon={<NavIcon id="viva" />}
+            />
+          </div>
+        ) : (
+          <form onSubmit={handleStart} className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-4">
+            <select
+              value={subjectId}
+              onChange={(e) => setSubjectId(e.target.value)}
+              aria-label="Viva subject"
+              className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+            >
+              {subjects.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+            <input
+              type="text"
+              required
+              placeholder="Topic (e.g. BCNF)"
+              value={topicName}
+              onChange={(e) => setTopicName(e.target.value)}
+              className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+            />
+            <select
+              value={difficulty}
+              onChange={(e) => setDifficulty(e.target.value)}
+              aria-label="Viva difficulty"
+              className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+            >
+              <option value="easy">Easy</option>
+              <option value="medium">Medium</option>
+              <option value="hard">Hard</option>
+            </select>
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-50 cursor-pointer"
+            >
+              Start Viva
+            </button>
+          </form>
+        )}
+      </section>
+
+      {activeSession && (
+        <section className="rounded-2xl border border-slate-800 bg-slate-900/75 p-6 shadow-xl space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+            <div>
+              <p className="text-xs uppercase tracking-wider text-indigo-400">
+                {activeSession.subject_name} &middot; {activeSession.difficulty}
+              </p>
+              <h3 className="text-lg font-semibold text-white">
+                Viva: {activeSession.topic_name}
+              </h3>
+            </div>
+            {activeSession.status === "in_progress" ? (
+              <button
+                type="button"
+                onClick={handleFinishEarly}
+                className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-slate-300 hover:text-white cursor-pointer"
+              >
+                Finish &amp; View Report
+              </button>
+            ) : (
+              <span className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-300">
+                Final Score: {activeSession.overall_score}/10 ({activeSession.clarity_assessment})
+              </span>
+            )}
+          </div>
+
+          <p className="text-xs text-slate-400">{activeSession.evaluation_note}</p>
+
+          <div className="space-y-4">
+            {activeSession.turns.map((turn) => (
+              <div
+                key={turn.id}
+                className="rounded-xl border border-slate-800 bg-slate-950/70 p-4 space-y-2.5"
+              >
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-semibold text-indigo-300">
+                    Question {turn.turn_number}
+                    {turn.is_prerequisite_check ? " · Prerequisite Check" : ""}
+                  </span>
+                  {turn.score !== null && (
+                    <span className="rounded bg-slate-800 px-2 py-0.5 text-slate-200">
+                      {turn.score}/10 ({turn.clarity_label})
+                    </span>
+                  )}
+                </div>
+
+                <p className="text-sm font-medium text-white">
+                  {turn.question_text}
+                </p>
+
+                {turn.student_answer ? (
+                  <div className="space-y-2 pt-1">
+                    <p className="rounded-lg border border-slate-800 bg-slate-900 p-3 text-xs text-slate-200">
+                      <span className="font-semibold text-slate-400">Your Answer: </span>
+                      {turn.student_answer}
+                    </p>
+                    <p className="text-xs text-indigo-200">{turn.feedback}</p>
+                    {turn.reference_answer && (
+                      <p className="text-xs text-slate-400">
+                        <span className="font-semibold text-slate-300">
+                          Reference Grounding
+                          {turn.source_reference
+                            ? ` (${turn.source_reference.document_title}, p. ${turn.source_reference.page_number})`
+                            : ""}
+                          :{" "}
+                        </span>
+                        {turn.reference_answer}
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <form onSubmit={handleAnswer} className="space-y-2 pt-2">
+                    <textarea
+                      rows={3}
+                      required
+                      value={answerText}
+                      onChange={(e) => setAnswerText(e.target.value)}
+                      placeholder="Type your explanation clearly..."
+                      className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2 text-sm text-white outline-none focus:border-indigo-400"
+                    />
+                    <button
+                      type="submit"
+                      disabled={isSubmitting}
+                      className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-medium text-white hover:bg-indigo-500 disabled:opacity-50 cursor-pointer"
+                    >
+                      {isSubmitting ? "Evaluating..." : "Submit Answer"}
+                    </button>
+                  </form>
+                )}
+              </div>
+            ))}
+          </div>
+
+          {activeSession.final_summary && (
+            <div className="rounded-xl border border-indigo-500/30 bg-indigo-500/10 p-4 text-sm text-indigo-200">
+              {activeSession.final_summary}
+            </div>
+          )}
+        </section>
+      )}
+
+      {sessions.length > 0 && (
+        <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6 space-y-2">
+          <h3 className="text-base font-semibold text-white">Viva History</h3>
+          {sessions.map((s) => (
+            <div
+              key={s.id}
+              className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/70 px-4 py-2.5 text-xs"
+            >
+              <div>
+                <p className="font-medium text-slate-100">
+                  {s.topic_name} ({s.difficulty})
+                </p>
+                <p className="text-slate-400">
+                  {s.subject_name} &middot; {s.status}
+                  {s.overall_score !== null ? ` · ${s.overall_score}/10` : ""}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveSession(s)}
+                className="rounded border border-indigo-500/40 bg-indigo-500/10 px-2.5 py-1 text-indigo-300 cursor-pointer"
+              >
+                Open
+              </button>
+            </div>
+          ))}
+        </section>
+      )}
+    </div>
+  );
+}
