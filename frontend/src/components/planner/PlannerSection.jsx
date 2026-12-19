@@ -301,6 +301,12 @@ export function PlannerSection() {
             </button>
           </div>
 
+          {activePlan.unscheduled_topics?.length > 0 && (
+            <p role="status" className="text-sm text-text-muted">
+              {activePlan.unscheduled_topics.length} topics unscheduled. Remaining study time: {activePlan.required_additional_hours}h.
+              Check available time and prerequisite conflicts.
+            </p>
+          )}
           <div className="space-y-2.5">
             {activePlan.tasks.map((task) => {
               const done = task.status === "completed";
@@ -325,7 +331,7 @@ export function PlannerSection() {
                         {task.topic_name}
                       </p>
                       <p className="text-xs text-text-muted">
-                        {task.subject_name} &middot; {task.scheduled_date} &middot;{" "}
+                        {task.subject_name} &middot; {task.scheduled_date || "Unscheduled"} &middot;{" "}
                         {task.duration_hours}h &middot; {task.priority_reason}
                       </p>
                     </div>

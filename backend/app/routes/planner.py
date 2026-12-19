@@ -12,7 +12,7 @@ from app.models.pyq import PyqAnalysis
 from app.models.quiz import QuizAttempt
 from app.models.subject import Subject
 from app.models.syllabus_analysis import SyllabusAnalysis
-from app.services.planner_engine import generate_study_schedule
+from app.services.planner_engine import allocate_tasks, generate_study_schedule
 
 planner_bp = Blueprint("planner", __name__)
 
@@ -218,6 +218,7 @@ def create_plan():
                     duration_hours=t["duration_hours"],
                     priority_score=t["priority_score"],
                     priority_reason=t["priority_reason"],
+                    status=t["status"],
                 )
             )
 
@@ -253,7 +254,7 @@ def update_task_status(task_id: int):
     if status not in ("pending", "completed"):
         return jsonify({"error": "status must be 'pending' or 'completed'."}), 400
 
-    task.status = status
+    task.status = "unscheduled" if status == "pending" and task.scheduled_date is None else status
     task.completed_at = (
         datetime.now(timezone.utc) if status == "completed" else None
     )
@@ -274,26 +275,27 @@ def reschedule_missed_tasks(plan_id: int):
         return jsonify({"error": "Study plan not found."}), 404
 
     today = datetime.now(timezone.utc).date()
-    pending_tasks = [
-        t
-        for t in sorted(
-            plan.tasks, key=lambda x: (-x.priority_score, x.scheduled_date, x.id)
-        )
-        if t.status != "completed"
-    ]
-
-    days_remaining = max(1, (plan.exam_date - today).days + 1)
-    day_offset = 0
-    used_today = 0.0
-
-    for t in pending_tasks:
-        while day_offset < days_remaining - 1 and (
-            used_today + t.duration_hours > plan.daily_hours + 0.01
-        ):
-            day_offset += 1
-            used_today = 0.0
-        t.scheduled_date = today + timedelta(days=min(day_offset, days_remaining - 1))
-        used_today += t.duration_hours
+    pending_tasks = [t for t in plan.tasks if t.status != "completed"]
+    occupied = {}
+    for task in plan.tasks:
+        if task.status == "completed" and task.scheduled_date:
+            occupied[task.scheduled_date] = occupied.get(task.scheduled_date, 0) + task.duration_hours
+    edges = TopicPrerequisite.query.filter(
+        TopicPrerequisite.user_id == current_user.id,
+        TopicPrerequisite.subject_id.in_(plan.subject_ids),
+    ).all()
+    allocated = allocate_tasks(
+        today, plan.exam_date, plan.daily_hours,
+        [{"id": t.id, "subject_id": t.subject_id, "topic_name": t.topic_name,
+          "duration_hours": t.duration_hours, "priority_score": t.priority_score}
+         for t in pending_tasks],
+        [e.to_dict() for e in edges], occupied,
+    )
+    by_id = {t.id: t for t in pending_tasks}
+    for item in allocated:
+        task = by_id[item["id"]]
+        task.scheduled_date = item["scheduled_date"]
+        task.status = item["status"]
 
     try:
         db.session.commit()

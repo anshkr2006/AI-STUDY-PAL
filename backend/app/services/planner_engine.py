@@ -18,7 +18,7 @@ def generate_study_schedule(
     survival_mode: bool = False,
 ) -> tuple[list[dict[str, object]], bool]:
     """Generate a daily study schedule respecting prerequisites and daily_hours."""
-    days_remaining = max(1, (exam_date - start_date).days + 1)
+    days_remaining = max(0, (exam_date - start_date).days + 1)
     effective_survival = survival_mode or (days_remaining <= 7)
 
     # Filter out already-completed topics
@@ -81,63 +81,50 @@ def generate_study_schedule(
             ),
         }
 
-    # Build prerequisite DAG per (subject_id, topic_name)
-    graph = nx.DiGraph()
-    for key in scored_map:
-        graph.add_node(key)
+    return allocate_tasks(start_date, exam_date, daily_hours, list(scored_map.values()),
+                          prerequisite_edges), effective_survival
 
+
+def allocate_tasks(start_date, exam_date, daily_hours, tasks, prerequisite_edges,
+                   occupied_hours=None):
+    """Allocate eligible tasks in prerequisite order; retain blocked tasks without dates."""
+    occupied_hours = occupied_hours or {}
+    task_map = {(t["subject_id"], t["topic_name"]): t for t in tasks}
+    graph = nx.DiGraph()
+    graph.add_nodes_from(task_map)
     for edge in prerequisite_edges:
-        subj_id = int(edge["subject_id"])
-        u = (subj_id, str(edge["prerequisite_topic"]).strip())
-        v = (subj_id, str(edge["topic_name"]).strip())
-        if u in scored_map and v in scored_map and u != v:
+        u = (edge["subject_id"], edge["prerequisite_topic"])
+        v = (edge["subject_id"], edge["topic_name"])
+        if u in task_map and v in task_map:
             graph.add_edge(u, v)
 
-    # Order topics respecting prerequisites, highest priority first
+    ordered = []
     try:
-        ordered_keys = list(
-            nx.lexicographical_topological_sort(
-                graph, key=lambda k: -scored_map[k]["priority_score"]
-            )
-        )
+        for key in nx.lexicographical_topological_sort(
+            graph, key=lambda k: -task_map[k]["priority_score"]
+        ):
+            ordered.append(key)
     except nx.NetworkXUnfeasible:
-        ordered_keys = sorted(
-            scored_map.keys(),
-            key=lambda k: -scored_map[k]["priority_score"],
-        )
+        # Nodes in cycles and their dependents remain unscheduled.
+        pass
 
-    # In Survival Mode, cap total hours to available capacity before exam
-    total_capacity = days_remaining * daily_hours
-    scheduled_tasks: list[dict[str, object]] = []
-
-    day_offset = 0
-    used_today = 0.0
-    used_total = 0.0
-
-    for key in ordered_keys:
-        item = scored_map[key]
-        dur = item["duration_hours"]
-
-        if effective_survival and (used_total + dur > total_capacity + 0.01):
-            break
-
-        while day_offset < days_remaining - 1 and (used_today + dur > daily_hours + 0.01):
-            day_offset += 1
-            used_today = 0.0
-
-        scheduled_date = start_date + timedelta(days=min(day_offset, days_remaining - 1))
-        used_today += dur
-        used_total += dur
-
-        scheduled_tasks.append(
-            {
-                "subject_id": item["subject_id"],
-                "topic_name": item["topic_name"],
-                "scheduled_date": scheduled_date,
-                "duration_hours": dur,
-                "priority_score": item["priority_score"],
-                "priority_reason": item["priority_reason"],
-            }
-        )
-
-    return scheduled_tasks, effective_survival
+    scheduled = {}
+    result = []
+    day = start_date
+    used = occupied_hours.get(day, 0)
+    for key in ordered:
+        item = task_map[key]
+        duration = item["duration_hours"]
+        if all(parent in scheduled for parent in graph.predecessors(key)) and duration <= daily_hours:
+            while day <= exam_date and used + duration > daily_hours + 1e-9:
+                day += timedelta(days=1)
+                used = occupied_hours.get(day, 0)
+            if day <= exam_date:
+                scheduled[key] = day
+                used += duration
+        result.append({**item, "scheduled_date": scheduled.get(key),
+                       "status": "pending" if key in scheduled else "unscheduled"})
+    for key in graph:
+        if key not in ordered:
+            result.append({**task_map[key], "scheduled_date": None, "status": "unscheduled"})
+    return result

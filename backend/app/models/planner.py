@@ -55,6 +55,9 @@ class StudyPlan(db.Model):
             "total_tasks": total,
             "completed_tasks": completed,
             "progress_percent": progress_percent,
+            "unscheduled_topics": [t.to_dict() for t in self.tasks if t.status == "unscheduled"],
+            "required_additional_hours": round(sum(t.duration_hours for t in self.tasks
+                                                  if t.status == "unscheduled"), 2),
             "created_at": self.created_at.isoformat(),
         }
         if include_tasks:
@@ -80,7 +83,7 @@ class StudyPlanTask(db.Model):
         nullable=False,
     )
     topic_name = db.Column(db.String(255), nullable=False)
-    scheduled_date = db.Column(db.Date, nullable=False, index=True)
+    scheduled_date = db.Column(db.Date, nullable=True, index=True)
     duration_hours = db.Column(db.Float, nullable=False, default=1.0)
     priority_score = db.Column(db.Float, nullable=False, default=1.0)
     priority_reason = db.Column(db.Text, nullable=False)
@@ -98,7 +101,7 @@ class StudyPlanTask(db.Model):
             "subject_id": self.subject_id,
             "subject_name": self.subject.name if self.subject else None,
             "topic_name": self.topic_name,
-            "scheduled_date": self.scheduled_date.isoformat(),
+            "scheduled_date": self.scheduled_date.isoformat() if self.scheduled_date else None,
             "duration_hours": self.duration_hours,
             "priority_score": self.priority_score,
             "priority_reason": self.priority_reason,

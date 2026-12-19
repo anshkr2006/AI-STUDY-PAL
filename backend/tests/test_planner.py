@@ -115,3 +115,60 @@ def test_planner_generates_prerequisite_ordered_schedule_and_reschedules(client)
         ).status_code
         == 404
     )
+
+
+@pytest.mark.parametrize("survival,days", [(False, 8), (True, 2)])
+def test_capacity_never_overloads_final_day(survival, days):
+    from app.services.planner_engine import generate_study_schedule
+    start = date(2026, 1, 1)
+    tasks, _ = generate_study_schedule(
+        start, start + timedelta(days=days - 1), 0.5,
+        [{"subject_id": 1, "topic_name": str(n)} for n in range(12)],
+        [], set(), survival,
+    )
+    assert len(tasks) == 12
+    assert sum(t["status"] == "unscheduled" for t in tasks) == 12 - days
+    for day in range(days):
+        assert sum(t["duration_hours"] for t in tasks
+                   if t["scheduled_date"] == start + timedelta(days=day)) <= 0.5
+
+
+def test_reschedule_keeps_completed_and_reports_expired_and_cycles(client):
+    from app.models.planner import StudyPlan
+    _login(client, "alice@example.com")
+    res = client.post("/api/planner/plans", json={
+        "exam_date": date.today().isoformat(), "daily_hours": 0.5,
+        "subject_ids": [client.subject_id],
+    }, headers=_csrf(client))
+    assert res.status_code == 201
+    plan = res.get_json()["plan"]
+    assert plan["required_additional_hours"] == 0.5
+    assert plan["unscheduled_topics"][0]["topic_name"] == "BCNF"
+    first = next(t for t in plan["tasks"] if t["status"] == "pending")
+    assert client.patch(f"/api/planner/tasks/{first['id']}", json={"status": "completed"},
+                        headers=_csrf(client)).status_code == 200
+    saved = db.session.get(StudyPlan, plan["id"])
+    saved.exam_date = date.today() - timedelta(days=1)
+    db.session.commit()
+    response = client.post(f"/api/planner/plans/{plan['id']}/reschedule", headers=_csrf(client))
+    assert response.status_code == 200
+    updated = response.get_json()["plan"]
+    assert updated["completed_tasks"] == 1
+    assert updated["unscheduled_topics"][0]["scheduled_date"] is None
+
+
+def test_prerequisite_cycles_and_occupied_capacity():
+    from app.services.planner_engine import allocate_tasks
+    today = date(2026, 1, 1)
+    tasks = [{"subject_id": 1, "topic_name": name, "duration_hours": 1,
+              "priority_score": priority} for name, priority in [("A", 1), ("B", 5), ("C", 9)]]
+    edges = [{"subject_id": 1, "prerequisite_topic": "A", "topic_name": "B"},
+             {"subject_id": 1, "prerequisite_topic": "B", "topic_name": "C"}]
+    result = allocate_tasks(today, today + timedelta(days=2), 1, tasks, edges, {today: 1})
+    assert [t["topic_name"] for t in result] == ["A", "B", "C"]
+    assert result[0]["scheduled_date"] == today + timedelta(days=1)
+    assert result[1]["scheduled_date"] == today + timedelta(days=2)
+    assert result[2]["status"] == "unscheduled"
+    edges.append({"subject_id": 1, "prerequisite_topic": "B", "topic_name": "A"})
+    assert all(t["status"] == "unscheduled" for t in
+               allocate_tasks(today, today + timedelta(days=2), 1, tasks, edges))
