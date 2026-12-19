@@ -9,9 +9,13 @@ from typing import Sequence
 from app.services.nlp_service import (
     chunk_document_pages,
     compute_similarity_matrix,
+    keyword_overlap_score,
     tokenize_keywords,
 )
-from app.services.syllabus_analyzer import is_assignment_or_question_chunk
+from app.services.syllabus_analyzer import (
+    is_assignment_or_question_chunk,
+    is_outline_or_mention_only_chunk,
+)
 
 
 def validate_mcq_payload(data: dict[str, object]) -> dict[str, str]:
@@ -89,6 +93,43 @@ def _extract_candidate_sentences(text: str) -> list[str]:
     return results
 
 
+_CAUSE_EFFECT_RE = re.compile(
+    r"\b(?:because|therefore|causes?|causing|prevents?|ensures?|eliminates?|reduces?|allows?)\b",
+    re.IGNORECASE,
+)
+_COMPARISON_RE = re.compile(
+    r"\b(?:whereas|unlike|while|compared\s+to|instead\s+of|stronger\s+than|faster\s+than)\b",
+    re.IGNORECASE,
+)
+_APPLICATION_RE = re.compile(
+    r"\b(?:used\s+(?:for|to|as)|implemented\s+with|selects?|caches?|routes?|restores?|maps?|computes?|arranges?)\b",
+    re.IGNORECASE,
+)
+
+
+def _classify_sentence_type(sent: str, difficulty: str) -> str:
+    """Classify a source sentence into conceptual, application, comparison, or cause_effect."""
+    if _COMPARISON_RE.search(sent):
+        return "comparison"
+    if _CAUSE_EFFECT_RE.search(sent):
+        return "cause_effect"
+    if _APPLICATION_RE.search(sent):
+        return "application"
+    return "conceptual"
+
+
+def _build_question_stem(sent: str, blanked: str, q_type: str, topic_name: str, difficulty: str) -> str:
+    """Format a clear, difficulty-aware question stem for the classified question type."""
+    prefix = f"[{difficulty.capitalize()} · {topic_name}]"
+    if q_type == "comparison":
+        return f"{prefix} Comparison check — complete the contrast from your notes: \"{blanked}\""
+    if q_type == "cause_effect":
+        return f"{prefix} Cause-and-effect — which concept completes this mechanism: \"{blanked}\""
+    if q_type == "application":
+        return f"{prefix} Applied concept — identify the term that fits this workflow: \"{blanked}\""
+    return f"{prefix} Conceptual check — which term accurately completes this definition: \"{blanked}\""
+
+
 def generate_grounded_mcqs(
     topic_name: str,
     difficulty: str,
@@ -116,22 +157,37 @@ def generate_grounded_mcqs(
 
     generated: list[dict[str, object]] = []
     used_questions: set[str] = set()
+    used_targets: set[str] = set()
     rng = random.Random(42)
+    diff_norm = difficulty.lower().strip() if difficulty else "medium"
+    preferred_order = {
+        "easy": ("conceptual", "application", "comparison", "cause_effect"),
+        "medium": ("application", "comparison", "conceptual", "cause_effect"),
+        "hard": ("cause_effect", "comparison", "application", "conceptual"),
+    }.get(diff_norm, ("conceptual", "application", "comparison", "cause_effect"))
 
     for score, idx in ranked:
         if len(generated) >= count:
             break
-        if score < 0.05 and len(generated) > 0:
-            break
         chunk = chunks[idx]
-        if is_assignment_or_question_chunk(chunk.document_title, chunk.text):
+        kw_score = keyword_overlap_score(topic_name, chunk.text)
+        if max(score, kw_score) < 0.12:
+            continue
+        if is_assignment_or_question_chunk(chunk.document_title, chunk.text) or is_outline_or_mention_only_chunk(chunk.text):
             continue
         sentences = _extract_candidate_sentences(chunk.text)
-        for sent in sentences:
+        if not sentences:
+            continue
+        # Sort sentences to prioritize the question type matching requested difficulty
+        sentences_sorted = sorted(
+            sentences,
+            key=lambda s: preferred_order.index(_classify_sentence_type(s, diff_norm)),
+        )
+        for sent in sentences_sorted:
             if len(generated) >= count:
                 break
 
-            # Pick a meaningful keyword in the sentence to form a grounded cloze/concept question
+            q_type = _classify_sentence_type(sent, diff_norm)
             words = re.findall(r"\b[A-Za-z][A-Za-z0-9_-]{3,}\b", sent)
             topic_words = tokenize_keywords(topic_name)
             candidates = [
@@ -139,16 +195,21 @@ def generate_grounded_mcqs(
                 for w in words
                 if w.lower() not in topic_words
                 and w.lower() not in _GENERIC_CLOZE_WORDS
+                and w.lower() not in used_targets
                 and len(w) >= 5
             ]
             if not candidates:
                 candidates = [
-                    w for w in words if w.lower() not in _GENERIC_CLOZE_WORDS and len(w) >= 4
+                    w
+                    for w in words
+                    if w.lower() not in _GENERIC_CLOZE_WORDS
+                    and w.lower() not in used_targets
+                    and len(w) >= 4
                 ]
             if not candidates:
                 continue
 
-            target = candidates[0] if difficulty == "easy" else candidates[-1]
+            target = candidates[0] if diff_norm == "easy" else candidates[-1]
             blanked = re.sub(rf"\b{re.escape(target)}\b", "______", sent, count=1)
             if blanked == sent or blanked in used_questions:
                 continue
@@ -156,7 +217,9 @@ def generate_grounded_mcqs(
             distractor_pool = [
                 t
                 for t in corpus_terms
-                if t.lower() != target.lower() and t.lower() not in sent.lower()
+                if t.lower() != target.lower()
+                and t.lower() not in sent.lower()
+                and target.lower() not in t.lower()
             ]
             if len(distractor_pool) < 3:
                 fallback_pool = [
@@ -178,14 +241,14 @@ def generate_grounded_mcqs(
 
             q_obj = {
                 "topic_name": topic_name,
-                "difficulty": difficulty,
-                "question_text": (
-                    f"[{difficulty.capitalize()} · {topic_name}] Complete the statement from your study notes: \"{blanked}\""
-                ),
+                "difficulty": diff_norm,
+                "question_type": q_type,
+                "question_text": _build_question_stem(sent, blanked, q_type, topic_name, diff_norm),
                 "options": options,
                 "correct_index": correct_idx,
                 "explanation": (
-                    f"According to {chunk.document_title} (page {chunk.page_number}): \"{sent}\""
+                    f"[{q_type.replace('_', ' ').title()}] According to {chunk.document_title} "
+                    f"(page {chunk.page_number}): \"{sent}\""
                 ),
                 "source_reference": {
                     "document_title": chunk.document_title,
@@ -196,6 +259,7 @@ def generate_grounded_mcqs(
 
             if not validate_mcq_payload(q_obj):
                 used_questions.add(blanked)
+                used_targets.add(target.lower())
                 generated.append(q_obj)
 
     return generated
