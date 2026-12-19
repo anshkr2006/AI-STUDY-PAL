@@ -121,6 +121,9 @@ def evaluate_dataset(path: Path) -> dict[str, object]:
     quiz_ok = 0
     valid_mcq_count = 0
     total_mcqs = 0
+    expected_non_empty_cases = 0
+    non_empty_failures = 0
+    comparison_mcqs = 0
     question_types: set[str] = set()
     for case in data["quiz_cases"]:
         mcqs = generate_grounded_mcqs(
@@ -137,19 +140,33 @@ def evaluate_dataset(path: Path) -> dict[str, object]:
             ],
         )
         total_mcqs += len(mcqs)
+        if case["expect_non_empty"]:
+            expected_non_empty_cases += 1
+            if not mcqs:
+                non_empty_failures += 1
         for m in mcqs:
             if not validate_mcq_payload(m):
                 valid_mcq_count += 1
-            if m.get("question_type"):
-                question_types.add(str(m["question_type"]))
+            q_type = str(m.get("question_type") or "")
+            if q_type:
+                question_types.add(q_type)
+                if q_type == "comparison":
+                    comparison_mcqs += 1
         has_mcqs = len(mcqs) > 0
         if has_mcqs == case["expect_non_empty"]:
             quiz_ok += 1
         else:
             mistakes.append(f"quiz:{case['id']} expected_non_empty={case['expect_non_empty']} got={len(mcqs)}")
     quiz_metrics = {
+        "sample_count": len(data["quiz_cases"]),
         "case_accuracy": round(quiz_ok / max(1, len(data["quiz_cases"])), 4),
-        "valid_mcq_rate": round(valid_mcq_count / max(1, total_mcqs), 4) if total_mcqs else 0.0,
+        "valid_mcq_rate": round(
+            0.0 if (expected_non_empty_cases > 0 and total_mcqs == 0)
+            else (valid_mcq_count / max(1, total_mcqs) if total_mcqs else 0.0),
+            4,
+        ),
+        "non_empty_failures": non_empty_failures,
+        "comparison_mcqs": comparison_mcqs,
         "total_mcqs_generated": total_mcqs,
         "question_types": sorted(question_types),
     }
@@ -202,6 +219,7 @@ def main() -> None:
     results = {
         "dev": evaluate_dataset(ds_dir / "dev_benchmark.json"),
         "held_out": evaluate_dataset(ds_dir / "held_out_benchmark.json"),
+        "unseen_reliability": evaluate_dataset(ds_dir / "unseen_reliability_benchmark.json"),
     }
     print(json.dumps(results, indent=2))
 

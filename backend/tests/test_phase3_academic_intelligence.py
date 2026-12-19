@@ -111,3 +111,51 @@ def test_weakness_prevents_single_answer_mastery():
     assert by_topic["3NF"]["confidence"] == "low"
     assert by_topic["BCNF"]["status"] == "untested"
     assert by_topic["BCNF"]["confidence"] == "none"
+
+
+def test_pyq_prevents_transitive_same_paper_repeat_bridging():
+    questions = [
+        {"document_id": 1, "document_title": "DBMS 2023", "page_number": 1, "exam_year": 2023, "marks": 6,
+         "question_text": "Define Boyce-Codd Normal Form and explain how it differs from 3NF."},
+        {"document_id": 1, "document_title": "DBMS 2023", "page_number": 1, "exam_year": 2023, "marks": 4,
+         "question_text": "Check whether relation R(A,B,C,D) with A->B, BC->D is in BCNF."},
+        {"document_id": 2, "document_title": "DBMS 2024", "page_number": 1, "exam_year": 2024, "marks": 8,
+         "question_text": "State BCNF and contrast it with Third Normal Form using an example."},
+    ]
+    grouped, _ = analyze_pyq_questions(
+        questions,
+        [{"topic_name": "BCNF", "unit_name": "Normalization"}, {"topic_name": "3NF", "unit_name": "Normalization"}],
+    )
+    # Same-paper questions (0 and 1) must never be placed in the same repeat cluster
+    if grouped[0]["repeat_group_id"] is not None:
+        assert grouped[0]["repeat_group_id"] != grouped[1]["repeat_group_id"]
+    assert grouped[0]["repeat_group_id"] is not None
+    assert grouped[0]["repeat_group_id"] == grouped[2]["repeat_group_id"]
+
+
+def test_quiz_generates_comparison_mcq_on_comparative_prose():
+    mcqs = generate_grounded_mcqs(
+        "Merge Sort vs Quick Sort",
+        "medium",
+        2,
+        [
+            {
+                "document_id": 1,
+                "document_title": "DSA Notes",
+                "page_number": 2,
+                "text_content": (
+                    "Unlike Quick Sort which partitions in place and risks O(n^2) worst-case time, "
+                    "Merge Sort guarantees O(n log n) time whereas it requires O(n) auxiliary space."
+                ),
+            }
+        ],
+    )
+    assert any(m["question_type"] == "comparison" for m in mcqs)
+
+
+def test_viva_partial_credit_for_concise_accurate_answer():
+    ref = "Breadth-First Search explores vertices level by level using a FIFO queue and finds shortest paths in unweighted graphs."
+    partial = evaluate_viva_answer("BFS uses a queue to traverse level by level.", ref, "BFS")
+    irrelevant = evaluate_viva_answer("Ethernet frames use MAC addresses for local delivery.", ref, "BFS")
+    assert 4.0 <= partial["score"] <= 8.0
+    assert irrelevant["score"] <= 3.5

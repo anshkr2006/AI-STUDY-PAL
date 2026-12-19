@@ -76,3 +76,24 @@ Branch: `feature/academic-intelligence` (backup: `backup-before-academic-intelli
 - Frontend `npm run build`: succeeded (`1.21s`).
 - Playwright permanent E2E (`npx playwright test` with isolated SQLite `e2e_server.py`, Chrome + venv Python): `4 passed (6.0m)` across `desktop-dark`, `desktop-light`, `mobile-dark`, and `mobile-light`.
 - Phase 3 PostgreSQL integration rerun on a fresh temporary cluster hung during background script startup and was cancelled; PostgreSQL integration tests remain unverified for Phase 3 changes (no schema or migration changes were made in Phase 3).
+
+## Phase 3.1 academic intelligence reliability
+
+Branch: `fix/academic-reliability` (backup: `backup-before-phase-3-1` at `a1d33d8`).
+
+- **PostgreSQL verification**: Diagnosed prior `pg_ctl -w start` pipe inheritance hang in Windows PowerShell. Started a disposable PostgreSQL 17.12 cluster daemon on loopback port `55434` and verified all 3 integration tests pass (`3 passed in 27.81s`), then stopped and removed the temporary cluster.
+- **PYQ clustering**: Replaced blind `nx.connected_components` with descending-weight direct-evidence clique clustering requiring distinct `document_id`s per cluster, preventing transitive bridging between same-paper sub-questions (`pyq_analyzer.py`).
+- **AI Viva**: Added concept-precision + alias-expanded concept-recall partial credit for concise accurate answers, and tightened `_EXPLANATORY_VERB_RE` so action nouns like `toggle` do not bypass keyword-stuffing detection (`viva_engine.py`).
+- **Benchmark reliability**: Fixed empty-output scoring in `evaluate_academic_intelligence.py` (nonzero `non_empty_failures` forces `valid_mcq_rate = 0.0` when `total_mcqs == 0`), added explicit `comparison_mcqs` tracking, kept `held_out_benchmark.json` unchanged, and added an independent `unseen_reliability_benchmark.json` split (`phase3_1_results.json`).
+
+### Verified Phase 3.1 checks
+
+- PostgreSQL integration (`test_postgres_integration.py` on isolated PG 17.12 cluster): **`3 passed in 27.81s`**.
+- Backend `pytest`: **`71 passed, 3 skipped in 71.62s`** (74 total tests verified across SQLite + isolated PostgreSQL).
+- Frontend `npm run lint`: passed (`0` errors/warnings).
+- Frontend `npm run test` (Vitest): `3` files, `9 passed`.
+- Frontend `npm run build`: succeeded (`✓ built in 1.28s`).
+- 3-split benchmark (`dev`, `held_out`, `unseen_reliability`):
+  - `held_out`: `1.0` across all 5 modules (`mistakes: []`).
+  - `dev`: `syllabus=1.0`, `viva=1.0 (4/4)`, `quiz=1.0`, `weakness=1.0`, `pyq repeat_f1=0.5` (no transitive `(0,1)` bridge; `(1,3)` outranked `(0,3)` in lexical overlap).
+  - `unseen_reliability`: `syllabus=1.0`, `pyq=1.0`, `quiz=1.0` (`comparison_mcqs=1`), `weakness=1.0`, `viva=0.5 (1/2)` (`unseen-viva-1` paraphrased `"all-or-nothing"` vs `"executes completely or has no effect"` scored `1.6` due to offline lexical limits).

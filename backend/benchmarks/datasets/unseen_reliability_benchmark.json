@@ -1,0 +1,103 @@
+{
+  "split": "unseen_reliability",
+  "subjects": ["DBMS", "Operating Systems", "Computer Networks", "Digital Electronics", "Data Structures and Algorithms"],
+  "syllabus_cases": [
+    {
+      "id": "unseen-syl-1",
+      "subject": "Operating Systems",
+      "topic": "LRU Page Replacement",
+      "note_title": "OS Paging Deep Dive",
+      "note_text": "Least Recently Used (LRU) page replacement evicts the frame that has not been accessed for the longest time. Because LRU approximates optimal replacement using temporal locality, it avoids Belady's anomaly.",
+      "expected_status": "covered"
+    },
+    {
+      "id": "unseen-syl-2",
+      "subject": "Computer Networks",
+      "topic": "HTTP Persistent Connections",
+      "note_title": "CN Lecture Agenda",
+      "note_text": "Course outline: DNS, SMTP, HTTP Persistent Connections, and CDN caching will be discussed in next lecture.",
+      "expected_status": "partial"
+    },
+    {
+      "id": "unseen-syl-3",
+      "subject": "DBMS",
+      "topic": "Shadow Paging",
+      "note_title": "DBMS Indexing Notes",
+      "note_text": "A B+ tree keeps all record pointers inside linked leaf nodes so range scans traverse sequentially without returning to internal routing nodes.",
+      "expected_status": "missing"
+    }
+  ],
+  "pyq_cases": [
+    {
+      "id": "unseen-pyq-1",
+      "subject": "Computer Networks",
+      "papers": [
+        {
+          "document_id": 100,
+          "title": "CN Exam 2022",
+          "text": "End Semester Examination 2022\nQ1. (a) Compare TCP and UDP with respect to reliability and overhead. [6 Marks]\n(b) Calculate the TCP header checksum for the given segment. [4 Marks]"
+        },
+        {
+          "document_id": 101,
+          "title": "CN Exam 2025",
+          "text": "End Semester Examination 2025\n1. Differentiate between TCP and UDP focusing on reliability, ordering, and overhead. (8 Marks)"
+        }
+      ],
+      "topics": ["TCP", "UDP", "TCP Checksum"],
+      "expected_question_count": 3,
+      "expected_repeated_pairs": [[0, 2]]
+    }
+  ],
+  "quiz_cases": [
+    {
+      "id": "unseen-quiz-1",
+      "subject": "Data Structures and Algorithms",
+      "topic": "Merge Sort vs Quick Sort",
+      "text": "Unlike Quick Sort which partitions in place and risks O(n^2) worst-case time, Merge Sort guarantees O(n log n) time whereas it requires O(n) auxiliary space for merging subarrays.",
+      "expect_non_empty": true
+    },
+    {
+      "id": "unseen-quiz-2",
+      "subject": "Digital Electronics",
+      "topic": "Shift Registers",
+      "text": "Unit 4 syllabus: Shift Registers, Ring Counters, Johnson Counters.",
+      "expect_non_empty": false
+    }
+  ],
+  "viva_cases": [
+    {
+      "id": "unseen-viva-1",
+      "subject": "DBMS",
+      "topic": "Atomicity",
+      "reference": "Atomicity guarantees that a transaction executes completely or has no effect at all, rolling back partial changes on failure using undo logs.",
+      "student_answer": "Atomicity ensures all-or-nothing execution for a transaction.",
+      "category": "partially_correct",
+      "min_score": 4.0,
+      "max_score": 8.0
+    },
+    {
+      "id": "unseen-viva-2",
+      "subject": "Operating Systems",
+      "topic": "Round Robin",
+      "reference": "Round Robin assigns a fixed time quantum to each ready process in cyclic order to ensure fair CPU sharing and low response time.",
+      "student_answer": "Round Robin does not use a time quantum and never shares the CPU fairly.",
+      "category": "contradictory",
+      "min_score": 0.0,
+      "max_score": 4.0
+    }
+  ],
+  "weakness_cases": [
+    {
+      "id": "unseen-weak-1",
+      "known_topics": ["Stack", "DFS"],
+      "prerequisites": [{"prerequisite_topic": "Stack", "topic_name": "DFS"}],
+      "attempts": [
+        {"id": 50, "topic_name": "DFS", "total_questions": 4, "correct_count": 1, "score_percent": 25.0, "difficulty": "medium", "submitted_at": "2026-12-15T10:00:00"}
+      ],
+      "expected_statuses": {
+        "Stack": "untested",
+        "DFS": "weak"
+      }
+    }
+  ]
+}
