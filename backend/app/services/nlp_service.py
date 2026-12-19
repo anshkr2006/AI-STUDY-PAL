@@ -240,11 +240,11 @@ def expand_academic_text(text: str) -> str:
     expansions: list[str] = []
     for abbr, full_form in _ACADEMIC_ALIAS_PAIRS:
         abbr_pat = rf"\b{re.escape(abbr)}\b"
+        words = full_form.split()
         if re.search(abbr_pat, lower):
             expansions.append(full_form)
-        elif any(phrase in lower for phrase in [full_form.split()[0] + " " + full_form.split()[1]] if len(full_form.split()) >= 2):
-            if full_form in lower or all(w in lower for w in full_form.split()[:2]):
-                expansions.append(abbr)
+        elif full_form in lower or (len(words) >= 2 and all(w in lower for w in words[:2])):
+            expansions.append(abbr)
     if not expansions:
         return text
     return f"{text} {' '.join(expansions)}"
