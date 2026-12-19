@@ -44,3 +44,35 @@ Baseline used uncompressed assets. The final run used the same local mobile audi
 - PostgreSQL tests verify an isolated cluster, not personal data. The planner migration has not been applied to the personal database during testing.
 - Mobile Lighthouse performance varies with local machine load and simulated throttling. Scores above 90 were observed in the final compressed-asset run; dashboard LCP remains an opportunity for further optimization.
 - Docker deployment and remote CI execution remain unverified. No push, merge or deployment was performed.
+
+## Phase 3 academic intelligence and NLP improvements
+
+Branch: `feature/academic-intelligence` (backup: `backup-before-academic-intelligence` at `854419f`).
+
+- **Benchmark**: Added reproducible dev & held-out JSON datasets across DBMS, Operating Systems, Computer Networks, Digital Electronics, and Data Structures and Algorithms (`backend/benchmarks/`).
+- **NLP & Syllabus Gap Analysis**: Added academic abbreviation/alias expansion and improved suffix normalization in `nlp_service.py`, plus outline/mention-only vs. explanatory prose classification, `explanation_depth`, and `coverage_reason` in `syllabus_analyzer.py`.
+- **PYQ Intelligence**: Added exam-header filtering, multi-part regex support, `matched_topics`, and cross-paper repetition isolation in `pyq_analyzer.py`.
+- **Quiz Generation**: Added outline-chunk skipping, evidence thresholds, and typed MCQs (`conceptual`, `application`, `comparison`, `cause_effect`) in `quiz_generator.py`.
+- **AI Viva**: Added paraphrase normalization, prose-based keyword-stuffing guard, strong negation contradiction detection, `missing_concepts`, and `follow_up_question` in `viva_engine.py`.
+- **Weakness Detection**: Added recency/difficulty-weighted accuracy, `consistency_score`, `confidence` (`none`/`low`/`medium`/`high`), `recommendation_reason`, and a single-answer non-mastery guard in `weakness_engine.py`.
+
+### Verified Phase 3 held-out metrics (baseline → final)
+
+| Module | Metric | Baseline | Final |
+| --- | --- | ---: | ---: |
+| Syllabus | Accuracy / Macro-F1 | `0.5000` / `0.5111` | `1.0000` / `1.0000` |
+| PYQ | Extraction / Repeat F1 | `1.0000` / `0.0000` | `1.0000` / `1.0000` |
+| Quiz | Case Acc / Valid MCQ | `1.0000` / `1.0000` (`[]` types) | `1.0000` / `1.0000` (`application`, `cause_effect`, `conceptual`) |
+| Viva | Band Accuracy | `0.6000` (`3/5`) | `1.0000` (`5/5`) |
+| Weakness | Accuracy / Macro-F1 | `0.8000` / `0.8333` | `1.0000` / `1.0000` |
+
+*Dev split sample mistakes retained transparently:* `pyq:dev-pyq-1` transitive repeat edge `(0, 1)` bridged via cross-year question `(3)`; `viva:dev-viva-4` short partial answer scored `3.7` vs `[4.0, 8.0]`.
+
+### Verified Phase 3 checks
+
+- Backend `pytest`: `68 passed, 3 skipped in 23.85s` (`63` existing + `5` new Phase 3 tests; the 3 skipped are `test_postgres_integration.py` without `STUDY_PAL_TEST_POSTGRES_URL`).
+- Frontend `npm run lint`: passed (`0` errors/warnings).
+- Frontend `npm run test` (Vitest): `3` files, `9 passed`.
+- Frontend `npm run build`: succeeded (`1.21s`).
+- Playwright permanent E2E (`npx playwright test` with isolated SQLite `e2e_server.py`, Chrome + venv Python): `4 passed (6.0m)` across `desktop-dark`, `desktop-light`, `mobile-dark`, and `mobile-light`.
+- Phase 3 PostgreSQL integration rerun on a fresh temporary cluster hung during background script startup and was cancelled; PostgreSQL integration tests remain unverified for Phase 3 changes (no schema or migration changes were made in Phase 3).
