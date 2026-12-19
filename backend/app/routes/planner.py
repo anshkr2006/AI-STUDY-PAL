@@ -208,7 +208,7 @@ def create_plan():
         db.session.add(plan)
         db.session.flush()
 
-        for t in tasks_data:
+        for order, t in enumerate(tasks_data):
             db.session.add(
                 StudyPlanTask(
                     plan_id=plan.id,
@@ -219,6 +219,7 @@ def create_plan():
                     priority_score=t["priority_score"],
                     priority_reason=t["priority_reason"],
                     status=t["status"],
+                    schedule_order=order,
                 )
             )
 
@@ -292,8 +293,9 @@ def reschedule_missed_tasks(plan_id: int):
         [e.to_dict() for e in edges], occupied,
     )
     by_id = {t.id: t for t in pending_tasks}
-    for item in allocated:
+    for order, item in enumerate(allocated):
         task = by_id[item["id"]]
+        task.schedule_order = order
         task.scheduled_date = item["scheduled_date"]
         task.status = item["status"]
 

@@ -73,7 +73,7 @@ def generate_study_schedule(
         scored_map[(subj_id, name)] = {
             "subject_id": subj_id,
             "topic_name": name,
-            "duration_hours": round(duration, 2),
+            "duration_hours": duration,
             "priority_score": round(score, 2),
             "priority_reason": (
                 ("Survival Mode: " if effective_survival else "")
@@ -110,18 +110,18 @@ def allocate_tasks(start_date, exam_date, daily_hours, tasks, prerequisite_edges
 
     scheduled = {}
     result = []
-    day = start_date
-    used = occupied_hours.get(day, 0)
+    used_by_day = dict(occupied_hours)
     for key in ordered:
         item = task_map[key]
         duration = item["duration_hours"]
-        if all(parent in scheduled for parent in graph.predecessors(key)) and duration <= daily_hours:
-            while day <= exam_date and used + duration > daily_hours + 1e-9:
+        parents = list(graph.predecessors(key))
+        if all(parent in scheduled for parent in parents) and duration <= daily_hours:
+            day = max((scheduled[parent] for parent in parents), default=start_date)
+            while day <= exam_date and used_by_day.get(day, 0) + duration > daily_hours + 1e-9:
                 day += timedelta(days=1)
-                used = occupied_hours.get(day, 0)
             if day <= exam_date:
                 scheduled[key] = day
-                used += duration
+                used_by_day[day] = used_by_day.get(day, 0) + duration
         result.append({**item, "scheduled_date": scheduled.get(key),
                        "status": "pending" if key in scheduled else "unscheduled"})
     for key in graph:

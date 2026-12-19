@@ -172,3 +172,35 @@ def test_prerequisite_cycles_and_occupied_capacity():
     edges.append({"subject_id": 1, "prerequisite_topic": "B", "topic_name": "A"})
     assert all(t["status"] == "unscheduled" for t in
                allocate_tasks(today, today + timedelta(days=2), 1, tasks, edges))
+
+
+def test_reschedule_persists_same_day_prerequisite_order(client):
+    from app.models.planner import StudyPlan, StudyPlanTask
+    _login(client, "alice@example.com")
+    user = User.query.filter_by(email="alice@example.com").first()
+    plan = StudyPlan(user_id=user.id, title="Older plan", exam_date=date.today(),
+                     daily_hours=2, subject_ids=[client.subject_id])
+    db.session.add(plan)
+    db.session.flush()
+    for topic, priority in [("BCNF", 9), ("Functional Dependency", 1)]:
+        db.session.add(StudyPlanTask(plan_id=plan.id, subject_id=client.subject_id,
+            topic_name=topic, scheduled_date=date.today(), duration_hours=1,
+            priority_score=priority, priority_reason="test"))
+    db.session.commit()
+    response = client.post(f"/api/planner/plans/{plan.id}/reschedule", headers=_csrf(client))
+    assert response.status_code == 200
+    expected = ["Functional Dependency", "BCNF"]
+    assert [t["topic_name"] for t in response.get_json()["plan"]["tasks"]] == expected
+    saved = client.get("/api/planner/plans").get_json()["plans"][0]
+    assert [t["topic_name"] for t in saved["tasks"]] == expected
+
+
+def test_allocator_uses_remaining_capacity_and_exact_fractional_hours():
+    from app.services.planner_engine import allocate_tasks
+    today = date(2026, 1, 1)
+    tasks = [{"subject_id": 1, "topic_name": name, "duration_hours": duration,
+              "priority_score": score} for name, duration, score in [
+                  ("A", 0.505, 3), ("B", 0.6, 2), ("C", 0.495, 1)]]
+    result = allocate_tasks(today, today, 1, tasks, [])
+    assert [t["status"] for t in result] == ["pending", "unscheduled", "pending"]
+    assert sum(t["duration_hours"] for t in result if t["scheduled_date"]) == 1

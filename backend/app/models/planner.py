@@ -33,7 +33,7 @@ class StudyPlan(db.Model):
         "StudyPlanTask",
         back_populates="plan",
         lazy="select",
-        order_by="StudyPlanTask.scheduled_date, StudyPlanTask.id",
+        order_by="StudyPlanTask.scheduled_date, StudyPlanTask.schedule_order, StudyPlanTask.id",
         cascade="all, delete-orphan",
     )
 
@@ -61,7 +61,11 @@ class StudyPlan(db.Model):
             "created_at": self.created_at.isoformat(),
         }
         if include_tasks:
-            data["tasks"] = [t.to_dict() for t in self.tasks]
+            ordered_tasks = sorted(self.tasks, key=lambda t: (
+                t.scheduled_date is None, t.scheduled_date,
+                t.schedule_order if t.schedule_order is not None else t.id, t.id,
+            ))
+            data["tasks"] = [t.to_dict() for t in ordered_tasks]
         return data
 
 
@@ -84,6 +88,7 @@ class StudyPlanTask(db.Model):
     )
     topic_name = db.Column(db.String(255), nullable=False)
     scheduled_date = db.Column(db.Date, nullable=True, index=True)
+    schedule_order = db.Column(db.Integer, nullable=True)
     duration_hours = db.Column(db.Float, nullable=False, default=1.0)
     priority_score = db.Column(db.Float, nullable=False, default=1.0)
     priority_reason = db.Column(db.Text, nullable=False)
