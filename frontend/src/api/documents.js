@@ -52,7 +52,7 @@ export async function uploadDocument({
     };
 
     xhr.onload = () => {
-      let data = null;
+      let data;
       try {
         data = JSON.parse(xhr.responseText);
       } catch {

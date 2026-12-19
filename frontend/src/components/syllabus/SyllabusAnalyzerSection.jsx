@@ -50,8 +50,8 @@ export function SyllabusAnalyzerSection() {
       setSubjects(subjList);
       setDocuments(docsRes.documents || []);
       setSavedAnalyses(analysesRes.analyses || []);
-      if (subjList.length > 0 && !subjectId) {
-        setSubjectId(String(subjList[0].id));
+      if (subjList.length > 0) {
+        setSubjectId(previous => previous || String(subjList[0].id));
       }
     } catch (err) {
       setError(
@@ -60,7 +60,7 @@ export function SyllabusAnalyzerSection() {
     } finally {
       setIsLoading(false);
     }
-  }, [subjectId]);
+  }, []);
 
   useEffect(() => {
     loadInitialData();
@@ -85,7 +85,7 @@ export function SyllabusAnalyzerSection() {
     setSyllabusDocId(syllabusDocs[0]?.id ? String(syllabusDocs[0].id) : "");
     setSelectedNoteIds(noteDocs.map((d) => d.id));
     setEditableUnits([]);
-  }, [subjectId, syllabusDocs.length, noteDocs.length]);
+  }, [noteDocs, syllabusDocs]);
 
   const handleExtractTopics = async () => {
     if (!syllabusDocId) {

@@ -48,15 +48,15 @@ export function PyqAnalyzerSection() {
       setSubjects(subjList);
       setDocuments(docsRes.documents || []);
       setSavedAnalyses(pyqRes.analyses || []);
-      if (subjList.length > 0 && !subjectId) {
-        setSubjectId(String(subjList[0].id));
+      if (subjList.length > 0) {
+        setSubjectId(previous => previous || String(subjList[0].id));
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load PYQ data.");
     } finally {
       setIsLoading(false);
     }
-  }, [subjectId]);
+  }, []);
 
   useEffect(() => {
     loadData();
@@ -69,7 +69,7 @@ export function PyqAnalyzerSection() {
 
   useEffect(() => {
     setSelectedDocIds(subjectPyqs.map((d) => d.id));
-  }, [subjectId, subjectPyqs.length]);
+  }, [subjectPyqs]);
 
   const handleAnalyze = async () => {
     if (!subjectId || selectedDocIds.length === 0) {
