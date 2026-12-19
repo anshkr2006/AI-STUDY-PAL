@@ -148,15 +148,15 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
 
       {/* Subject-wise Progress & Quiz Accuracy Trends */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6 shadow-lg space-y-4">
+        <GlassCard className="p-6 space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-base font-semibold text-white">
+            <h3 className="font-display text-base font-bold text-text-primary">
               Subject-wise Progress
             </h3>
             <button
               type="button"
               onClick={() => navigate("/dashboard/subjects")}
-              className="text-xs font-medium text-indigo-400 hover:text-indigo-300 cursor-pointer"
+              className="text-xs font-medium text-accent hover:text-accent-hover cursor-pointer"
             >
               Manage Subjects
             </button>
@@ -177,21 +177,21 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
                   key={s.id}
                   type="button"
                   onClick={() => navigate(`/dashboard/subjects/${s.id}`)}
-                  className="w-full rounded-xl border border-slate-800 bg-slate-950/70 p-4 text-left hover:border-indigo-500/40 transition cursor-pointer space-y-2"
+                  className="w-full rounded-2xl border border-border-token bg-[var(--glass-bg-subtle)] p-4 text-left hover:border-accent/40 transition cursor-pointer space-y-2"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="truncate text-sm font-medium text-white">
+                    <span className="truncate text-sm font-semibold text-text-primary">
                       {s.name}
                     </span>
-                    <span className="text-xs text-slate-400">
+                    <span className="shrink-0 text-xs text-text-muted">
                       {s.document_count} docs
                     </span>
                   </div>
                   <div className="grid grid-cols-2 gap-3 text-xs">
                     <div>
-                      <div className="flex justify-between text-slate-400 mb-1">
+                      <div className="flex justify-between text-text-muted mb-1">
                         <span>Syllabus</span>
-                        <span className="text-indigo-300">
+                        <span className="text-accent font-medium">
                           {s.syllabus_coverage !== null ? `${s.syllabus_coverage}%` : "Not analyzed"}
                         </span>
                       </div>
@@ -200,7 +200,7 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
                     <div>
                       <div className="flex justify-between text-text-muted mb-1">
                         <span>Quiz Acc.</span>
-                        <span className="text-emerald-500">
+                        <span className="text-emerald-600 dark:text-emerald-300 font-medium">
                           {s.quiz_accuracy !== null ? `${s.quiz_accuracy}%` : "No quizzes"}
                         </span>
                       </div>
@@ -211,17 +211,17 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
               ))}
             </div>
           )}
-        </section>
+        </GlassCard>
 
-        <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6 shadow-lg space-y-4">
+        <GlassCard className="p-6 space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-base font-semibold text-white">
+            <h3 className="font-display text-base font-bold text-text-primary">
               Quiz Accuracy Trends
             </h3>
             <button
               type="button"
               onClick={() => navigate("/dashboard/quizzes")}
-              className="text-xs font-medium text-indigo-400 hover:text-indigo-300 cursor-pointer"
+              className="text-xs font-medium text-accent hover:text-accent-hover cursor-pointer"
             >
               Take Quiz
             </button>
@@ -236,36 +236,31 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
               onAction={() => navigate("/dashboard/quizzes")}
             />
           ) : (
-            <div className="space-y-2.5">
+            <div className="space-y-3">
               {quiz_trends.map((q) => (
-                <div key={q.id} className="space-y-1">
+                <div key={q.id} className="space-y-1.5">
                   <div className="flex justify-between text-xs">
-                    <span className="text-slate-300 truncate pr-2">
+                    <span className="text-text-primary font-medium truncate pr-2">
                       {q.topic_name}
                     </span>
-                    <span className="text-indigo-300 font-medium">
+                    <span className="text-accent font-semibold">
                       {q.score_percent}%
                     </span>
                   </div>
-                  <div className="h-2 w-full rounded-full bg-slate-800 overflow-hidden">
-                    <div
-                      className="h-full bg-violet-500"
-                      style={{ width: `${q.score_percent}%` }}
-                    />
-                  </div>
+                  <ProgressBar value={q.score_percent} tone="accent" className="h-2 w-full" />
                 </div>
               ))}
             </div>
           )}
-        </section>
+        </GlassCard>
       </div>
 
       {/* Weak & Strong Concepts + Upcoming Exams */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6 space-y-3">
-          <h3 className="text-base font-semibold text-white">Weak Concepts</h3>
+        <GlassCard className="p-6 space-y-3">
+          <h3 className="font-display text-base font-bold text-text-primary">Weak Concepts</h3>
           {weak_concepts.length === 0 ? (
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-text-muted">
               No weak concepts flagged yet (topics below 60% accuracy appear here).
             </p>
           ) : (
@@ -273,20 +268,20 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
               {weak_concepts.map((c) => (
                 <li
                   key={c.topic_name}
-                  className="flex justify-between rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-200"
+                  className="flex justify-between rounded-xl border border-rose-200 bg-rose-100 px-3 py-2 text-xs font-medium text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-200"
                 >
-                  <span>{c.topic_name}</span>
-                  <span>{c.accuracy_percent}%</span>
+                  <span className="truncate pr-2">{c.topic_name}</span>
+                  <span className="shrink-0">{c.accuracy_percent}%</span>
                 </li>
               ))}
             </ul>
           )}
-        </section>
+        </GlassCard>
 
-        <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6 space-y-3">
-          <h3 className="text-base font-semibold text-white">Strong Concepts</h3>
+        <GlassCard className="p-6 space-y-3">
+          <h3 className="font-display text-base font-bold text-text-primary">Strong Concepts</h3>
           {strong_concepts.length === 0 ? (
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-text-muted">
               Topics with 80%+ quiz accuracy will appear here.
             </p>
           ) : (
@@ -294,20 +289,20 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
               {strong_concepts.map((c) => (
                 <li
                   key={c.topic_name}
-                  className="flex justify-between rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200"
+                  className="flex justify-between rounded-xl border border-emerald-200 bg-emerald-100 px-3 py-2 text-xs font-medium text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-200"
                 >
-                  <span>{c.topic_name}</span>
-                  <span>{c.accuracy_percent}%</span>
+                  <span className="truncate pr-2">{c.topic_name}</span>
+                  <span className="shrink-0">{c.accuracy_percent}%</span>
                 </li>
               ))}
             </ul>
           )}
-        </section>
+        </GlassCard>
 
-        <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6 space-y-3">
-          <h3 className="text-base font-semibold text-white">Upcoming Exams</h3>
+        <GlassCard className="p-6 space-y-3">
+          <h3 className="font-display text-base font-bold text-text-primary">Upcoming Exams</h3>
           {upcoming_exams.length === 0 ? (
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-text-muted">
               Create a schedule in Study Planner to track upcoming exam dates.
             </p>
           ) : (
@@ -315,22 +310,22 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
               {upcoming_exams.map((ex) => (
                 <li
                   key={ex.plan_id}
-                  className="flex justify-between rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2 text-xs"
+                  className="flex items-center justify-between gap-2 rounded-xl border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-2 text-xs"
                 >
-                  <span className="text-slate-200 truncate pr-2">{ex.title}</span>
-                  <span className="shrink-0 text-amber-300">
+                  <span className="text-text-primary font-medium truncate">{ex.title}</span>
+                  <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-500/20 dark:text-amber-200">
                     {ex.days_remaining}d left
                   </span>
                 </li>
               ))}
             </ul>
           )}
-        </section>
+        </GlassCard>
       </div>
 
       {/* Recent Academic Activity */}
-      <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6 shadow-lg">
-        <h3 className="text-base font-semibold text-white mb-4">
+      <GlassCard className="p-6">
+        <h3 className="font-display text-base font-bold text-text-primary mb-4">
           Recent Academic Activity
         </h3>
         {recent_activity.length === 0 ? (
@@ -340,7 +335,7 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
             icon={<NavIcon id="materials" />}
           />
         ) : (
-          <ul className="divide-y divide-slate-800/80 rounded-xl border border-slate-800 bg-slate-950/60">
+          <ul className="divide-y divide-border-token rounded-2xl border border-border-token bg-[var(--glass-bg-subtle)]">
             {recent_activity.map((act, idx) => (
               <li
                 key={idx}
@@ -349,18 +344,18 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
                 <button
                   type="button"
                   onClick={() => navigate(act.route)}
-                  className="text-left text-slate-200 hover:text-indigo-300 cursor-pointer"
+                  className="text-left text-text-primary hover:text-accent cursor-pointer truncate"
                 >
                   {act.label}
                 </button>
-                <span className="shrink-0 text-slate-500">
+                <span className="shrink-0 text-text-muted">
                   {new Date(act.timestamp).toLocaleDateString()}
                 </span>
               </li>
             ))}
           </ul>
         )}
-      </section>
+      </GlassCard>
     </div>
   );
 }

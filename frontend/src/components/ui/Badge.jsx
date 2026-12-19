@@ -1,9 +1,14 @@
 const TONE_CLASSES = {
-  accent: "bg-accent-soft text-accent border border-accent/25",
-  success: "bg-emerald-500/15 text-emerald-500 dark:text-emerald-300 border border-emerald-500/25",
-  warning: "bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/25",
-  danger: "bg-rose-500/15 text-rose-600 dark:text-rose-300 border border-rose-500/25",
-  neutral: "bg-[var(--glass-bg-subtle)] text-text-muted border border-border-token",
+  accent:
+    "bg-indigo-100 text-indigo-700 border border-indigo-200 dark:bg-indigo-500/20 dark:text-indigo-200 dark:border-indigo-400/30",
+  success:
+    "bg-emerald-100 text-emerald-800 border border-emerald-200 dark:bg-emerald-500/20 dark:text-emerald-200 dark:border-emerald-400/30",
+  warning:
+    "bg-amber-100 text-amber-800 border border-amber-200 dark:bg-amber-500/20 dark:text-amber-200 dark:border-amber-400/30",
+  danger:
+    "bg-rose-100 text-rose-800 border border-rose-200 dark:bg-rose-500/20 dark:text-rose-200 dark:border-rose-400/30",
+  neutral:
+    "bg-[var(--glass-bg-subtle)] text-text-muted border border-border-token",
 };
 
 export function Badge({ children, tone = "neutral", className = "" }) {

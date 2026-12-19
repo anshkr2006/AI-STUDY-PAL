@@ -50,7 +50,8 @@ function App() {
     <ThemeProvider>
       <MotionConfig reducedMotion="user">
         <AmbientMesh />
-        <BrowserRouter>
+        <div className="relative z-10 min-h-screen">
+          <BrowserRouter>
           <AuthProvider>
             <Suspense fallback={<PageFallback />}>
               <Routes>
@@ -163,7 +164,8 @@ function App() {
               </Routes>
             </Suspense>
           </AuthProvider>
-        </BrowserRouter>
+          </BrowserRouter>
+        </div>
       </MotionConfig>
     </ThemeProvider>
   );

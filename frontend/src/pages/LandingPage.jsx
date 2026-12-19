@@ -240,18 +240,18 @@ export function LandingPage() {
       >
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
           <Link to="/" className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#6366F1] text-white shadow-sm shadow-indigo-500/30">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-accent text-white shadow-[0_6px_18px_-6px_var(--accent-glow)]">
               <GraduationCap className="h-4 w-4" aria-hidden="true" />
             </span>
-            <span className="font-display text-base font-bold tracking-tight text-white">
+            <span className="font-display text-base font-bold tracking-tight text-text-primary">
               AI Study Pal
             </span>
           </Link>
 
-          <nav aria-label="Main navigation" className="hidden md:flex items-center gap-7 text-sm text-[#A1A9BC]">
-            <a href="#features" className="hover:text-white transition-colors duration-150">Features</a>
-            <a href="#how-it-works" className="hover:text-white transition-colors duration-150">How It Works</a>
-            <a href="#faq" className="hover:text-white transition-colors duration-150">FAQ</a>
+          <nav aria-label="Main navigation" className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-700 dark:text-slate-300">
+            <a href="#features" className="hover:text-indigo-600 dark:hover:text-white transition-colors duration-150">Features</a>
+            <a href="#how-it-works" className="hover:text-indigo-600 dark:hover:text-white transition-colors duration-150">How It Works</a>
+            <a href="#faq" className="hover:text-indigo-600 dark:hover:text-white transition-colors duration-150">FAQ</a>
           </nav>
 
           <div className="hidden md:flex items-center gap-2.5">
@@ -259,14 +259,14 @@ export function LandingPage() {
               type="button"
               onClick={toggleTheme}
               aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
-              className="rounded-lg border border-slate-800 bg-[#0D1220] p-2 text-[#A1A9BC] hover:text-white hover:border-slate-700 transition cursor-pointer"
+              className="glass-surface rounded-xl p-2 text-text-muted hover:text-text-primary transition cursor-pointer"
             >
-              {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+              {theme === "dark" ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4 text-indigo-600" />}
             </button>
             {user ? (
               <Link
                 to="/dashboard"
-                className="rounded-lg bg-[#6366F1] px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 transition duration-150"
+                className="rounded-xl bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent-hover transition duration-150"
               >
                 Dashboard
               </Link>
@@ -274,13 +274,13 @@ export function LandingPage() {
               <>
                 <Link
                   to="/login"
-                  className="rounded-lg border border-slate-800 bg-[#0D1220] px-4 py-2 text-sm font-medium text-[#F8FAFC] hover:border-slate-700 transition duration-150"
+                  className="glass-surface rounded-xl px-4 py-2 text-sm font-medium text-text-primary hover:border-[var(--border-strong)] transition duration-150"
                 >
                   Login
                 </Link>
                 <Link
                   to="/signup"
-                  className="rounded-lg bg-[#6366F1] px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 transition duration-150"
+                  className="rounded-xl bg-accent px-4 py-2 text-sm font-medium text-white shadow-[0_8px_20px_-6px_var(--accent-glow)] hover:bg-accent-hover transition duration-150"
                 >
                   Get Started
                 </Link>
@@ -293,7 +293,7 @@ export function LandingPage() {
             onClick={() => setMobileOpen((v) => !v)}
             aria-label="Toggle navigation menu"
             aria-expanded={mobileOpen}
-            className="md:hidden rounded-lg border border-slate-800 bg-[#0D1220] p-2 text-slate-200 cursor-pointer"
+            className="md:hidden glass-surface rounded-xl p-2 text-text-muted hover:text-text-primary transition cursor-pointer"
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -384,14 +384,14 @@ export function LandingPage() {
           >
             <Link
               to={user ? "/dashboard" : "/signup"}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#6366F1] px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-600/20 hover:bg-indigo-500 transition duration-150"
+              className="inline-flex items-center gap-2 rounded-xl bg-accent px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-600/20 hover:bg-accent-hover transition duration-150"
             >
               {user ? "Open Dashboard" : "Get Started"}
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
             <a
               href="#features"
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-800 bg-[#0D1220] px-6 py-3 text-sm font-semibold text-[#F8FAFC] hover:border-slate-700 transition duration-150"
+              className="glass-surface inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm font-semibold text-text-primary hover:border-[var(--border-strong)] transition duration-150"
             >
               Explore Features
             </a>
@@ -400,32 +400,32 @@ export function LandingPage() {
       </section>
 
       {/* SECTION C — Cinematic Dashboard Reveal (Container Scroll Animation) */}
-      <section className="pb-20 px-4 sm:px-6">
+      <section className="pb-24 px-4 sm:px-6">
         <ContainerScrollReveal className="mx-auto max-w-5xl">
-          <div className="rounded-2xl border border-slate-800/90 bg-[#111827] p-4 sm:p-6 shadow-2xl shadow-black/50">
+          <div className="glass-surface-elevated rounded-3xl p-4 sm:p-6">
             {/* Window Top Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-token pb-4">
               <div className="flex items-center gap-2.5">
                 <div className="flex gap-1.5" aria-hidden="true">
-                  <span className="h-2.5 w-2.5 rounded-full bg-slate-700" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-slate-700" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-slate-700" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-slate-400/50" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-slate-400/50" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-slate-400/50" />
                 </div>
-                <span className="rounded-md border border-slate-800 bg-[#080B14] px-2.5 py-1 text-[11px] font-medium text-[#A1A9BC]">
+                <span className="rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-2.5 py-1 text-[11px] font-medium text-text-muted">
                   {currentTab.badge}
                 </span>
               </div>
 
-              <div className="flex rounded-lg border border-slate-800 bg-[#080B14] p-0.5">
+              <div className="flex rounded-xl border border-border-token bg-[var(--glass-bg-subtle)] p-0.5">
                 {PREVIEW_TABS.map((tab) => (
                   <button
                     key={tab.id}
                     type="button"
                     onClick={() => setActiveTab(tab.id)}
-                    className={`rounded-md px-3 py-1.5 text-xs font-medium transition duration-150 cursor-pointer ${
+                    className={`rounded-lg px-3 py-1.5 text-xs font-medium transition duration-150 cursor-pointer ${
                       activeTab === tab.id
-                        ? "bg-[#6366F1] text-white"
-                        : "text-[#A1A9BC] hover:text-white"
+                        ? "bg-accent text-white"
+                        : "text-text-muted hover:text-text-primary"
                     }`}
                   >
                     {tab.label}
@@ -440,16 +440,16 @@ export function LandingPage() {
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -4 }}
-                transition={{ duration: 0.2 }}
+                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
                 className="mt-5 space-y-5"
               >
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                   {currentTab.kpis.map((kpi) => (
                     <div
                       key={kpi.label}
-                      className="rounded-xl border border-slate-800 bg-[#0D1220] p-3.5"
+                      className="rounded-2xl border border-border-token bg-[var(--glass-bg-subtle)] p-3.5"
                     >
-                      <p className="text-[11px] text-[#A1A9BC]">{kpi.label}</p>
+                      <p className="text-[11px] text-text-muted">{kpi.label}</p>
                       <p className={`mt-1 font-display text-xl font-bold ${kpi.accent}`}>
                         {kpi.value}
                       </p>
@@ -461,18 +461,18 @@ export function LandingPage() {
                   {currentTab.rows.map((row) => (
                     <div
                       key={row.title}
-                      className="rounded-xl border border-slate-800 bg-[#080B14] p-3.5"
+                      className="rounded-2xl border border-border-token bg-[var(--glass-bg-subtle)] p-3.5"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                        <span className="font-medium text-white">{row.title}</span>
-                        <span className="rounded-md bg-[#6366F1]/15 px-2 py-0.5 text-[11px] font-medium text-[#A78BFA]">
+                        <span className="font-semibold text-text-primary">{row.title}</span>
+                        <span className="rounded-full bg-indigo-100 px-2.5 py-0.5 text-[11px] font-medium text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-200">
                           {row.badge}
                         </span>
                       </div>
                       <div className="mt-2">
                         <AnimatedProgressBar percent={row.pct} />
                       </div>
-                      <p className="mt-1.5 text-[11px] text-[#A1A9BC]">{row.note}</p>
+                      <p className="mt-1.5 text-[11px] text-text-muted">{row.note}</p>
                     </div>
                   ))}
                 </div>

@@ -1,29 +1,29 @@
-/** Fixed ambient gradient mesh behind the entire app with subtle noise dithering to prevent banding. */
+/** Fixed ambient gradient mesh behind the entire app (z-0 over html --surface, under z-10 app shell). */
 export function AmbientMesh() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-surface"
+      className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
     >
       <div
-        className="ambient-mesh-orb-1 absolute -top-40 -left-32 h-[48rem] w-[48rem] rounded-full blur-[120px]"
+        className="ambient-mesh-orb-1 absolute -top-24 -left-20 h-[46vw] w-[46vw] min-h-[26rem] min-w-[26rem] rounded-full blur-[100px]"
         style={{
           background:
-            "radial-gradient(circle, var(--mesh-1) 0%, transparent 68%)",
+            "radial-gradient(circle, var(--mesh-1) 0%, transparent 70%)",
         }}
       />
       <div
-        className="ambient-mesh-orb-2 absolute top-1/6 -right-36 h-[46rem] w-[46rem] rounded-full blur-[125px]"
+        className="ambient-mesh-orb-2 absolute top-1/5 -right-24 h-[52vw] w-[52vw] min-h-[28rem] min-w-[28rem] rounded-full blur-[100px]"
         style={{
           background:
-            "radial-gradient(circle, var(--mesh-2) 0%, transparent 68%)",
+            "radial-gradient(circle, var(--mesh-2) 0%, transparent 70%)",
         }}
       />
       <div
-        className="ambient-mesh-orb-3 absolute -bottom-44 left-1/4 h-[44rem] w-[50rem] rounded-full blur-[125px]"
+        className="ambient-mesh-orb-3 absolute -bottom-32 left-1/4 h-[44vw] w-[56vw] min-h-[24rem] min-w-[28rem] rounded-full blur-[105px]"
         style={{
           background:
-            "radial-gradient(circle, var(--mesh-3) 0%, transparent 68%)",
+            "radial-gradient(circle, var(--mesh-3) 0%, transparent 70%)",
         }}
       />
       {/* Subtle 3.5% noise overlay to eliminate concentric gradient banding */}

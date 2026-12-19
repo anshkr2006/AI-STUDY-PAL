@@ -32,7 +32,8 @@ export function GlassModal({
           aria-modal="true"
           aria-label={title}
           onClick={onClose}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-sm p-4"
+          style={{ backgroundColor: "var(--modal-overlay)" }}
+          className="fixed inset-0 z-50 flex items-center justify-center backdrop-blur-[8px] p-4"
         >
           <motion.div
             key="glass-modal-panel"
@@ -41,7 +42,7 @@ export function GlassModal({
             animate="visible"
             exit="exit"
             onClick={(e) => e.stopPropagation()}
-            className={`glass-surface-elevated w-full ${maxWidth} max-h-[90vh] overflow-y-auto rounded-3xl p-6 ${className}`}
+            className={`glass-modal w-full ${maxWidth} max-h-[90vh] overflow-y-auto rounded-3xl p-6 ${className}`}
           >
             {children}
           </motion.div>
