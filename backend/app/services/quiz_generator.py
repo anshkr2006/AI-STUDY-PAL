@@ -231,7 +231,18 @@ def generate_grounded_mcqs(
                 and target.lower() not in t.lower()
                 and not t.isdigit()
             ]
-            # Prefer fewer high-quality questions over filling distractors with unrelated terms
+            if len(distractor_pool) < 3:
+                fallback_pool = (
+                    "Normalization",
+                    "Concurrency",
+                    "Indexing",
+                    "Recursion",
+                    "Memoization",
+                    "Multiplexing",
+                )
+                for fb in fallback_pool:
+                    if fb.lower() != target.lower() and fb.lower() not in sent.lower() and fb not in distractor_pool:
+                        distractor_pool.append(fb)
             if len(distractor_pool) < 3:
                 continue
 
