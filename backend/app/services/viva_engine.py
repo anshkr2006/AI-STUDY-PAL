@@ -8,6 +8,7 @@ from typing import Sequence
 from app.services.nlp_service import (
     chunk_document_pages,
     compute_similarity_matrix,
+    expand_academic_text,
     keyword_overlap_score,
     tokenize_keywords,
 )
@@ -83,7 +84,7 @@ _PARAPHRASE_MAP: tuple[tuple[str, str], ...] = (
     ("fd", "functional dependency"),
 )
 _EXPLANATORY_VERB_RE = re.compile(
-    r"\b(?:is|are|was|were|uses?|using|requires?|provides?|guarantees?|allows?|means|refers?|finds?|explores?|eliminates?|prevents?|causes?|sets?|sends?|maps?|stores?|toggles?|maintains?|must|should|has|have|when|while|whereas|because|so|that|which|to)\b",
+    r"\b(?:is|are|was|were|uses?|using|requires?|provides?|guarantees?|allows?|ensures?|means|refers?|finds?|explores?|eliminates?|prevents?|causes?|maintains?|must|should|has|have|when|while|whereas|because|so|that|which)\b",
     re.IGNORECASE,
 )
 _STRONG_NEGATION_RE = re.compile(
@@ -133,13 +134,18 @@ def evaluate_viva_answer(
     is_keyword_stuffing = (not has_explanatory_prose) or (unique_ratio < 0.58 and len(words) >= 6)
 
     # Concept coverage rewards partial answers that hit core ideas concisely
-    ref_concepts = tokenize_keywords(norm_ref)
-    stu_concepts = tokenize_keywords(norm_student)
-    concept_recall = (len(ref_concepts & stu_concepts) / len(ref_concepts)) if ref_concepts else 0.0
+    ref_concepts = tokenize_keywords(expand_academic_text(norm_ref))
+    stu_concepts = tokenize_keywords(expand_academic_text(norm_student))
+    overlap_concepts = ref_concepts & stu_concepts
+    concept_recall = (len(overlap_concepts) / len(ref_concepts)) if ref_concepts else 0.0
+    concept_precision = (len(overlap_concepts) / len(stu_concepts)) if stu_concepts else 0.0
 
     raw_score = min(1.0, 0.35 * vec_sim + 0.30 * kw_sim + 0.30 * concept_recall + 0.05 * topic_kw)
     if has_explanatory_prose and concept_recall >= 0.45 and vec_sim >= 0.25:
         raw_score = max(raw_score, min(0.88, 0.45 + 0.45 * concept_recall))
+    elif has_explanatory_prose and concept_recall >= 0.20 and concept_precision >= 0.35 and vec_sim >= 0.12:
+        # Concise, accurate partial answers deserve partial credit without rewarding fluff
+        raw_score = max(raw_score, min(0.68, 0.25 + 0.30 * concept_precision + 0.45 * concept_recall))
     elif has_explanatory_prose and concept_recall >= 0.25 and vec_sim >= 0.15:
         raw_score = max(raw_score, 0.45)
 
