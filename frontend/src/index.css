@@ -9,6 +9,7 @@
   --color-text-primary: var(--text);
   --color-text-muted: var(--text-muted);
   --color-accent: var(--accent);
+  --color-accent-text: var(--accent-text);
   --color-accent-hover: var(--accent-hover);
   --color-accent-soft: var(--accent-soft);
   --color-success: var(--success);
@@ -30,6 +31,7 @@ html[data-theme="dark"] {
   --text: #f8fafc;
   --text-muted: #a1a9bc;
   --accent: #4f46e5;
+  --accent-text: #a5b4fc;
   --accent-hover: #6366f1;
   --accent-soft: rgba(99, 102, 241, 0.18);
   --accent-glow: rgba(99, 102, 241, 0.34);
@@ -65,6 +67,7 @@ html[data-theme="light"] {
   --text: #0f172a;
   --text-muted: #334155;
   --accent: #4338ca;
+  --accent-text: #4338ca;
   --accent-hover: #4f46e5;
   --accent-soft: rgba(79, 70, 229, 0.13);
   --accent-glow: rgba(79, 70, 229, 0.26);

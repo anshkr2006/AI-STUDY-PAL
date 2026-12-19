@@ -46,7 +46,7 @@ const PREVIEW_TABS = [
       { label: "Syllabus Coverage", value: "68%", accent: "text-[#6366F1]" },
       { label: "Quiz Accuracy", value: "74%", accent: "text-[#34D399]" },
       { label: "Weak Concepts", value: "2", accent: "text-amber-300" },
-      { label: "Revision Due", value: "6", accent: "text-[#A78BFA]" },
+      { label: "Revision Due", value: "6", accent: "text-accent-text" },
     ],
     rows: [
       { title: "Recommended: Strengthen Boolean Algebra (Prereq)", badge: "Priority 1", pct: 42, note: "Triggered by <60% quiz score in 4-Variable K-Maps" },
@@ -62,7 +62,7 @@ const PREVIEW_TABS = [
       { label: "Covered", value: "14", accent: "text-[#34D399]" },
       { label: "Partial / Mention", value: "11", accent: "text-amber-300" },
       { label: "Missing", value: "6", accent: "text-rose-300" },
-      { label: "Formula", value: "Verified", accent: "text-[#A78BFA]" },
+      { label: "Formula", value: "Verified", accent: "text-accent-text" },
     ],
     rows: [
       { title: "Cache Memory & Virtual Memory", badge: "Explanatory", pct: 84, note: "Matched in lecture notes (p. 4)" },
@@ -78,7 +78,7 @@ const PREVIEW_TABS = [
       { label: "Daily Target", value: "2.5h", accent: "text-[#6366F1]" },
       { label: "Mode", value: "Survival", accent: "text-amber-300" },
       { label: "Tasks Done", value: "5/12", accent: "text-[#34D399]" },
-      { label: "Prereq Order", value: "Active", accent: "text-[#A78BFA]" },
+      { label: "Prereq Order", value: "Active", accent: "text-accent-text" },
     ],
     rows: [
       { title: "1. Boolean Algebra Review", badge: "1.0h Today", pct: 100, note: "Prerequisite for K-Maps" },
@@ -487,7 +487,7 @@ export function LandingPage() {
       <section id="how-it-works" className="py-24 sm:py-28 border-t border-border-token bg-[var(--glass-bg-subtle)]">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <RevealOnScroll className="max-w-2xl mb-14">
-            <p className="text-xs font-semibold uppercase tracking-widest text-[#A78BFA]">
+            <p className="text-xs font-semibold uppercase tracking-widest text-accent-text">
               How It Works
             </p>
             <h2 className="mt-2 font-display text-3xl font-bold text-white sm:text-4xl">
@@ -514,7 +514,7 @@ export function LandingPage() {
                     }`}
                   >
                     <div className="flex items-center gap-3">
-                      <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#6366F1]/15 text-[#A78BFA]">
+                      <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#6366F1]/15 text-accent-text">
                         <Icon className="h-4 w-4" aria-hidden="true" />
                       </span>
                       <div>
@@ -532,7 +532,7 @@ export function LandingPage() {
                         <div key={d.name} className="text-xs">
                           <div className="flex justify-between gap-2 text-slate-200">
                             <span className="truncate">{d.name}</span>
-                            <span className="shrink-0 text-[#A78BFA]">{d.tag}</span>
+                            <span className="shrink-0 text-accent-text">{d.tag}</span>
                           </div>
                           <div className="mt-1.5 h-1.5 w-full rounded-full bg-slate-800 overflow-hidden">
                             <div className={`h-full rounded-full ${d.color}`} style={{ width: `${d.pct}%` }} />
@@ -549,7 +549,7 @@ export function LandingPage() {
             <div className="hidden lg:block lg:col-span-6 lg:sticky lg:top-24">
               <div className="rounded-2xl border border-slate-800 bg-[#111827] p-6 shadow-xl">
                 <div className="flex items-center justify-between text-xs text-[#A1A9BC] border-b border-slate-800 pb-3.5">
-                  <span className="font-semibold text-[#A78BFA]">
+                  <span className="font-semibold text-accent-text">
                     STEP {currentSticky.step} · LIVE PREVIEW
                   </span>
                   <span>Demo Data</span>
@@ -574,7 +574,7 @@ export function LandingPage() {
                         >
                           <div className="flex items-center justify-between gap-3 text-xs">
                             <span className="font-medium text-white">{d.name}</span>
-                            <span className="shrink-0 rounded-md bg-slate-800 px-2 py-0.5 text-[11px] text-[#A78BFA]">
+                            <span className="shrink-0 rounded-md bg-slate-800 px-2 py-0.5 text-[11px] text-accent-text">
                               {d.tag}
                             </span>
                           </div>
@@ -600,7 +600,7 @@ export function LandingPage() {
       <section id="features" className="py-24 sm:py-28 border-t border-border-token">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <RevealOnScroll className="max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-widest text-[#A78BFA]">
+            <p className="text-xs font-semibold uppercase tracking-widest text-accent-text">
               Complete Academic Toolkit
             </p>
             <h2 className="mt-2 font-display text-3xl font-bold text-white sm:text-4xl">
@@ -618,7 +618,7 @@ export function LandingPage() {
                     transition={{ duration: 0.16 }}
                     className="h-full rounded-2xl border border-slate-800 bg-[#111827] p-6 hover:border-[#6366F1]/40 transition"
                   >
-                    <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#6366F1]/15 text-[#A78BFA]">
+                    <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#6366F1]/15 text-accent-text">
                       <Icon className="h-5 w-5" aria-hidden="true" />
                     </span>
                     <h3 className="mt-4 font-display text-lg font-bold text-white">
@@ -642,7 +642,7 @@ export function LandingPage() {
       <section id="faq" className="py-24 sm:py-28 border-t border-border-token bg-[var(--glass-bg-subtle)]">
         <div className="mx-auto max-w-3xl px-4 sm:px-6">
           <RevealOnScroll className="text-center mb-10">
-            <p className="text-xs font-semibold uppercase tracking-widest text-[#A78BFA]">
+            <p className="text-xs font-semibold uppercase tracking-widest text-accent-text">
               Frequently Asked Questions
             </p>
             <h2 className="mt-2 font-display text-3xl font-bold text-white">

@@ -11,15 +11,15 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
   if (isLoading) {
     return (
       <div className="space-y-6" aria-busy="true" aria-label="Loading academic analytics">
-        <Skeleton className="h-28 w-full rounded-3xl" />
+        <Skeleton className="h-[118px] w-full rounded-3xl" />
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           {[0, 1, 2, 3].map((idx) => (
-            <Skeleton key={idx} className="h-24 w-full rounded-2xl" />
+            <Skeleton key={idx} className="h-[108px] w-full rounded-2xl" />
           ))}
         </div>
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <Skeleton className="h-56 w-full rounded-2xl" />
-          <Skeleton className="h-56 w-full rounded-2xl" />
+          <Skeleton className="h-[280px] w-full rounded-2xl" />
+          <Skeleton className="h-[280px] w-full rounded-2xl" />
         </div>
       </div>
     );
@@ -62,7 +62,7 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
       <GlassCard elevated className="rounded-3xl p-6 sm:p-7">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-accent">
+            <p className="text-xs font-semibold uppercase tracking-widest text-accent-text">
               Performance Analytics Overview
             </p>
             <h2 className="mt-1.5 font-display text-xl sm:text-2xl font-bold text-text-primary">
@@ -81,7 +81,7 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
               onClick={() => navigate(recommended_next_task.route)}
               className="self-start lg:self-auto rounded-2xl border border-accent/35 bg-accent-soft px-4 py-2.5 text-left hover:border-accent/60 transition cursor-pointer"
             >
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-accent">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-accent-text">
                 Recommended Next Task
               </p>
               <p className="mt-0.5 text-xs font-medium text-text-primary">
@@ -122,7 +122,7 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
         <m.div variants={listItem} className="h-full">
           <GlassCard hover className="flex h-full min-h-[108px] flex-col justify-between p-4">
             <p className="text-xs text-text-muted">Avg. Syllabus Coverage</p>
-            <p className="mt-1 font-display text-2xl font-bold text-accent">
+            <p className="mt-1 font-display text-2xl font-bold text-accent-text">
               {syllabus_coverage_avg !== null ? (
                 <AnimatedNumber value={syllabus_coverage_avg} suffix="%" decimals={1} />
               ) : (
@@ -168,7 +168,7 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
             <button
               type="button"
               onClick={() => navigate("/dashboard/subjects")}
-              className="text-xs font-medium text-accent hover:text-accent-hover cursor-pointer"
+              className="text-xs font-medium text-accent-text hover:text-accent-text-hover cursor-pointer"
             >
               Manage Subjects
             </button>
@@ -203,7 +203,7 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
                     <div>
                       <div className="flex justify-between text-text-muted mb-1">
                         <span>Syllabus</span>
-                        <span className="text-accent font-medium">
+                        <span className="text-accent-text font-medium">
                           {s.syllabus_coverage !== null ? `${s.syllabus_coverage}%` : "Not analyzed"}
                         </span>
                       </div>
@@ -233,7 +233,7 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
             <button
               type="button"
               onClick={() => navigate("/dashboard/quizzes")}
-              className="text-xs font-medium text-accent hover:text-accent-hover cursor-pointer"
+              className="text-xs font-medium text-accent-text hover:text-accent-text-hover cursor-pointer"
             >
               Take Quiz
             </button>
@@ -255,7 +255,7 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
                     <span className="text-text-primary font-medium truncate pr-2">
                       {q.topic_name}
                     </span>
-                    <span className="text-accent font-semibold">
+                    <span className="text-accent-text font-semibold">
                       {q.score_percent}%
                     </span>
                   </div>
@@ -356,7 +356,7 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
                 <button
                   type="button"
                   onClick={() => navigate(act.route)}
-                  className="text-left text-text-primary hover:text-accent cursor-pointer truncate"
+                  className="text-left text-text-primary hover:text-accent-text cursor-pointer truncate"
                 >
                   {act.label}
                 </button>

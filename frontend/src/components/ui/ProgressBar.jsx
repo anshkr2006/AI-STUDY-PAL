@@ -10,6 +10,7 @@ const BAR_COLORS = {
 
 export function ProgressBar({
   value = 0,
+  label = "Progress",
   tone = "accent",
   className = "h-2 w-full",
   barClassName = "",
@@ -18,6 +19,7 @@ export function ProgressBar({
   return (
     <div
       role="progressbar"
+      aria-label={label}
       aria-valuenow={Math.round(clamped * 100)}
       aria-valuemin={0}
       aria-valuemax={100}
