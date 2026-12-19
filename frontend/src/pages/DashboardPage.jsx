@@ -1,4 +1,4 @@
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { getAnalyticsOverview } from "../api/analytics";
@@ -6,8 +6,10 @@ import { AnalyticsOverview } from "../components/dashboard/AnalyticsOverview";
 import { ComingSoonPanel } from "../components/dashboard/ComingSoonPanel";
 import { DashboardHeader } from "../components/dashboard/DashboardHeader";
 import { Sidebar } from "../components/dashboard/Sidebar";
+import { Skeleton } from "../components/ui";
 import { DASHBOARD_NAV_ITEMS } from "../config/navigation";
 import { useAuth } from "../context/AuthContext";
+import { pageTransition } from "../lib/motion";
 
 const MaterialsSection = lazy(() =>
   import("../components/materials/MaterialsSection").then((m) => ({
@@ -57,11 +59,11 @@ const VivaSection = lazy(() =>
 
 function SectionFallback() {
   return (
-    <div className="space-y-4 animate-pulse" aria-busy="true" aria-label="Loading module">
-      <div className="h-24 rounded-2xl border border-slate-800 bg-slate-900/60" />
+    <div className="space-y-4" aria-busy="true" aria-label="Loading module">
+      <Skeleton className="h-28 w-full rounded-3xl" />
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="h-44 rounded-2xl border border-slate-800 bg-slate-900/60" />
-        <div className="h-44 rounded-2xl border border-slate-800 bg-slate-900/60" />
+        <Skeleton className="h-44 w-full rounded-2xl" />
+        <Skeleton className="h-44 w-full rounded-2xl" />
       </div>
     </div>
   );
@@ -210,7 +212,7 @@ export function DashboardPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex">
+    <div className="min-h-screen text-text-primary flex relative">
       <Sidebar
         activeId={activeNavId}
         onSelect={handleSelectNav}
@@ -230,13 +232,14 @@ export function DashboardPage() {
         />
 
         <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8">
-          <motion.div
-            key={activeItem.id}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-            className="mx-auto max-w-6xl space-y-6"
-          >
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={activeItem.id}
+              initial={pageTransition.initial}
+              animate={pageTransition.animate}
+              exit={pageTransition.exit}
+              className="mx-auto max-w-6xl space-y-6"
+            >
             <Suspense fallback={<SectionFallback />}>
               {activeItem.id === "subjects" ? (
               <SubjectsSection
@@ -279,7 +282,8 @@ export function DashboardPage() {
               />
             )}
             </Suspense>
-          </motion.div>
+            </motion.div>
+          </AnimatePresence>
         </main>
       </div>
     </div>

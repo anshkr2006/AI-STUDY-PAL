@@ -1,5 +1,7 @@
+import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
-import { AnimatedProgressBar, NumberTicker } from "../motion/ScrollPrimitives";
+import { listItem, staggerContainer } from "../../lib/motion";
+import { AnimatedNumber, GlassCard, ProgressBar, Skeleton } from "../ui";
 import { EmptyStateCard } from "./EmptyStateCard";
 import { NavIcon } from "./NavIcon";
 
@@ -8,16 +10,16 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
 
   if (isLoading) {
     return (
-      <div className="space-y-6 animate-pulse" aria-busy="true" aria-label="Loading academic analytics">
-        <div className="h-28 rounded-2xl border border-slate-800 bg-slate-900/60" />
+      <div className="space-y-6" aria-busy="true" aria-label="Loading academic analytics">
+        <Skeleton className="h-28 w-full rounded-3xl" />
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           {[0, 1, 2, 3].map((idx) => (
-            <div key={idx} className="h-24 rounded-2xl border border-slate-800 bg-slate-900/60" />
+            <Skeleton key={idx} className="h-24 w-full rounded-2xl" />
           ))}
         </div>
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <div className="h-56 rounded-2xl border border-slate-800 bg-slate-900/60" />
-          <div className="h-56 rounded-2xl border border-slate-800 bg-slate-900/60" />
+          <Skeleton className="h-56 w-full rounded-2xl" />
+          <Skeleton className="h-56 w-full rounded-2xl" />
         </div>
       </div>
     );
@@ -57,16 +59,16 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
   return (
     <div className="space-y-6">
       {/* Welcome & Recommended Next Task */}
-      <section className="rounded-2xl border border-slate-800 bg-gradient-to-r from-slate-900 via-slate-900 to-indigo-950/40 p-6 sm:p-7 shadow-xl">
+      <GlassCard elevated className="rounded-3xl p-6 sm:p-7">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-indigo-400">
+            <p className="text-xs font-semibold uppercase tracking-widest text-accent">
               Performance Analytics Overview
             </p>
-            <h2 className="mt-1.5 text-xl sm:text-2xl font-semibold text-white">
+            <h2 className="mt-1.5 font-display text-xl sm:text-2xl font-bold text-text-primary">
               Welcome, {user?.name}
             </h2>
-            <p className="mt-1.5 text-sm text-slate-400">
+            <p className="mt-1.5 text-sm text-text-muted">
               {totals.subjects > 0
                 ? `Tracking ${totals.subjects} subject(s), ${totals.documents} study material(s), and ${totals.quizzes_completed} completed quiz(zes).`
                 : "Add your courses in My Subjects to start building your academic profile."}
@@ -77,57 +79,70 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
             <button
               type="button"
               onClick={() => navigate(recommended_next_task.route)}
-              className="self-start lg:self-auto rounded-xl border border-indigo-500/40 bg-indigo-500/15 px-4 py-2.5 text-left hover:bg-indigo-500/25 transition cursor-pointer"
+              className="self-start lg:self-auto rounded-2xl border border-accent/35 bg-accent-soft px-4 py-2.5 text-left hover:border-accent/60 transition cursor-pointer"
             >
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-indigo-300">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-accent">
                 Recommended Next Task
               </p>
-              <p className="mt-0.5 text-xs font-medium text-white">
+              <p className="mt-0.5 text-xs font-medium text-text-primary">
                 {recommended_next_task.title} &rarr;
               </p>
             </button>
           )}
         </div>
-      </section>
+      </GlassCard>
 
       {/* Top KPI Cards (real metrics or meaningful N/A) */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div className="rounded-2xl border border-slate-800 bg-[#111827] p-4 transition duration-150 hover:border-[#6366F1]/40">
-          <p className="text-xs text-[#A1A9BC]">Registered Subjects</p>
-          <p className="mt-1 font-display text-2xl font-bold text-white">
-            <NumberTicker value={totals.subjects} />
-          </p>
-        </div>
-        <div className="rounded-2xl border border-slate-800 bg-[#111827] p-4 transition duration-150 hover:border-[#6366F1]/40">
-          <p className="text-xs text-[#A1A9BC]">Avg. Syllabus Coverage</p>
-          <p className="mt-1 font-display text-2xl font-bold text-[#A78BFA]">
-            {syllabus_coverage_avg !== null ? (
-              <NumberTicker value={syllabus_coverage_avg} suffix="%" decimals={1} />
-            ) : (
-              "—"
-            )}
-          </p>
-        </div>
-        <div className="rounded-2xl border border-slate-800 bg-[#111827] p-4 transition duration-150 hover:border-[#6366F1]/40">
-          <p className="text-xs text-[#A1A9BC]">Study Plan Completion</p>
-          <p className="mt-1 font-display text-2xl font-bold text-[#34D399]">
-            {plan_completion.percent !== null ? (
-              <NumberTicker value={plan_completion.percent} suffix="%" />
-            ) : (
-              "—"
-            )}
-          </p>
-        </div>
-        <div className="rounded-2xl border border-slate-800 bg-[#111827] p-4 transition duration-150 hover:border-[#6366F1]/40">
-          <p className="text-xs text-[#A1A9BC]">Revision Due Today</p>
-          <p className="mt-1 font-display text-2xl font-bold text-amber-300">
-            <NumberTicker value={revision_summary.due_today} />
-          </p>
-          <p className="text-[11px] text-slate-500">
-            {revision_summary.total_cards} total cards
-          </p>
-        </div>
-      </div>
+      <motion.div
+        variants={staggerContainer}
+        initial="hidden"
+        animate="visible"
+        className="grid grid-cols-2 gap-4 lg:grid-cols-4"
+      >
+        <motion.div variants={listItem}>
+          <GlassCard hover className="p-4">
+            <p className="text-xs text-text-muted">Registered Subjects</p>
+            <p className="mt-1 font-display text-2xl font-bold text-text-primary">
+              <AnimatedNumber value={totals.subjects} />
+            </p>
+          </GlassCard>
+        </motion.div>
+        <motion.div variants={listItem}>
+          <GlassCard hover className="p-4">
+            <p className="text-xs text-text-muted">Avg. Syllabus Coverage</p>
+            <p className="mt-1 font-display text-2xl font-bold text-accent">
+              {syllabus_coverage_avg !== null ? (
+                <AnimatedNumber value={syllabus_coverage_avg} suffix="%" decimals={1} />
+              ) : (
+                "—"
+              )}
+            </p>
+          </GlassCard>
+        </motion.div>
+        <motion.div variants={listItem}>
+          <GlassCard hover className="p-4">
+            <p className="text-xs text-text-muted">Study Plan Completion</p>
+            <p className="mt-1 font-display text-2xl font-bold text-emerald-500">
+              {plan_completion.percent !== null ? (
+                <AnimatedNumber value={plan_completion.percent} suffix="%" />
+              ) : (
+                "—"
+              )}
+            </p>
+          </GlassCard>
+        </motion.div>
+        <motion.div variants={listItem}>
+          <GlassCard hover className="p-4">
+            <p className="text-xs text-text-muted">Revision Due Today</p>
+            <p className="mt-1 font-display text-2xl font-bold text-amber-500">
+              <AnimatedNumber value={revision_summary.due_today} />
+            </p>
+            <p className="text-[11px] text-text-muted">
+              {revision_summary.total_cards} total cards
+            </p>
+          </GlassCard>
+        </motion.div>
+      </motion.div>
 
       {/* Subject-wise Progress & Quiz Accuracy Trends */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -176,24 +191,16 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
                           {s.syllabus_coverage !== null ? `${s.syllabus_coverage}%` : "Not analyzed"}
                         </span>
                       </div>
-                      <AnimatedProgressBar
-                        percent={s.syllabus_coverage ?? 0}
-                        className="h-1.5 w-full rounded-full bg-slate-800 overflow-hidden"
-                        barClassName="h-full w-full origin-left rounded-full bg-indigo-500"
-                      />
+                      <ProgressBar value={s.syllabus_coverage ?? 0} tone="accent" className="h-1.5 w-full" />
                     </div>
                     <div>
-                      <div className="flex justify-between text-slate-400 mb-1">
+                      <div className="flex justify-between text-text-muted mb-1">
                         <span>Quiz Acc.</span>
-                        <span className="text-emerald-300">
+                        <span className="text-emerald-500">
                           {s.quiz_accuracy !== null ? `${s.quiz_accuracy}%` : "No quizzes"}
                         </span>
                       </div>
-                      <AnimatedProgressBar
-                        percent={s.quiz_accuracy ?? 0}
-                        className="h-1.5 w-full rounded-full bg-slate-800 overflow-hidden"
-                        barClassName="h-full w-full origin-left rounded-full bg-emerald-500"
-                      />
+                      <ProgressBar value={s.quiz_accuracy ?? 0} tone="success" className="h-1.5 w-full" />
                     </div>
                   </div>
                 </button>
