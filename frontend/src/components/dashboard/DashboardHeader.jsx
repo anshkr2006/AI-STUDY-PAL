@@ -100,10 +100,10 @@ export function DashboardHeader({
             onClick={() => setMenuOpen((prev) => !prev)}
             aria-haspopup="menu"
             aria-expanded={menuOpen}
-            aria-label={`Account menu for ${user?.name || "user"}`}
             className="flex items-center gap-2.5 rounded-xl border border-border-token bg-[var(--glass-bg-subtle)] px-2.5 py-1.5 text-sm text-text-primary hover:border-[var(--border-strong)] transition cursor-pointer"
           >
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-accent-soft text-xs font-semibold text-accent-text border border-accent/25">
+            <span className="sr-only">Account menu for {user?.name || "user"}</span>
+            <span aria-hidden="true" className="flex h-7 w-7 items-center justify-center rounded-lg bg-accent-soft text-xs font-semibold text-accent-text border border-accent/25">
               {getInitials(user?.name)}
             </span>
             <span className="hidden sm:inline max-w-[160px] truncate font-medium">

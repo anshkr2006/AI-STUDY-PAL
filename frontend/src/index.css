@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *, :root:not([data-theme="light"]), :root:not([data-theme="light"]) *));
+
 @theme inline {
   --color-surface: var(--surface);
   --color-surface-elevated: var(--surface-elevated);

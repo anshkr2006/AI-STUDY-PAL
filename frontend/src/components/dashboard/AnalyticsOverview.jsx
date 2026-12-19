@@ -134,7 +134,7 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
         <m.div variants={listItem} className="h-full">
           <GlassCard hover className="flex h-full min-h-[108px] flex-col justify-between p-4">
             <p className="text-xs text-text-muted">Study Plan Completion</p>
-            <p className="mt-1 font-display text-2xl font-bold text-emerald-500">
+            <p className="mt-1 font-display text-2xl font-bold text-emerald-700 dark:text-emerald-400">
               {plan_completion.percent !== null ? (
                 <AnimatedNumber value={plan_completion.percent} suffix="%" />
               ) : (
@@ -147,7 +147,7 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
           <GlassCard hover className="flex h-full min-h-[108px] flex-col justify-between p-4">
             <p className="text-xs text-text-muted">Revision Due Today</p>
             <div>
-              <p className="mt-1 font-display text-2xl font-bold text-amber-500">
+              <p className="mt-1 font-display text-2xl font-bold text-amber-700 dark:text-amber-400">
                 <AnimatedNumber value={revision_summary.due_today} />
               </p>
               <p className="text-[11px] text-text-muted">
@@ -212,7 +212,7 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
                     <div>
                       <div className="flex justify-between text-text-muted mb-1">
                         <span>Quiz Acc.</span>
-                        <span className="text-emerald-600 dark:text-emerald-300 font-medium">
+                        <span className="text-emerald-800 dark:text-emerald-300 font-medium">
                           {s.quiz_accuracy !== null ? `${s.quiz_accuracy}%` : "No quizzes"}
                         </span>
                       </div>

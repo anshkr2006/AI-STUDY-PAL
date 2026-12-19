@@ -38,7 +38,7 @@ export function Sidebar({
           return (
             <div key={item.id}>
               {showGroupHeader && (
-                <p className="px-3 pt-3 pb-1 text-[10px] font-semibold uppercase tracking-widest text-text-muted/70">
+                <p className="px-3 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-widest text-text-muted">
                   {item.group}
                 </p>
               )}

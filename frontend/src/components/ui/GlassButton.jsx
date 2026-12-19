@@ -7,7 +7,7 @@ const VARIANT_CLASSES = {
   secondary:
     "glass-surface text-text-primary hover:border-[var(--border-strong)]",
   danger:
-    "bg-rose-500/15 text-rose-400 border border-rose-500/35 hover:bg-rose-500/25",
+    "bg-rose-100 dark:bg-rose-500/15 text-rose-800 dark:text-rose-200 border border-rose-300 dark:border-rose-500/35 hover:bg-rose-200 dark:hover:bg-rose-500/25",
   ghost:
     "bg-transparent text-text-muted border border-transparent hover:bg-[var(--glass-bg-subtle)] hover:text-text-primary",
 };

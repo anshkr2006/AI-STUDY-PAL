@@ -24,7 +24,7 @@ export function AuthLayout({ title, subtitle, children, footer }) {
               <span className="font-display text-lg font-bold tracking-tight text-text-primary">
                 AI Study Pal
               </span>
-              <span className="rounded-full border border-accent/30 bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-accent">
+              <span className="rounded-full border border-accent/30 bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-accent-text">
                 V2
               </span>
             </Link>
@@ -33,7 +33,7 @@ export function AuthLayout({ title, subtitle, children, footer }) {
           <div className="mt-14 max-w-md space-y-4">
             <m.p
               variants={fadeUp}
-              className="text-xs font-semibold uppercase tracking-widest text-accent"
+              className="text-xs font-semibold uppercase tracking-widest text-accent-text"
             >
               Adaptive Academic Intelligence
             </m.p>
@@ -58,7 +58,7 @@ export function AuthLayout({ title, subtitle, children, footer }) {
               transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
               className="glass-surface flex items-start gap-3.5 rounded-2xl border-indigo-400/30 bg-indigo-500/12 p-4"
             >
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent-text">
                 <BookOpenCheck className="h-4 w-4" aria-hidden="true" />
               </span>
               <div className="text-xs">

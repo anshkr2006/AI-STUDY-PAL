@@ -25,7 +25,7 @@ export function SubjectCard({ subject, onView, onEdit, onDelete }) {
           <button
             type="button"
             onClick={() => onView(subject)}
-            className="text-xs font-medium text-accent hover:text-accent-hover transition cursor-pointer"
+            className="text-xs font-medium text-accent-text hover:text-accent-hover transition cursor-pointer"
           >
             View Details
           </button>
