@@ -141,6 +141,17 @@ def extract_questions_from_document(
     return extracted
 
 
+_NUMERICAL_Q_RE = re.compile(
+    r"\b(?:find\s+the\s+sum|calculate|convert\s+decimal|simplify\s+f\s*\(|check\s+whether\s+r\s*\(|minterms|evaluate\s+for\s+[a-z]\s*=|cin\s*=)\b",
+    re.IGNORECASE,
+)
+
+
+def _classify_question_kind(question_text: str) -> str:
+    """Distinguish numerical/worked problems from conceptual/design questions."""
+    return "numerical" if _NUMERICAL_Q_RE.search(question_text) else "conceptual"
+
+
 def analyze_pyq_questions(
     questions: list[dict[str, object]],
     syllabus_topics: list[dict[str, str]],
@@ -201,12 +212,18 @@ def analyze_pyq_questions(
     for i in range(len(questions)):
         graph.add_node(i)
 
-    candidate_edges: list[tuple[float, int, int]] = []
+    for q in questions:
+        q["question_kind"] = _classify_question_kind(str(q["question_text"]))
+
+    candidate_edges: list[tuple[float, int, int, str]] = []
     if len(q_texts) > 1:
         pairwise_sim, _ = compute_similarity_matrix(q_texts, q_texts)
         for i in range(len(q_texts)):
             for j in range(i + 1, len(q_texts)):
                 if questions[i].get("document_id") == questions[j].get("document_id"):
+                    continue
+                # Never cluster a numerical calculation with a conceptual question as a repeat
+                if questions[i]["question_kind"] != questions[j]["question_kind"]:
                     continue
                 vec = float(pairwise_sim[i, j])
                 kw = keyword_overlap_score(q_texts[i], q_texts[j])
@@ -214,22 +231,31 @@ def analyze_pyq_questions(
                     questions[i].get("topic_name") not in (None, "Unclassified")
                     and questions[i].get("topic_name") == questions[j].get("topic_name")
                 )
-                if vec >= 0.50 or (vec >= 0.36 and kw >= 0.45) or (same_topic and vec >= 0.30 and kw >= 0.35):
+                if vec >= 0.45 or (vec >= 0.30 and kw >= 0.40) or (same_topic and vec >= 0.25 and kw >= 0.30):
                     weight = 0.55 * vec + 0.45 * kw
-                    graph.add_edge(i, j, weight=weight)
-                    candidate_edges.append((weight, i, j))
+                    if vec >= 0.72:
+                        repeat_kind = "exact_repeat"
+                    elif vec >= 0.40:
+                        repeat_kind = "conceptual_similarity"
+                    else:
+                        repeat_kind = "partial_overlap"
+                    graph.add_edge(i, j, weight=weight, repeat_kind=repeat_kind)
+                    candidate_edges.append((weight, i, j, repeat_kind))
 
     for q in questions:
         q["repeat_group_id"] = None
+        q["repeat_kind"] = None
 
     clusters: list[list[int]] = []
+    cluster_kinds: list[str] = []
     assigned: dict[int, int] = {}
-    for _, u, v in sorted(candidate_edges, key=lambda item: item[0], reverse=True):
+    for _, u, v, rkind in sorted(candidate_edges, key=lambda item: item[0], reverse=True):
         cu = assigned.get(u)
         cv = assigned.get(v)
         if cu is None and cv is None:
             idx = len(clusters)
             clusters.append([u, v])
+            cluster_kinds.append(rkind)
             assigned[u] = idx
             assigned[v] = idx
         elif cu is not None and cv is None:
@@ -247,10 +273,11 @@ def analyze_pyq_questions(
 
     repeat_groups_count = 0
     group_id = 1
-    for cluster in clusters:
+    for c_idx, cluster in enumerate(clusters):
         if len(cluster) > 1:
             for node_idx in cluster:
                 questions[node_idx]["repeat_group_id"] = group_id
+                questions[node_idx]["repeat_kind"] = cluster_kinds[c_idx]
             group_id += 1
             repeat_groups_count += 1
 
