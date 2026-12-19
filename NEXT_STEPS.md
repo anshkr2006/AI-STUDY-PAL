@@ -1,29 +1,27 @@
-# AI Study Pal V2 — Next Steps & Handover
+# AI Study Pal V2 ? Next Steps & Handover
 
-**Stopped At:** `feature/premium-ui-redesign` @ commit `5c2e2be`  
-**Backup Available:** `backup-before-premium-ui` (pre-redesign `v2-development` @ `fe0c167`)
+**Active branch:** fix/core-correctness
+**Phase 2 backup:** backup-before-testing-infrastructure at 313b57b
+**Prior glass UI baseline:** ui-glass-redesign at b8a5f81
 
-## 1. Exact Point Where Development Stopped
+## Current state
 
-All 5 implementation commits of the **Premium UI/UX Redesign** (Steps 0–8) are complete, verified by `pytest` (`49 passed`), Vite production build (`4.10s`), and 6-viewport Playwright E2E (`page_errors=0`), and committed locally on `feature/premium-ui-redesign`. Documentation handover files are being committed on top of `5c2e2be`.
+Core correctness fixes and testing infrastructure are implemented locally. Read DEVELOPMENT_PROGRESS.md for measured test results and README.md for commands and architecture. Retain the glassmorphism design, existing routes, local-first functionality, user ownership checks, CSRF and persisted consent.
 
-## 2. Current UI Redesign Status
+## Remaining work
 
-- [x] **Step 0**: Safety backup (`backup-before-premium-ui`), feature branch (`feature/premium-ui-redesign`), baseline checks.
-- [x] **Step 1**: Design system (`#080B14`, `#0D1220`, `#111827`, `#6366F1`, `#A78BFA`, `#34D399`), `Space Grotesk` + `Inter`, `lucide-react` icons, reusable `DesignPrimitives.jsx` & `ScrollPrimitives.jsx`.
-- [x] **Step 2**: Public Landing Page at `/` (floating glass nav, Aurora hero, word-by-word `SplitTextReveal`, `ContainerScrollReveal` dashboard preview, 4-step sticky showcase, Bento grid, accessible FAQ accordion, footer).
-- [x] **Step 3**: Split-screen Login & Signup redesign (`AuthLayout.jsx`).
-- [x] **Step 4**: Dashboard redesign (grouped sidebar, `DashboardHeader` with current date, `NumberTicker` KPIs, skeleton loaders, animated progress bars).
-- [x] **Step 5**: Unified dark/light design tokens applied across all 11 academic modules via `index.css`.
-- [x] **Step 6–8**: Motion performance, `prefers-reduced-motion`, 6-viewport Playwright (`360px`–`1920px`), `49` backend tests, bundle comparison.
+1. Maintain the verified mobile Lighthouse scores and monitor the remaining dashboard LCP and network dependency chain. Continue using the repeatable Lighthouse script and isolated browser suite; preserve visual quality and animations.
+2. Keep the PostgreSQL integration and E2E runs on fresh dedicated test databases. Verify any later migrations against existing synthetic records before considering the user's own data.
+3. In a Docker-enabled environment, verify full container startup, migrations, readiness, shared rate-limit storage, backup and restoration.
+4. Consider the previously audited academic accuracy and interface refinements only when requested. Maintain source-grounded offline behavior and honest scoring labels.
+5. Review local changes with the user. Pushes, merges and deployments require explicit user instruction.
 
-## 3. Remaining Tasks (Priority Order)
+## Verification entry points
 
-1. **User Review & Branch Merge (Local)**:
-   - Have the user review the redesigned UI on `feature/premium-ui-redesign` (`http://localhost:5173`).
-   - Once approved, merge `feature/premium-ui-redesign` into `v2-development` (only when requested).
-2. **Optional Per-Module Visual Enhancements**:
-   - Upgrade `MaterialsSection`, `QuizzesSection`, `PlannerSection`, `VivaSection`, and `RevisionSection` internal forms/modals to use `ModalShell` and `SurfaceCard` directly for even tighter visual parity.
-3. **Deployment Verification (Pre-Production)**:
-   - Verify `docker compose up --build` in a Docker-enabled environment.
-   - Only push to GitHub or deploy to production when explicitly instructed by the user.
+- Backend: python -m pytest -v
+- PostgreSQL: set STUDY_PAL_TEST_POSTGRES_URL to a fresh dedicated test database before the backend suite.
+- Frontend: npm run lint; npm run test; npm run build
+- Browser: npm run test:e2e (optional fresh STUDY_PAL_E2E_POSTGRES_URL)
+- Performance: npm run test:performance
+
+See README.md for the isolation requirements, environment variables and local setup details.

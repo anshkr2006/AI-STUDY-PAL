@@ -11,8 +11,8 @@ An adaptive academic intelligence platform for university students that analyzes
 5. **Previous Year Question Paper (PYQ) Analyzer**: Question/year/marks extraction (treating missing marks as unknown), syllabus topic grouping, NetworkX semantic repetition detection, interactive analytics charts, and question correction.
 6. **Intelligent Quiz System**: Topic-specific MCQs (`easy`, `medium`, `hard`), manual question bank + source-grounded generation, countdown timer, answer hiding prior to submission, and attempt history.
 7. **Adaptive Weakness Detection**: Real quiz-attempt mastery tracking distinguishing untested vs. weak/developing/strong topics, plus NetworkX prerequisite graphs for diagnostic checks.
-8. **Intelligent Study Planner**: Prerequisite-ordered daily schedules, **Exam Survival Mode** (`<= 7` days or manual toggle), task completion tracking, and missed-task rescheduling.
-9. **AI Viva Simulator**: One-question-at-a-time oral exam practice, adaptive prerequisite follow-ups, rubric-based scoring (labeled as automated estimates), and viva history.
+8. **Intelligent Study Planner**: Prerequisite-ordered daily schedules, **Exam Survival Mode** (`<= 7` days or manual toggle), task completion tracking, capacity-limited rescheduling, persistent unscheduled topics and additional study-hour reporting.
+9. **AI Viva Simulator**: One-question-at-a-time oral exam practice, adaptive prerequisite follow-ups, evidence-alignment scoring (labeled as heuristic estimates), and viva history.
 10. **Smart Revision System**: SM-2 spaced repetition flashcards, study-material card generation, Today's Queue, and upcoming schedule.
 11. **Performance Analytics Dashboard**: Real PostgreSQL-backed KPIs, subject-wise progress, quiz accuracy trends, weak/strong concepts, upcoming exams, and recommended next study task.
 12. **Centralized AI/NLP Service**: Semantic search, chunking, RAG with explicit external-AI consent, prompt-injection sanitization, caching, and local extractive fallback.
@@ -25,7 +25,7 @@ flowchart LR
     Client["React + Vite + Tailwind CSS\n(Theme, Router, AuthContext)"] -->|/api/*| Proxy["Vite Dev Proxy / Nginx"]
     Proxy --> Flask["Flask REST API\n(Blueprints, Login, CSRF, Limiter)"]
     Flask --> NLP["NLP & Scheduling Engines\n(PyMuPDF, scikit-learn, NetworkX, SM-2)"]
-    Flask --> DB[("PostgreSQL 17\n13 Relational Tables")]
+    Flask --> DB[("PostgreSQL 17\n17 Relational Tables")]
     Flask --> Storage["Private Upload Storage\n(backend/instance/uploads)"]
     NLP -.->|Optional, With User Consent| Gemini["Gemini API"]
 ```
@@ -36,9 +36,9 @@ flowchart LR
 - **Backend:** Python 3.14, Flask 3.1, Flask-SQLAlchemy, Flask-Migrate (Alembic), Flask-Login, Flask-WTF, Flask-Limiter
 - **NLP / Graph:** PyMuPDF, scikit-learn, pandas, NumPy, NetworkX, optional Gemini API
 - **Database:** PostgreSQL 17
-- **Testing & CI:** Pytest, Playwright, GitHub Actions
+- **Testing & CI:** Pytest, PostgreSQL integration tests, ESLint, Vitest, React Testing Library, Playwright, Lighthouse, GitHub Actions
 
-## Database Schema (13 Tables)
+## Database Schema (17 Tables)
 
 - `users` (`id`, `name`, `email`, `password_hash`, `created_at`, `updated_at`)
 - `subjects` (`id`, `user_id` FK, `name`, `subject_code`, `semester`, `description`, `created_at`, `updated_at`)
@@ -75,7 +75,7 @@ cd backend
 python -m venv venv
 .\venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-Copy-Item .env.example .env
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 # Configure SECRET_KEY and DATABASE_URL in .env, then run migrations:
 flask --app run:app db upgrade
 python run.py
@@ -84,8 +84,8 @@ python run.py
 ### 2. Frontend Setup
 ```powershell
 cd frontend
-npm install
-Copy-Item .env.example .env
+npm ci
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 npm run dev
 ```
 
@@ -104,15 +104,71 @@ Frontend: `http://localhost:5173` · Backend: `http://127.0.0.1:5000`
    ```
 4. Access the application at `http://localhost:8080`. Uploaded PDFs persist in the `uploads_data` Docker volume, and PostgreSQL data persists in `pgdata`.
 
-## Test Results
+## Testing and database verification
 
-- **Backend (`pytest -v`)**: `44 passed` (covering Auth, Preferences Persistence, Security/CORS, Subjects, Documents, Syllabus Gap, PYQ, Quizzes, Weakness, Planner, Viva, Revision, Analytics, AI/RAG, and Labelled NLP Evaluation).
-- **Labelled NLP Evaluation (`test_nlp_evaluation.py`)**: `6/6 (100.0%)` syllabus coverage classification, `6/6 (100.0%)` PYQ topic classification on the manually labelled test set.
-- **Frontend Production Build (`npm run build`)**: Route-based code splitting via `React.lazy` + `Suspense` (main chunk `265.32 kB` / `84.14 kB` gzipped, zero >500 kB warnings).
-- **Playwright Isolated Chromium E2E**: Verified Signup, Login, Subject creation, PDF uploads, Syllabus Gap, PYQ Analyzer, Quizzes, Adaptive Weakness Detection, Study Planner, AI Viva, Smart Revision, Persisted Preferences, Theme Toggle, desktop & mobile (`390x844`) responsiveness, and Logout with `0` unexpected console/page errors.
+Use Python 3.14 and Node.js 24. The test harness uses synthetic study material, independent test accounts and temporary upload storage. Never provide a personal database connection to the integration tests.
+
+### Backend unit and API regression suite
+
+From the backend directory in PowerShell:
+
+```powershell
+$env:PYTHON_DOTENV_DISABLED = "1"
+$env:DATABASE_URL = "sqlite:///:memory:"
+$env:AI_PROVIDER = "local"
+$env:ENABLE_LOCAL_EMBEDDINGS = "false"
+python -m pytest -v
+```
+
+The PostgreSQL integration tests skip unless explicitly enabled. Provision a fresh, empty database named with the prefix study_pal_test_ on a separate test PostgreSQL instance; then set STUDY_PAL_TEST_POSTGRES_URL to its connection URI and rerun pytest. The fixture refuses a non-empty schema. It applies the full Alembic history up to 0c49e46262ce, inserts synthetic existing records, and upgrades to 15a7c9e2b401 to verify preservation, nullable task dates and persisted task ordering. It also exercises PostgreSQL rollback, row locks and document deletion.
+
+### Optional isolated PostgreSQL on Windows
+
+Use installed PostgreSQL binaries (adjust the versioned folder as needed). These commands initialize their own cluster in temporary storage and use a separate loopback port. The personal PostgreSQL service is left running independently.
+
+```powershell
+$pgBin = "C:\Program Files\PostgreSQL\17\bin"
+$testCluster = Join-Path $env:TEMP ("study-pal-pg-" + [guid]::NewGuid().ToString("N"))
+if (Get-NetTCPConnection -State Listen -LocalPort 55432 -ErrorAction SilentlyContinue) {
+    throw "Test port 55432 is in use"
+}
+& "$pgBin\initdb.exe" -D $testCluster -U study_pal_test -A trust -E UTF8 --no-locale
+& "$pgBin\pg_ctl.exe" -D $testCluster -l (Join-Path $testCluster "server.log") -o "-h 127.0.0.1 -p 55432" -w start
+& "$pgBin\createdb.exe" -h 127.0.0.1 -p 55432 -U study_pal_test study_pal_test_migrations
+& "$pgBin\createdb.exe" -h 127.0.0.1 -p 55432 -U study_pal_test study_pal_test_e2e
+$env:STUDY_PAL_TEST_POSTGRES_URL = "postgresql+psycopg://study_pal_test@127.0.0.1:55432/study_pal_test_migrations"
+$env:STUDY_PAL_E2E_POSTGRES_URL = "postgresql+psycopg://study_pal_test@127.0.0.1:55432/study_pal_test_e2e"
+```
+
+Run the backend and E2E commands from their respective directories. Use fresh dedicated database names for subsequent runs. When finished, stop only this test cluster with `& "$pgBin\pg_ctl.exe" -D $testCluster -m fast -w stop`. The trust authentication configuration is limited to this disposable, loopback-only test cluster.
+
+### Frontend tests
+
+From the frontend directory:
+
+```powershell
+npm ci
+npm run lint
+npm run test
+npm run build
+npx playwright install chromium
+npm run test:e2e
+```
+
+Playwright starts its own loopback server at port 5188, using an isolated SQLite database by default. A fresh, empty PostgreSQL database named with the study_pal_test_ prefix can be provided via STUDY_PAL_E2E_POSTGRES_URL. Create a new test database for each run; the server refuses existing schemas. E2E_PYTHON optionally points to the backend virtual environment's Python executable; E2E_BROWSER_PATH optionally points to an installed Chromium-compatible browser. The suite runs the academic workflow on desktop and mobile in each theme, with real API calls, synthetic PDFs and a mocked external AI provider.
+
+### Lighthouse performance
+
+Install Chrome or set E2E_BROWSER_PATH, then run npm run test:performance from frontend. This starts a separate isolated server at port 5189 and creates a synthetic account for authenticated dashboard measurement. Compact performance and accessibility summaries are written under frontend/lighthouse-results/. Lighthouse values vary by machine and load.
+
+GitHub Actions executes the backend suite with a dedicated PostgreSQL 17 service, frontend lint/unit/build checks, and Playwright against a separate PostgreSQL service.
+
+See DEVELOPMENT_PROGRESS.md for the latest measured results.
 
 ## Known Limitations
 
 - **Scanned PDF OCR**: Local OCR fallback requires the `tesseract` binary and `pytesseract`; when unavailable on the host, scanned PDFs are honestly flagged as `partial` extraction.
-- **External LLM**: Gemini RAG is disabled by default (`AI_PROVIDER=local`) and requires `GEMINI_API_KEY` plus explicit per-request `external_consent: true`; otherwise, local extractive retrieval is used.
+- **External LLM**: Gemini RAG is disabled by default (`AI_PROVIDER=local`) and requires `GEMINI_API_KEY` plus a persisted user consent preference and explicit boolean per-request `external_consent: true`; otherwise, local extractive retrieval is used.
 - **Rate Limiting Storage**: Defaults to `memory://` for local development; configure `RATELIMIT_STORAGE_URI` (e.g., Redis) for multi-worker production deployments.
+
+- **Academic intelligence**: local similarity and keyword-based analyses estimate source alignment. Viva scores cannot establish factual correctness, and study schedules use heuristic allocation rather than globally optimal timetabling.
