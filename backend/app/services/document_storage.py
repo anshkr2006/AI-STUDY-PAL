@@ -8,6 +8,7 @@ from flask import current_app
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.extensions import db
+from app.models.document import StudyDocument
 
 
 def document_path(user_id, stored_filename):
@@ -57,3 +58,27 @@ def delete_with_documents(resource, documents, owner_id):
             cleanup_pending = True
             current_app.logger.exception("Private upload deletion needs cleanup; staged file retained.")
     return cleanup_pending
+
+
+def retry_pending_deletions(owner_id):
+    """Retry only previously staged files whose document rows were committed away."""
+    try:
+        directory = document_path(owner_id, "placeholder.pdf").parent
+        if not directory.exists():
+            return
+        staged_files = list(directory.glob(".*.pending-delete"))
+    except (ValueError, OSError):
+        current_app.logger.exception("Could not inspect pending private-upload deletions.")
+        return
+
+    for staged in staged_files:
+        match = re.fullmatch(r"\.([A-Za-z0-9_-]+\.pdf)\.[a-f0-9]{32}\.pending-delete", staged.name)
+        if not match or staged.is_symlink() or not staged.is_file():
+            continue
+        if StudyDocument.query.filter_by(user_id=owner_id, stored_filename=match[1]).first():
+            # A deletion may be in flight or its rollback may require recovery.
+            continue
+        try:
+            staged.unlink(missing_ok=True)
+        except OSError:
+            current_app.logger.exception("Private upload cleanup remains pending.")

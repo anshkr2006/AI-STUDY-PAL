@@ -13,7 +13,7 @@ from app.extensions import db
 from app.models.document import DOCUMENT_CATEGORIES, DocumentPage, StudyDocument
 from app.models.subject import Subject
 from app.services.pdf_extractor import extract_pdf_pages
-from app.services.document_storage import delete_with_documents, document_path
+from app.services.document_storage import delete_with_documents, document_path, retry_pending_deletions
 
 documents_bp = Blueprint("documents", __name__)
 
@@ -36,6 +36,7 @@ def _document_disk_path(doc: StudyDocument) -> str:
 @login_required
 def list_documents():
     """List the authenticated user's uploaded documents with optional filters."""
+    retry_pending_deletions(current_user.id)
     base_query = StudyDocument.query.filter_by(user_id=current_user.id)
     total = base_query.count()
 

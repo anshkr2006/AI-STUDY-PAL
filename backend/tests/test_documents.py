@@ -304,3 +304,5 @@ def test_failed_final_unlink_reports_retained_private_file(client, monkeypatch):
     staged = list(path.parent.glob(f".{path.name}.*.pending-delete"))
     assert len(staged) == 1 and staged[0].read_bytes() == original
     assert client.get(f"/api/documents/{ident}").status_code == 404
+    assert client.get("/api/documents").status_code == 200
+    assert not staged[0].exists()
