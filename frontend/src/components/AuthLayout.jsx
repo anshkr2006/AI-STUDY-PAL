@@ -1,4 +1,4 @@
-import { motion, useReducedMotion } from "framer-motion";
+import { m, useReducedMotion } from "framer-motion";
 import { ArrowLeft, BookOpenCheck, GraduationCap, ShieldCheck, Target } from "lucide-react";
 import { Link } from "react-router-dom";
 import { fadeUp, scaleIn, staggerContainer } from "../lib/motion";
@@ -10,13 +10,13 @@ export function AuthLayout({ title, subtitle, children, footer }) {
     <div className="min-h-screen text-text-primary flex flex-col lg:flex-row relative">
       {/* Left Split-Screen Brand Panel */}
       <aside className="relative hidden lg:flex lg:w-5/12 xl:w-1/2 flex-col justify-between overflow-hidden border-r border-border-token bg-[var(--glass-bg-subtle)] p-12 backdrop-blur-md">
-        <motion.div
+        <m.div
           variants={staggerContainer}
           initial="hidden"
           animate="visible"
           className="relative"
         >
-          <motion.div variants={fadeUp}>
+          <m.div variants={fadeUp}>
             <Link to="/" className="inline-flex items-center gap-2.5 group">
               <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-accent text-white shadow-[0_10px_28px_-8px_var(--accent-glow)]">
                 <GraduationCap className="h-5 w-5" aria-hidden="true" />
@@ -28,32 +28,32 @@ export function AuthLayout({ title, subtitle, children, footer }) {
                 V2
               </span>
             </Link>
-          </motion.div>
+          </m.div>
 
           <div className="mt-14 max-w-md space-y-4">
-            <motion.p
+            <m.p
               variants={fadeUp}
               className="text-xs font-semibold uppercase tracking-widest text-accent"
             >
               Adaptive Academic Intelligence
-            </motion.p>
-            <motion.h2
+            </m.p>
+            <m.h2
               variants={fadeUp}
               className="font-display text-3xl xl:text-4xl font-bold leading-tight text-text-primary"
             >
               Know what to study next, backed by your own notes.
-            </motion.h2>
-            <motion.p
+            </m.h2>
+            <m.p
               variants={fadeUp}
               className="text-sm leading-relaxed text-text-muted"
             >
               Analyze syllabus coverage against your lecture materials, uncover past-paper patterns, and build a prerequisite-ordered exam plan.
-            </motion.p>
+            </m.p>
           </div>
 
           {/* Floating decorative glass cards with gentle y-axis loop */}
           <div className="mt-10 max-w-md space-y-3.5">
-            <motion.div
+            <m.div
               animate={shouldReduceMotion ? undefined : { y: [0, -6, 0] }}
               transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
               className="glass-surface flex items-start gap-3.5 rounded-2xl border-indigo-400/30 bg-indigo-500/12 p-4"
@@ -65,9 +65,9 @@ export function AuthLayout({ title, subtitle, children, footer }) {
                 <p className="font-semibold text-text-primary">Page-Cited Syllabus Gap Analysis</p>
                 <p className="mt-0.5 text-text-muted">Separates assignment mentions from explanatory notes.</p>
               </div>
-            </motion.div>
+            </m.div>
 
-            <motion.div
+            <m.div
               animate={shouldReduceMotion ? undefined : { y: [0, 6, 0] }}
               transition={{ duration: 7, repeat: Infinity, ease: "easeInOut", delay: 0.6 }}
               className="glass-surface ml-6 flex items-start gap-3.5 rounded-2xl border-violet-400/30 bg-violet-500/12 p-4"
@@ -79,9 +79,9 @@ export function AuthLayout({ title, subtitle, children, footer }) {
                 <p className="font-semibold text-text-primary">Prerequisite Weakness Detection</p>
                 <p className="mt-0.5 text-text-muted">Pinpoints foundational gaps before advanced topics.</p>
               </div>
-            </motion.div>
+            </m.div>
           </div>
-        </motion.div>
+        </m.div>
 
         <div className="relative flex items-center gap-3 pt-6 border-t border-border-token text-xs text-text-muted">
           <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-500" aria-hidden="true" />
@@ -110,7 +110,7 @@ export function AuthLayout({ title, subtitle, children, footer }) {
             </div>
           </div>
 
-          <motion.div
+          <m.div
             variants={scaleIn}
             initial="hidden"
             animate="visible"
@@ -132,7 +132,7 @@ export function AuthLayout({ title, subtitle, children, footer }) {
                 {footer}
               </footer>
             )}
-          </motion.div>
+          </m.div>
         </div>
       </main>
     </div>

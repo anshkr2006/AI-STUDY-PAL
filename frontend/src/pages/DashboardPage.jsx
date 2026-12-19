@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { getAnalyticsOverview } from "../api/analytics";
@@ -233,7 +233,7 @@ export function DashboardPage() {
 
         <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8">
           <AnimatePresence mode="wait">
-            <motion.div
+            <m.div
               key={activeItem.id}
               initial={pageTransition.initial}
               animate={pageTransition.animate}
@@ -282,7 +282,7 @@ export function DashboardPage() {
               />
             )}
             </Suspense>
-            </motion.div>
+            </m.div>
           </AnimatePresence>
         </main>
       </div>

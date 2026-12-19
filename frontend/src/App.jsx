@@ -1,8 +1,9 @@
-import { MotionConfig } from "framer-motion";
+import { LazyMotion, MotionConfig } from "framer-motion";
 import { Suspense, lazy } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { ProtectedRoute } from "./components/ProtectedRoute";
-import { AmbientMesh, Skeleton } from "./components/ui";
+import { AmbientMesh } from "./components/ui/AmbientMesh";
+import { Skeleton } from "./components/ui/Skeleton";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { ThemeProvider } from "./context/ThemeContext";
 
@@ -45,10 +46,14 @@ function GuestRoute({ children }) {
   return children;
 }
 
+const loadMotionFeatures = () =>
+  import("framer-motion").then((res) => res.domMax);
+
 function App() {
   return (
     <ThemeProvider>
-      <MotionConfig reducedMotion="user">
+      <LazyMotion features={loadMotionFeatures}>
+        <MotionConfig reducedMotion="user">
         <AmbientMesh />
         <div className="relative z-10 min-h-screen">
           <BrowserRouter>
@@ -166,7 +171,8 @@ function App() {
           </AuthProvider>
           </BrowserRouter>
         </div>
-      </MotionConfig>
+        </MotionConfig>
+      </LazyMotion>
     </ThemeProvider>
   );
 }

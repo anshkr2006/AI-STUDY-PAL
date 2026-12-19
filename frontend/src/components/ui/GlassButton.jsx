@@ -1,4 +1,4 @@
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { APPLE_SPRING } from "../../lib/motion";
 
 const VARIANT_CLASSES = {
@@ -28,7 +28,7 @@ export function GlassButton({
   ...props
 }) {
   return (
-    <motion.button
+    <m.button
       type={type}
       disabled={disabled}
       whileHover={disabled ? undefined : { scale: 1.02 }}
@@ -40,6 +40,6 @@ export function GlassButton({
       {...props}
     >
       {children}
-    </motion.button>
+    </m.button>
   );
 }

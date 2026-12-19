@@ -1,4 +1,4 @@
-import { motion, useReducedMotion } from "framer-motion";
+import { m, useReducedMotion } from "framer-motion";
 import { Badge, GlassButton } from "../ui";
 
 export function EmptyStateCard({
@@ -14,13 +14,13 @@ export function EmptyStateCard({
   return (
     <div className="rounded-2xl border border-dashed border-accent/30 bg-accent-soft/45 p-6 text-center">
       {icon && (
-        <motion.div
+        <m.div
           animate={shouldReduceMotion ? undefined : { y: [0, -6, 0] }}
           transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
           className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-2xl border border-accent/25 bg-accent-soft text-accent"
         >
           {icon}
-        </motion.div>
+        </m.div>
       )}
 
       <div className="flex items-center justify-center gap-2">

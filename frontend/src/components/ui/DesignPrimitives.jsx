@@ -1,4 +1,4 @@
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 
 /** Consistent surface card matching the #111827 dark / #FFFFFF light design system. */
 export function SurfaceCard({
@@ -62,7 +62,7 @@ export function ModalShell({ open, onClose, title, children, maxWidth = "max-w-l
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
       onClick={onClose}
     >
-      <motion.div
+      <m.div
         initial={{ opacity: 0, scale: 0.97, y: 8 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
@@ -70,7 +70,7 @@ export function ModalShell({ open, onClose, title, children, maxWidth = "max-w-l
         onClick={(e) => e.stopPropagation()}
       >
         {children}
-      </motion.div>
+      </m.div>
     </div>
   );
 }

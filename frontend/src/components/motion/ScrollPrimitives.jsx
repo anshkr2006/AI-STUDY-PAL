@@ -1,6 +1,6 @@
 import {
   animate,
-  motion,
+  m,
   useReducedMotion,
   useScroll,
   useSpring,
@@ -18,7 +18,7 @@ export function ScrollProgressBar() {
   });
 
   return (
-    <motion.div
+    <m.div
       aria-hidden="true"
       className="fixed top-0 left-0 right-0 z-50 h-0.5 origin-left bg-gradient-to-r from-[#6366F1] via-[#A78BFA] to-[#34D399]"
       style={{ scaleX }}
@@ -59,7 +59,7 @@ export function SplitTextReveal({
       {words.map((word, idx) => {
         const isHighlighted = highlightSet.has(word.toLowerCase().replace(/[.,]/g, ""));
         return (
-          <motion.span
+          <m.span
             key={`${word}-${idx}`}
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
@@ -72,7 +72,7 @@ export function SplitTextReveal({
           >
             {word}
             {idx < words.length - 1 ? "\u00A0" : ""}
-          </motion.span>
+          </m.span>
         );
       })}
     </span>
@@ -98,12 +98,12 @@ export function ContainerScrollReveal({ children, className = "" }) {
 
   return (
     <div ref={containerRef} className={`[perspective:1200px] ${className}`}>
-      <motion.div
+      <m.div
         style={{ rotateX, scale, opacity }}
         className="will-change-transform hidden md:block"
       >
         {children}
-      </motion.div>
+      </m.div>
       <div className="md:hidden">{children}</div>
     </div>
   );
@@ -129,7 +129,7 @@ export function RevealOnScroll({
       : { x: 0, y: 0 };
 
   return (
-    <motion.div
+    <m.div
       initial={{ opacity: 0, ...initialOffset }}
       whileInView={{ opacity: 1, x: 0, y: 0 }}
       viewport={{ once: true, amount: 0.16 }}
@@ -137,14 +137,14 @@ export function RevealOnScroll({
       className={className}
     >
       {children}
-    </motion.div>
+    </m.div>
   );
 }
 
 /** Staggered children reveal container (40–70ms stagger). */
 export function StaggerGroup({ children, className = "", stagger = 0.055 }) {
   return (
-    <motion.div
+    <m.div
       initial="hidden"
       whileInView="visible"
       viewport={{ once: true, amount: 0.12 }}
@@ -157,13 +157,13 @@ export function StaggerGroup({ children, className = "", stagger = 0.055 }) {
       className={className}
     >
       {children}
-    </motion.div>
+    </m.div>
   );
 }
 
 export function StaggerItem({ children, className = "" }) {
   return (
-    <motion.div
+    <m.div
       variants={{
         hidden: { opacity: 0, y: 16 },
         visible: {
@@ -175,7 +175,7 @@ export function StaggerItem({ children, className = "" }) {
       className={className}
     >
       {children}
-    </motion.div>
+    </m.div>
   );
 }
 
@@ -190,7 +190,7 @@ export function ParallaxLayer({ children, className = "", offset = 32 }) {
 
   return (
     <div ref={ref} className={className}>
-      <motion.div style={{ y }}>{children}</motion.div>
+      <m.div style={{ y }}>{children}</m.div>
     </div>
   );
 }
@@ -212,7 +212,7 @@ export function AnimatedProgressBar({
       aria-valuemin={0}
       aria-valuemax={100}
     >
-      <motion.div
+      <m.div
         initial={{ scaleX: 0 }}
         whileInView={{ scaleX: clamped }}
         viewport={{ once: true, amount: 0.2 }}

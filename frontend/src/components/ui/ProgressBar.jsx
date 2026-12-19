@@ -1,4 +1,4 @@
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { APPLE_EASE } from "../../lib/motion";
 
 const BAR_COLORS = {
@@ -23,7 +23,7 @@ export function ProgressBar({
       aria-valuemax={100}
       className={`overflow-hidden rounded-full bg-[var(--glass-bg-subtle)] border border-border-token/40 ${className}`}
     >
-      <motion.div
+      <m.div
         initial={{ scaleX: 0 }}
         whileInView={{ scaleX: clamped }}
         viewport={{ once: true, amount: 0.2 }}

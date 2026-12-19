@@ -1,10 +1,10 @@
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { APPLE_SPRING } from "../../lib/motion";
 import { Badge, GlassButton, GlassCard } from "../ui";
 
 export function SubjectCard({ subject, onView, onEdit, onDelete }) {
   return (
-    <motion.article layout transition={APPLE_SPRING}>
+    <m.article layout transition={APPLE_SPRING}>
       <GlassCard hover className="flex h-full flex-col justify-between p-5">
         <div>
           <div className="flex flex-wrap items-center gap-2">
@@ -50,6 +50,6 @@ export function SubjectCard({ subject, onView, onEdit, onDelete }) {
           </div>
         </div>
       </GlassCard>
-    </motion.article>
+    </m.article>
   );
 }

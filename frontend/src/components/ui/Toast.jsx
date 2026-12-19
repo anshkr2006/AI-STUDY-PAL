@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { CheckCircle2, AlertCircle, X } from "lucide-react";
 import { useEffect } from "react";
 import { APPLE_SPRING } from "../../lib/motion";
@@ -13,7 +13,7 @@ export function Toast({ message, type = "success", onDismiss, duration = 4000 })
   return (
     <AnimatePresence>
       {message && (
-        <motion.div
+        <m.div
           role={type === "error" ? "alert" : "status"}
           initial={{ opacity: 0, y: 18, scale: 0.96 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -41,7 +41,7 @@ export function Toast({ message, type = "success", onDismiss, duration = 4000 })
               <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           )}
-          <motion.div
+          <m.div
             aria-hidden="true"
             initial={{ scaleX: 1 }}
             animate={{ scaleX: 0 }}
@@ -50,7 +50,7 @@ export function Toast({ message, type = "success", onDismiss, duration = 4000 })
               type === "error" ? "bg-rose-500" : "bg-emerald-500"
             }`}
           />
-        </motion.div>
+        </m.div>
       )}
     </AnimatePresence>
   );

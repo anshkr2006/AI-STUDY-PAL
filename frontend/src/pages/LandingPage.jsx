@@ -1,6 +1,6 @@
 import {
   AnimatePresence,
-  motion,
+  m,
   useMotionValueEvent,
   useScroll,
 } from "framer-motion";
@@ -301,7 +301,7 @@ export function LandingPage() {
 
         <AnimatePresence>
           {mobileOpen && (
-            <motion.div
+            <m.div
               initial={{ opacity: 0, y: -8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
@@ -337,7 +337,7 @@ export function LandingPage() {
                   </>
                 )}
               </div>
-            </motion.div>
+            </m.div>
           )}
         </AnimatePresence>
       </header>
@@ -351,7 +351,7 @@ export function LandingPage() {
         </div>
 
         <div className="relative mx-auto max-w-5xl px-4 text-center sm:px-6">
-          <motion.div
+          <m.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
@@ -359,7 +359,7 @@ export function LandingPage() {
           >
             <Sparkles className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             Adaptive Academic Intelligence
-          </motion.div>
+          </m.div>
 
           <h1 className="mt-7 font-display text-[clamp(2.75rem,7vw,5.5rem)] font-bold tracking-[-0.03em] text-text-primary leading-[1.04]">
             <SplitTextReveal
@@ -368,16 +368,16 @@ export function LandingPage() {
             />
           </h1>
 
-          <motion.p
+          <m.p
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.45, delay: 0.28, ease: [0.22, 1, 0.36, 1] }}
             className="mt-6 mx-auto max-w-2xl text-base sm:text-lg leading-relaxed text-text-muted"
           >
             Turn your syllabus, notes and past papers into a personalized exam preparation plan.
-          </motion.p>
+          </m.p>
 
-          <motion.div
+          <m.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.45, delay: 0.36, ease: [0.22, 1, 0.36, 1] }}
@@ -396,7 +396,7 @@ export function LandingPage() {
             >
               Explore Features
             </a>
-          </motion.div>
+          </m.div>
         </div>
       </section>
 
@@ -436,7 +436,7 @@ export function LandingPage() {
             </div>
 
             <AnimatePresence mode="wait">
-              <motion.div
+              <m.div
                 key={currentTab.id}
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -477,7 +477,7 @@ export function LandingPage() {
                     </div>
                   ))}
                 </div>
-              </motion.div>
+              </m.div>
             </AnimatePresence>
           </div>
         </ContainerScrollReveal>
@@ -502,7 +502,7 @@ export function LandingPage() {
                 const Icon = item.icon;
                 const isActive = activeSticky === idx;
                 return (
-                  <motion.div
+                  <m.div
                     key={item.id}
                     onViewportEnter={() => setActiveSticky(idx)}
                     viewport={{ amount: 0.55 }}
@@ -540,7 +540,7 @@ export function LandingPage() {
                         </div>
                       ))}
                     </div>
-                  </motion.div>
+                  </m.div>
                 );
               })}
             </div>
@@ -555,7 +555,7 @@ export function LandingPage() {
                   <span>Demo Data</span>
                 </div>
                 <AnimatePresence mode="wait">
-                  <motion.div
+                  <m.div
                     key={currentSticky.id}
                     initial={{ opacity: 0, y: 8 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -588,7 +588,7 @@ export function LandingPage() {
                         </div>
                       ))}
                     </div>
-                  </motion.div>
+                  </m.div>
                 </AnimatePresence>
               </div>
             </div>
@@ -613,7 +613,7 @@ export function LandingPage() {
               const Icon = card.icon;
               return (
                 <StaggerItem key={card.id} className={card.span}>
-                  <motion.div
+                  <m.div
                     whileHover={{ y: -3 }}
                     transition={{ duration: 0.16 }}
                     className="h-full rounded-2xl border border-slate-800 bg-[#111827] p-6 hover:border-[#6366F1]/40 transition"
@@ -630,7 +630,7 @@ export function LandingPage() {
                     <p className="mt-4 border-t border-slate-800 pt-3 text-xs font-medium text-[#34D399]">
                       {card.meta}
                     </p>
-                  </motion.div>
+                  </m.div>
                 </StaggerItem>
               );
             })}
@@ -674,7 +674,7 @@ export function LandingPage() {
                   </button>
                   <AnimatePresence initial={false}>
                     {isOpen && (
-                      <motion.div
+                      <m.div
                         initial={{ opacity: 0, height: 0 }}
                         animate={{ opacity: 1, height: "auto" }}
                         exit={{ opacity: 0, height: 0 }}
@@ -684,7 +684,7 @@ export function LandingPage() {
                         <p className="px-5 pb-4 text-sm leading-relaxed text-[#A1A9BC]">
                           {item.a}
                         </p>
-                      </motion.div>
+                      </m.div>
                     )}
                   </AnimatePresence>
                 </div>

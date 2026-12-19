@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { ChevronLeft, ChevronRight, GraduationCap, X } from "lucide-react";
 import { useEffect } from "react";
 import { DASHBOARD_NAV_ITEMS } from "../../config/navigation";
@@ -54,7 +54,7 @@ export function Sidebar({
                 } ${isCollapsed ? "justify-center" : "justify-between"}`}
               >
                 {isActive && (
-                  <motion.span
+                  <m.span
                     layoutId={isCollapsed ? "sidebar-pill-collapsed" : "sidebar-pill"}
                     transition={APPLE_SPRING}
                     className="absolute inset-0 rounded-xl border border-accent/35 bg-accent-soft shadow-sm"
@@ -82,7 +82,7 @@ export function Sidebar({
   return (
     <>
       {/* Desktop Glass Collapsible Sidebar */}
-      <motion.aside
+      <m.aside
         animate={{ width: collapsed ? 76 : 256 }}
         transition={APPLE_SPRING}
         className="glass-surface hidden lg:flex lg:flex-col lg:shrink-0 border-y-0 border-l-0 border-r border-border-token rounded-none"
@@ -119,13 +119,13 @@ export function Sidebar({
         </div>
 
         {renderNavList(collapsed)}
-      </motion.aside>
+      </m.aside>
 
       {/* Mobile Spring Slide-Over Glass Drawer */}
       <AnimatePresence>
         {mobileOpen && (
           <div className="fixed inset-0 z-40 flex lg:hidden">
-            <motion.div
+            <m.div
               variants={fadeIn}
               initial="hidden"
               animate="visible"
@@ -134,7 +134,7 @@ export function Sidebar({
               onClick={onCloseMobile}
               aria-hidden="true"
             />
-            <motion.aside
+            <m.aside
               initial={{ x: -300, opacity: 0.6 }}
               animate={{ x: 0, opacity: 1 }}
               exit={{ x: -300, opacity: 0.6 }}
@@ -161,7 +161,7 @@ export function Sidebar({
               </div>
 
               {renderNavList(false)}
-            </motion.aside>
+            </m.aside>
           </div>
         )}
       </AnimatePresence>

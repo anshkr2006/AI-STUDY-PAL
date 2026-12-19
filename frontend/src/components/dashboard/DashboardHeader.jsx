@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { ChevronDown, LogOut, Menu, Moon, Sun } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTheme } from "../../context/ThemeContext";
@@ -78,7 +78,7 @@ export function DashboardHeader({
 
       {/* Theme Toggle & User Profile Menu */}
       <div className="flex items-center gap-2.5">
-        <motion.button
+        <m.button
           type="button"
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.94 }}
@@ -92,7 +92,7 @@ export function DashboardHeader({
           ) : (
             <Moon className="h-4 w-4 text-indigo-500" aria-hidden="true" />
           )}
-        </motion.button>
+        </m.button>
 
         <div className="relative" ref={menuRef}>
           <button
@@ -114,7 +114,7 @@ export function DashboardHeader({
 
           <AnimatePresence>
             {menuOpen && (
-              <motion.div
+              <m.div
                 role="menu"
                 aria-label="User account menu"
                 initial={{ opacity: 0, y: 6, scale: 0.97 }}
@@ -148,7 +148,7 @@ export function DashboardHeader({
                     <span>{isLoggingOut ? "Signing out..." : "Sign out"}</span>
                   </button>
                 </div>
-              </motion.div>
+              </m.div>
             )}
           </AnimatePresence>
         </div>

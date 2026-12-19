@@ -1,4 +1,4 @@
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { listItem, staggerContainer } from "../../lib/motion";
 import { AnimatedNumber, GlassCard, ProgressBar, Skeleton } from "../ui";
@@ -105,21 +105,21 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
       </GlassCard>
 
       {/* Top KPI Cards (equal-height grid) */}
-      <motion.div
+      <m.div
         variants={staggerContainer}
         initial="hidden"
         animate="visible"
         className="grid grid-cols-2 items-stretch gap-4 lg:grid-cols-4"
       >
-        <motion.div variants={listItem} className="h-full">
+        <m.div variants={listItem} className="h-full">
           <GlassCard hover className="flex h-full min-h-[108px] flex-col justify-between p-4">
             <p className="text-xs text-text-muted">Registered Subjects</p>
             <p className="mt-1 font-display text-2xl font-bold text-text-primary">
               <AnimatedNumber value={totals.subjects} />
             </p>
           </GlassCard>
-        </motion.div>
-        <motion.div variants={listItem} className="h-full">
+        </m.div>
+        <m.div variants={listItem} className="h-full">
           <GlassCard hover className="flex h-full min-h-[108px] flex-col justify-between p-4">
             <p className="text-xs text-text-muted">Avg. Syllabus Coverage</p>
             <p className="mt-1 font-display text-2xl font-bold text-accent">
@@ -130,8 +130,8 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
               )}
             </p>
           </GlassCard>
-        </motion.div>
-        <motion.div variants={listItem} className="h-full">
+        </m.div>
+        <m.div variants={listItem} className="h-full">
           <GlassCard hover className="flex h-full min-h-[108px] flex-col justify-between p-4">
             <p className="text-xs text-text-muted">Study Plan Completion</p>
             <p className="mt-1 font-display text-2xl font-bold text-emerald-500">
@@ -142,8 +142,8 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
               )}
             </p>
           </GlassCard>
-        </motion.div>
-        <motion.div variants={listItem} className="h-full">
+        </m.div>
+        <m.div variants={listItem} className="h-full">
           <GlassCard hover className="flex h-full min-h-[108px] flex-col justify-between p-4">
             <p className="text-xs text-text-muted">Revision Due Today</p>
             <div>
@@ -155,8 +155,8 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
               </p>
             </div>
           </GlassCard>
-        </motion.div>
-      </motion.div>
+        </m.div>
+      </m.div>
 
       {/* Subject-wise Progress & Quiz Accuracy Trends */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">

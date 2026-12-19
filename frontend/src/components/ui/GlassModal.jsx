@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { useEffect, useRef } from "react";
 import { fadeIn, modalSpring } from "../../lib/motion";
 
@@ -70,7 +70,7 @@ export function GlassModal({
   return (
     <AnimatePresence>
       {open && (
-        <motion.div
+        <m.div
           key="glass-modal-backdrop"
           variants={fadeIn}
           initial="hidden"
@@ -83,7 +83,7 @@ export function GlassModal({
           style={{ backgroundColor: "var(--modal-overlay)" }}
           className="fixed inset-0 z-50 flex items-center justify-center backdrop-blur-[8px] p-4"
         >
-          <motion.div
+          <m.div
             ref={panelRef}
             tabIndex={-1}
             key="glass-modal-panel"
@@ -95,8 +95,8 @@ export function GlassModal({
             className={`glass-modal w-full ${maxWidth} max-h-[90vh] overflow-y-auto rounded-3xl p-6 focus:outline-none ${className}`}
           >
             {children}
-          </motion.div>
-        </motion.div>
+          </m.div>
+        </m.div>
       )}
     </AnimatePresence>
   );
