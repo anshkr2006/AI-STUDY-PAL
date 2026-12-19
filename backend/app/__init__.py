@@ -11,6 +11,7 @@ from app.routes.analytics import analytics_bp
 from app.routes.auth import auth_bp
 from app.routes.documents import documents_bp
 from app.routes.health import health_bp
+from app.routes.mentor import mentor_bp
 from app.routes.planner import planner_bp
 from app.routes.pyq import pyq_bp
 from app.routes.quizzes import quizzes_bp
@@ -109,5 +110,6 @@ def create_app(config_class: type[Config] = Config) -> Flask:
     app.register_blueprint(revision_bp, url_prefix="/api/revision")
     app.register_blueprint(analytics_bp, url_prefix="/api/analytics")
     app.register_blueprint(ai_bp, url_prefix="/api/ai")
+    app.register_blueprint(mentor_bp, url_prefix="/api/mentor")
 
     return app
