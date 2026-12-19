@@ -248,7 +248,7 @@ export function LandingPage() {
             </span>
           </Link>
 
-          <nav aria-label="Main navigation" className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-700 dark:text-slate-300">
+          <nav aria-label="Main navigation" className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-700 dark:text-slate-200">
             <a href="#features" className="hover:text-indigo-600 dark:hover:text-white transition-colors duration-150">Features</a>
             <a href="#how-it-works" className="hover:text-indigo-600 dark:hover:text-white transition-colors duration-150">How It Works</a>
             <a href="#faq" className="hover:text-indigo-600 dark:hover:text-white transition-colors duration-150">FAQ</a>

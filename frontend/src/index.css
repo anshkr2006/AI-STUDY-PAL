@@ -29,8 +29,8 @@ html[data-theme="dark"] {
   --border-strong: rgba(255, 255, 255, 0.2);
   --text: #f8fafc;
   --text-muted: #a1a9bc;
-  --accent: #6366f1;
-  --accent-hover: #818cf8;
+  --accent: #4f46e5;
+  --accent-hover: #6366f1;
   --accent-soft: rgba(99, 102, 241, 0.18);
   --accent-glow: rgba(99, 102, 241, 0.34);
   --success: #34d399;
