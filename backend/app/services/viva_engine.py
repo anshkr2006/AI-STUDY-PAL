@@ -68,6 +68,38 @@ def generate_viva_question(
     }
 
 
+_PARAPHRASE_MAP: tuple[tuple[str, str], ...] = (
+    ("left-hand side", "determinant"),
+    ("has to be", "must be"),
+    ("removed", "eliminating"),
+    ("eliminates", "eliminating"),
+    ("sets up", "establishes"),
+    ("guarantees", "provides"),
+    ("ordered", "ordered"),
+    ("reliable", "reliability"),
+    ("shortest paths", "shortest path"),
+    ("min-priority queue", "priority queue"),
+    ("source vertex", "single-source"),
+    ("fd", "functional dependency"),
+)
+_EXPLANATORY_VERB_RE = re.compile(
+    r"\b(?:is|are|was|were|uses?|using|requires?|provides?|guarantees?|allows?|means|refers?|finds?|explores?|eliminates?|prevents?|causes?|sets?|sends?|maps?|stores?|toggles?|maintains?|must|should|has|have|when|while|whereas|because|so|that|which|to)\b",
+    re.IGNORECASE,
+)
+_STRONG_NEGATION_RE = re.compile(
+    r"\b(?:not|never|cannot|can't|doesn't|does\s+not|do\s+not|don't|is\s+not|are\s+not)\b",
+    re.IGNORECASE,
+)
+
+
+def _normalize_paraphrase(text: str) -> str:
+    """Normalize common academic phrasings so valid paraphrases align with reference prose."""
+    out = text.lower()
+    for src, dst in _PARAPHRASE_MAP:
+        out = out.replace(src, dst)
+    return out
+
+
 def evaluate_viva_answer(
     student_answer: str,
     reference_answer: str,
@@ -79,62 +111,88 @@ def evaluate_viva_answer(
         return {
             "score": 1.0,
             "clarity_label": "Needs Review",
+            "missing_concepts": sorted(tokenize_keywords(reference_answer))[:5],
+            "follow_up_question": f"Can you define '{topic_name}' in a complete sentence?",
             "feedback": (
                 f"Estimated score (1.0/10): Your answer was too brief. "
                 f"Include clear definitions and key terms for '{topic_name}'."
             ),
         }
 
-    sim_matrix, _ = compute_similarity_matrix([cleaned], [reference_answer])
+    norm_student = _normalize_paraphrase(cleaned)
+    norm_ref = _normalize_paraphrase(reference_answer)
+    sim_matrix, _ = compute_similarity_matrix([norm_student], [norm_ref])
     vec_sim = float(sim_matrix[0, 0]) if sim_matrix.size else 0.0
-    kw_sim = keyword_overlap_score(reference_answer, cleaned)
-    topic_kw = keyword_overlap_score(topic_name, cleaned)
+    kw_sim = keyword_overlap_score(norm_ref, norm_student)
+    topic_kw = keyword_overlap_score(topic_name, norm_student)
 
     # Similarity is an estimate of evidence alignment, not a factual correctness test.
     words = re.findall(r"[a-z0-9]+", cleaned.lower())
     unique_ratio = len(set(words)) / max(1, len(words))
-    raw_score = min(1.0, 0.50 * vec_sim + 0.40 * kw_sim + 0.10 * topic_kw)
-    if unique_ratio < 0.45:
-        raw_score = min(raw_score, 0.4)
-    if vec_sim < 0.10 and kw_sim < 0.25:
-        raw_score = min(raw_score, 0.2)
-    negation = re.compile(r"\b(?:not|never|cannot|no|without)\b", re.I)
+    has_explanatory_prose = bool(_EXPLANATORY_VERB_RE.search(cleaned))
+    is_keyword_stuffing = (not has_explanatory_prose) or (unique_ratio < 0.58 and len(words) >= 6)
+
+    # Concept coverage rewards partial answers that hit core ideas concisely
+    ref_concepts = tokenize_keywords(norm_ref)
+    stu_concepts = tokenize_keywords(norm_student)
+    concept_recall = (len(ref_concepts & stu_concepts) / len(ref_concepts)) if ref_concepts else 0.0
+
+    raw_score = min(1.0, 0.35 * vec_sim + 0.30 * kw_sim + 0.30 * concept_recall + 0.05 * topic_kw)
+    if has_explanatory_prose and concept_recall >= 0.45 and vec_sim >= 0.25:
+        raw_score = max(raw_score, min(0.88, 0.45 + 0.45 * concept_recall))
+    elif has_explanatory_prose and concept_recall >= 0.25 and vec_sim >= 0.15:
+        raw_score = max(raw_score, 0.45)
+
+    if is_keyword_stuffing:
+        raw_score = min(raw_score, 0.35)
+    if vec_sim < 0.08 and kw_sim < 0.20:
+        raw_score = min(raw_score, 0.20)
+
     possible_contradiction = (
-        bool(negation.search(cleaned)) != bool(negation.search(reference_answer))
-        and kw_sim >= 0.4
+        bool(_STRONG_NEGATION_RE.search(cleaned)) != bool(_STRONG_NEGATION_RE.search(reference_answer))
+        and (kw_sim >= 0.35 or concept_recall >= 0.30)
     )
     if possible_contradiction:
-        raw_score = min(raw_score, 0.4)
+        raw_score = min(raw_score, 0.35)
     score_out_of_10 = round(max(1.0, raw_score * 10.0), 1)
 
-    missing_terms = sorted(tokenize_keywords(reference_answer) - tokenize_keywords(cleaned))[:5]
+    missing_terms = sorted(tokenize_keywords(reference_answer) - tokenize_keywords(norm_student))[:5]
     missing_hint = (
-        f" Consider mentioning: {', '.join(missing_terms)}."
+        f" Missing key concepts: {', '.join(missing_terms)}."
         if missing_terms
         else ""
+    )
+    follow_up_question = (
+        f"How does '{missing_terms[0]}' fit into '{topic_name}'?"
+        if missing_terms
+        else f"Can you give a concrete edge case or trade-off for '{topic_name}'?"
     )
 
     if score_out_of_10 >= 7.5:
         clarity = "Strong"
         feedback = (
-            f"Estimated score ({score_out_of_10}/10 · Strong): High textual alignment with the reference.{missing_hint}"
+            f"Estimated score ({score_out_of_10}/10 · Strong): High conceptual alignment with the reference.{missing_hint}"
         )
     elif score_out_of_10 >= 5.0:
         clarity = "Developing"
         feedback = (
-            f"Estimated score ({score_out_of_10}/10 · Developing): Good start, but your explanation can be more precise.{missing_hint}"
+            f"Estimated score ({score_out_of_10}/10 · Developing): Partial credit — core ideas are present, but key details can be sharpened.{missing_hint}"
         )
     else:
         clarity = "Needs Review"
         feedback = (
-            f"Estimated score ({score_out_of_10}/10 · Needs Review): Low textual alignment with the reference.{missing_hint}"
+            f"Estimated score ({score_out_of_10}/10 · Needs Review): Low conceptual alignment with the reference.{missing_hint}"
         )
 
+    if is_keyword_stuffing:
+        feedback += " Keyword list detected without explanatory prose; explain how the concepts relate."
     if possible_contradiction:
         feedback += " Possible contradiction detected; check the source passage."
     feedback += " This is a heuristic evidence-alignment estimate; factual accuracy requires review."
     return {
         "score": score_out_of_10,
         "clarity_label": clarity,
+        "missing_concepts": missing_terms,
+        "follow_up_question": follow_up_question,
         "feedback": feedback,
     }
