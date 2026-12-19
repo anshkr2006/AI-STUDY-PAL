@@ -30,7 +30,10 @@ from typing import Sequence
 from app.services.nlp_service import (
     chunk_document_pages,
     compute_similarity_matrix,
+    expand_academic_text,
+    get_triggered_aliases,
     keyword_overlap_score,
+    tokenize_keywords,
 )
 
 _ASSIGNMENT_TITLE_RE = re.compile(
@@ -191,11 +194,22 @@ def analyze_topics_against_notes(
         best_explanatory = 0.0
         best_mention_only = 0.0
         best_assignment = 0.0
+        best_vec_sim = 0.0
+        best_kw_sim = 0.0
+        best_chunk_idx: int | None = None
         for c_idx, chunk in enumerate(chunks):
             vec_sim = float(sim_matrix[idx, c_idx])
             kw_sim = keyword_overlap_score(topic_name, chunk.text)
-            combined = min(1.0, 0.50 * vec_sim + 0.50 * kw_sim)
+            # Prevent unrelated paragraphs from inflating coverage on weak lexical hits alone
+            if kw_sim == 0.0 and vec_sim < 0.22:
+                combined = 0.0
+            else:
+                combined = min(1.0, 0.50 * vec_sim + 0.50 * kw_sim)
             scored_chunks.append((combined, c_idx))
+            if combined > max(best_explanatory, best_mention_only, best_assignment):
+                best_vec_sim = vec_sim
+                best_kw_sim = kw_sim
+                best_chunk_idx = c_idx
             if chunk_is_assignment[c_idx]:
                 if combined > best_assignment:
                     best_assignment = combined
@@ -293,6 +307,17 @@ def analyze_topics_against_notes(
             recommendation = f"Not found in selected notes. Study '{topic_name}' from your textbook or upload dedicated lecture notes."
 
         total_score += best_score
+        matched_tokens: list[str] = []
+        aliases_triggered: list[str] = []
+        if best_chunk_idx is not None:
+            best_txt = chunks[best_chunk_idx].text
+            matched_tokens = sorted(
+                tokenize_keywords(expand_academic_text(topic_name))
+                & tokenize_keywords(expand_academic_text(best_txt))
+            )[:8]
+            aliases_triggered = sorted(
+                set(get_triggered_aliases(topic_name)) & set(get_triggered_aliases(best_txt))
+            )
         results.append(
             {
                 **topic,
@@ -301,6 +326,12 @@ def analyze_topics_against_notes(
                 "explanation_depth": explanation_depth,
                 "coverage_score": best_score,
                 "coverage_reason": coverage_reason,
+                "match_diagnostics": {
+                    "vec_sim": round(best_vec_sim, 3),
+                    "kw_sim": round(best_kw_sim, 3),
+                    "matched_tokens": matched_tokens,
+                    "aliases_triggered": aliases_triggered,
+                },
                 "matched_references": refs,
                 "recommendation": recommendation,
             }
