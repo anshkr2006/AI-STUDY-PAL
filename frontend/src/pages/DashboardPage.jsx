@@ -16,6 +16,11 @@ const MaterialsSection = lazy(() =>
     default: m.MaterialsSection,
   }))
 );
+const MentorSection = lazy(() =>
+  import("../components/mentor/MentorSection").then((m) => ({
+    default: m.MentorSection,
+  }))
+);
 const PlannerSection = lazy(() =>
   import("../components/planner/PlannerSection").then((m) => ({
     default: m.PlannerSection,
@@ -79,6 +84,7 @@ export function DashboardPage() {
   const isMaterialsRoute = location.pathname.startsWith("/dashboard/materials");
   const isSyllabusRoute = location.pathname.startsWith("/dashboard/syllabus");
   const isPyqRoute = location.pathname.startsWith("/dashboard/pyq");
+  const isMentorRoute = location.pathname.startsWith("/dashboard/mentor");
   const isQuizzesRoute = location.pathname.startsWith("/dashboard/quizzes");
   const isPlannerRoute = location.pathname.startsWith("/dashboard/planner");
   const isVivaRoute = location.pathname.startsWith("/dashboard/viva");
@@ -94,6 +100,8 @@ export function DashboardPage() {
       ? "syllabus"
       : isPyqRoute
       ? "pyq"
+      : isMentorRoute
+      ? "mentor"
       : isQuizzesRoute
       ? "quizzes"
       : isPlannerRoute
@@ -123,6 +131,8 @@ export function DashboardPage() {
       setActiveNavId("syllabus");
     } else if (location.pathname.startsWith("/dashboard/pyq")) {
       setActiveNavId("pyq");
+    } else if (location.pathname.startsWith("/dashboard/mentor")) {
+      setActiveNavId("mentor");
     } else if (location.pathname.startsWith("/dashboard/quizzes")) {
       setActiveNavId("quizzes");
     } else if (location.pathname.startsWith("/dashboard/planner")) {
@@ -140,6 +150,7 @@ export function DashboardPage() {
           "materials",
           "syllabus",
           "pyq",
+          "mentor",
           "quizzes",
           "planner",
           "viva",
@@ -185,6 +196,8 @@ export function DashboardPage() {
       navigate("/dashboard/syllabus");
     } else if (id === "pyq") {
       navigate("/dashboard/pyq");
+    } else if (id === "mentor") {
+      navigate("/dashboard/mentor");
     } else if (id === "quizzes") {
       navigate("/dashboard/quizzes");
     } else if (id === "planner") {
@@ -257,6 +270,8 @@ export function DashboardPage() {
               <SyllabusAnalyzerSection />
             ) : activeItem.id === "pyq" ? (
               <PyqAnalyzerSection />
+            ) : activeItem.id === "mentor" ? (
+              <MentorSection />
             ) : activeItem.id === "quizzes" ? (
               <QuizzesSection />
             ) : activeItem.id === "planner" ? (

@@ -35,6 +35,13 @@ export const DASHBOARD_NAV_ITEMS = [
     comingSoon: false,
   },
   {
+    id: "mentor",
+    group: "Intelligence",
+    label: "AI Mentor",
+    description: "Personalized academic chat grounded in your notes, syllabus, PYQs, and progress.",
+    comingSoon: false,
+  },
+  {
     id: "quizzes",
     group: "Practice & Recall",
     label: "Practice & Quizzes",

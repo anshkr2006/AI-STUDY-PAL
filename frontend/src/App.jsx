@@ -126,6 +126,14 @@ function App() {
                   }
                 />
                 <Route
+                  path="/dashboard/mentor"
+                  element={
+                    <ProtectedRoute>
+                      <DashboardPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
                   path="/dashboard/quizzes"
                   element={
                     <ProtectedRoute>

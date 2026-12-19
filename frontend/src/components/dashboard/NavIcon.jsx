@@ -8,6 +8,7 @@ import {
   RotateCw,
   ScanSearch,
   Settings,
+  Sparkles,
   Target,
 } from "lucide-react";
 
@@ -17,6 +18,7 @@ const ICON_MAP = {
   materials: FileText,
   syllabus: ScanSearch,
   pyq: FileQuestion,
+  mentor: Sparkles,
   quizzes: Target,
   planner: CalendarDays,
   viva: Mic,
