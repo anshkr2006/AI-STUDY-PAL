@@ -98,7 +98,7 @@ export function SettingsSection() {
                 : "border-border-token bg-[var(--glass-bg-subtle)] text-text-muted hover:text-text-primary"
             }`}
           >
-            <Sun className="h-4 w-4" aria-hidden="true" />
+            <Moon className="h-4 w-4" aria-hidden="true" />
             <span>Dark Theme (Default)</span>
           </button>
           <button
@@ -111,7 +111,7 @@ export function SettingsSection() {
                 : "border-border-token bg-[var(--glass-bg-subtle)] text-text-muted hover:text-text-primary"
             }`}
           >
-            <Moon className="h-4 w-4" aria-hidden="true" />
+            <Sun className="h-4 w-4" aria-hidden="true" />
             <span>Light Theme</span>
           </button>
         </div>

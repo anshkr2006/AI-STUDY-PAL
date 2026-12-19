@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { Skeleton } from "../ui";
 import {
   createSubject,
   deleteSubject,
@@ -263,9 +264,13 @@ export function SubjectsSection({
 
       {/* Content States */}
       {isLoading ? (
-        <div className="flex items-center justify-center gap-3 rounded-2xl border border-slate-800 bg-slate-900/50 py-14 text-sm text-slate-300">
-          <span className="h-4 w-4 animate-spin rounded-full border-2 border-indigo-400 border-t-transparent" />
-          <span>Loading your subjects...</span>
+        <div className="space-y-4" role="status" aria-busy="true" aria-label="Loading your subjects">
+          <span className="sr-only">Loading your subjects...</span>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <Skeleton className="h-40 w-full rounded-2xl" />
+            <Skeleton className="h-40 w-full rounded-2xl" />
+            <Skeleton className="h-40 w-full rounded-2xl" />
+          </div>
         </div>
       ) : loadError ? (
         <div

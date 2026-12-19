@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { Skeleton } from "../ui";
 import { useAuth } from "../../context/AuthContext";
 import {
   createManualQuestion,
@@ -173,9 +174,10 @@ export function QuizzesSection() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center gap-3 rounded-2xl border border-slate-800 bg-slate-900/60 py-14 text-sm text-slate-300">
-        <span className="h-4 w-4 animate-spin rounded-full border-2 border-indigo-400 border-t-transparent" />
-        <span>Loading Practice &amp; Quizzes...</span>
+      <div className="space-y-4" role="status" aria-busy="true" aria-label="Loading Practice and Quizzes">
+        <span className="sr-only">Loading Practice &amp; Quizzes...</span>
+        <Skeleton className="h-44 w-full rounded-2xl" />
+        <Skeleton className="h-60 w-full rounded-2xl" />
       </div>
     );
   }

@@ -85,7 +85,19 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
                 Recommended Next Task
               </p>
               <p className="mt-0.5 text-xs font-medium text-text-primary">
-                {recommended_next_task.title} &rarr;
+                {(() => {
+                  const words = String(recommended_next_task.title || "").trim().split(/\s+/);
+                  const last = words.pop() || "";
+                  return (
+                    <>
+                      {words.length > 0 ? `${words.join(" ")} ` : ""}
+                      <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                        {last}
+                        <span aria-hidden="true">&rarr;</span>
+                      </span>
+                    </>
+                  );
+                })()}
               </p>
             </button>
           )}

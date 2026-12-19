@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { Skeleton } from "../ui";
 import { useAuth } from "../../context/AuthContext";
 import {
   createPlan,
@@ -108,9 +109,10 @@ export function PlannerSection() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center gap-3 rounded-2xl border border-slate-800 bg-slate-900/60 py-14 text-sm text-slate-300">
-        <span className="h-4 w-4 animate-spin rounded-full border-2 border-indigo-400 border-t-transparent" />
-        <span>Loading Study Planner...</span>
+      <div className="space-y-4" role="status" aria-busy="true" aria-label="Loading Study Planner">
+        <span className="sr-only">Loading Study Planner...</span>
+        <Skeleton className="h-48 w-full rounded-2xl" />
+        <Skeleton className="h-64 w-full rounded-2xl" />
       </div>
     );
   }
@@ -147,42 +149,66 @@ export function PlannerSection() {
           </div>
         ) : (
           <form onSubmit={handleGenerate} className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <input
-              type="text"
-              placeholder="Plan title (optional)"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
-            />
-            <input
-              type="date"
-              required
-              aria-label="Exam date"
-              value={examDate}
-              onChange={(e) => setExamDate(e.target.value)}
-              className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
-            />
-            <input
-              type="number"
-              step="0.5"
-              min="0.5"
-              max="16"
-              aria-label="Daily study hours"
-              value={dailyHours}
-              onChange={(e) => setDailyHours(e.target.value)}
-              placeholder="Daily hours"
-              className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
-            />
-            <input
-              type="number"
-              min="1"
-              max="100"
-              aria-label="Target marks"
-              value={targetMarks}
-              onChange={(e) => setTargetMarks(e.target.value)}
-              placeholder="Target marks"
-              className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
-            />
+            <div>
+              <label htmlFor="planner-title" className="block text-xs font-medium text-text-primary mb-1.5">
+                Plan Title
+              </label>
+              <input
+                id="planner-title"
+                type="text"
+                placeholder="Plan title (optional)"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                className="glass-input w-full rounded-xl px-3.5 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label htmlFor="planner-exam-date" className="block text-xs font-medium text-text-primary mb-1.5">
+                Exam Date
+              </label>
+              <input
+                id="planner-exam-date"
+                type="date"
+                required
+                aria-label="Exam date"
+                value={examDate}
+                onChange={(e) => setExamDate(e.target.value)}
+                className="glass-input w-full rounded-xl px-3.5 py-2 text-sm [color-scheme:dark] [html[data-theme='light']_&]:[color-scheme:light]"
+              />
+            </div>
+            <div>
+              <label htmlFor="planner-daily-hours" className="block text-xs font-medium text-text-primary mb-1.5">
+                Daily Hours
+              </label>
+              <input
+                id="planner-daily-hours"
+                type="number"
+                step="0.5"
+                min="0.5"
+                max="16"
+                aria-label="Daily study hours"
+                value={dailyHours}
+                onChange={(e) => setDailyHours(e.target.value)}
+                placeholder="Daily hours"
+                className="glass-input w-full rounded-xl px-3.5 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label htmlFor="planner-target-marks" className="block text-xs font-medium text-text-primary mb-1.5">
+                Target Marks
+              </label>
+              <input
+                id="planner-target-marks"
+                type="number"
+                min="1"
+                max="100"
+                aria-label="Target marks"
+                value={targetMarks}
+                onChange={(e) => setTargetMarks(e.target.value)}
+                placeholder="Target marks"
+                className="glass-input w-full rounded-xl px-3.5 py-2 text-sm"
+              />
+            </div>
 
             <div className="sm:col-span-2 lg:col-span-4 flex flex-wrap gap-2 items-center">
               <span className="text-xs text-slate-400 mr-1">Subjects:</span>

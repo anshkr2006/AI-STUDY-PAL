@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { Skeleton } from "../ui";
 import {
   deleteDocument,
   getDocument,
@@ -216,9 +217,13 @@ export function MaterialsSection() {
       )}
 
       {isLoading ? (
-        <div className="flex items-center justify-center gap-3 rounded-2xl border border-slate-800 bg-slate-900/50 py-14 text-sm text-slate-300">
-          <span className="h-4 w-4 animate-spin rounded-full border-2 border-indigo-400 border-t-transparent" />
-          <span>Loading study materials...</span>
+        <div className="space-y-4" role="status" aria-busy="true" aria-label="Loading study materials">
+          <span className="sr-only">Loading study materials...</span>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <Skeleton className="h-44 w-full rounded-2xl" />
+            <Skeleton className="h-44 w-full rounded-2xl" />
+            <Skeleton className="h-44 w-full rounded-2xl" />
+          </div>
         </div>
       ) : error ? (
         <div
@@ -266,10 +271,24 @@ export function MaterialsSection() {
                   </span>
                 </div>
 
-                <h3 className="mt-3 truncate text-base font-semibold text-white">
+                <h3
+                  title={doc.title}
+                  className="mt-3 truncate text-base font-semibold text-text-primary"
+                >
                   {doc.title}
                 </h3>
-                <p className="mt-1 truncate text-xs text-slate-400">
+                {doc.original_filename && (
+                  <p
+                    title={doc.original_filename}
+                    className="mt-0.5 truncate text-xs text-text-muted"
+                  >
+                    {doc.original_filename}
+                  </p>
+                )}
+                <p
+                  title={`${doc.subject_name || "Subject"} · ${doc.page_count} ${doc.page_count === 1 ? "page" : "pages"} · ${formatBytes(doc.file_size)}`}
+                  className="mt-1 truncate text-xs text-text-muted"
+                >
                   {doc.subject_name || "Subject"} &middot; {doc.page_count}{" "}
                   {doc.page_count === 1 ? "page" : "pages"} &middot;{" "}
                   {formatBytes(doc.file_size)}

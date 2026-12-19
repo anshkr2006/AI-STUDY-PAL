@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Skeleton } from "../ui";
 import { listDocuments } from "../../api/documents";
 import { listSubjects } from "../../api/subjects";
 import {
@@ -176,9 +177,10 @@ export function SyllabusAnalyzerSection() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center gap-3 rounded-2xl border border-slate-800 bg-slate-900/60 py-14 text-sm text-slate-300">
-        <span className="h-4 w-4 animate-spin rounded-full border-2 border-indigo-400 border-t-transparent" />
-        <span>Loading Syllabus Analyzer...</span>
+      <div className="space-y-4" role="status" aria-busy="true" aria-label="Loading Syllabus Analyzer">
+        <span className="sr-only">Loading Syllabus Analyzer...</span>
+        <Skeleton className="h-40 w-full rounded-2xl" />
+        <Skeleton className="h-64 w-full rounded-2xl" />
       </div>
     );
   }
