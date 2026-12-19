@@ -111,6 +111,8 @@ test("full academic workflow persists across fresh page loads", async ({ page },
     await page.getByRole("checkbox", { name: /2025 database exam/ }).check();
     await page.getByRole("button", { name: "Analyze Selected Papers" }).click();
     await expect(page.getByText(/Historical Exam Analytics/)).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "Saved PYQ Analyses" })).toBeVisible();
   });
   await test.step("quiz, planner, Viva and revision", async () => {
     const manual = await api(page, "POST", "/api/quizzes/questions", {
@@ -140,6 +142,8 @@ test("full academic workflow persists across fresh page loads", async ({ page },
     await expect(page.getByText(/topics unscheduled/)).toBeVisible();
     await page.getByRole("button", { name: "Reschedule Missed Tasks" }).click();
     await expect(page.getByText("Pending tasks rescheduled from today.")).toBeVisible();
+    await page.reload();
+    await expect(page.getByText(/E2E plan \(/)).toBeVisible();
 
     await page.goto("/dashboard/viva");
     await page.getByPlaceholder("Topic (e.g. BCNF)").fill("Normalization");
@@ -149,6 +153,8 @@ test("full academic workflow persists across fresh page loads", async ({ page },
     await expect(page.getByText(/heuristic evidence-alignment estimate/)).toBeVisible();
     await page.getByRole("button", { name: "Finish & View Report" }).click();
     await expect(page.getByText(/Final Score:/)).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "Viva History" })).toBeVisible();
 
     await page.goto("/dashboard/revision");
     await page.getByPlaceholder("Topic (e.g. BCNF)").fill("BCNF");
@@ -159,6 +165,8 @@ test("full academic workflow persists across fresh page loads", async ({ page },
     await expect(page.getByText("A superkey", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Good", exact: true }).click();
     await expect(page.getByText(/Reviewed! Next review scheduled/)).toBeVisible();
+    await page.reload();
+    await expect(page.getByText(/What must every determinant be\?/)).toBeVisible();
   });
 
   await test.step("preferences, consent revocation, dashboard metrics and logout", async () => {
@@ -175,6 +183,11 @@ test("full academic workflow persists across fresh page loads", async ({ page },
     expect((await (await ask()).json()).provider_used).toBe("gemini");
     await page.reload();
     await expect(page.getByLabel("Default Daily Study Hours")).toHaveValue("3");
+    const otherTheme = theme === "dark" ? "light" : "dark";
+    await page.getByRole("button", { name: otherTheme === "light" ? "Light Theme" : "Dark Theme (Default)" }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", otherTheme);
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", otherTheme);
     await expect(page.getByRole("checkbox", { name: /I explicitly consent/ })).toBeChecked();
     await page.getByText(/I explicitly consent/).click();
     await expect(page.getByRole("checkbox", { name: /I explicitly consent/ })).not.toBeChecked();

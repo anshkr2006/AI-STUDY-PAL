@@ -1,4 +1,5 @@
 """Serve built frontend and API with isolated E2E storage."""
+import logging
 import os
 import sys
 import tempfile
@@ -57,6 +58,7 @@ def main():
         def frontend(page=""):
             return send_from_directory(dist, page if (dist / page).is_file() else "index.html")
 
+        logging.getLogger("werkzeug").setLevel(logging.WARNING)
         app.run(host="127.0.0.1", port=int(os.getenv("STUDY_PAL_E2E_PORT", "5188")), debug=False, use_reloader=False)
 
 
