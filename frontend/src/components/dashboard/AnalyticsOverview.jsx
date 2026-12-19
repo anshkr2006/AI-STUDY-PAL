@@ -133,7 +133,13 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
         </m.div>
         <m.div variants={listItem} className="h-full">
           <GlassCard hover className="flex h-full min-h-[108px] flex-col justify-between p-4">
-            <p className="text-xs text-text-muted">Study Plan Completion</p>
+            <p
+              className="text-xs text-text-muted cursor-help"
+              title="Completion across all your study plans"
+              aria-label="Overall plan completion: Completion across all your study plans"
+            >
+              Overall plan completion
+            </p>
             <p className="mt-1 font-display text-2xl font-bold text-emerald-700 dark:text-emerald-400">
               {plan_completion.percent !== null ? (
                 <AnimatedNumber value={plan_completion.percent} suffix="%" />
