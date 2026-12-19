@@ -163,8 +163,9 @@ def evaluate_viva_answer(
 
     norm_student = _normalize_paraphrase(cleaned)
     norm_ref = _normalize_paraphrase(reference_answer)
-    sim_matrix, _ = compute_similarity_matrix([norm_student], [norm_ref])
+    sim_matrix, sim_method = compute_similarity_matrix([norm_student], [norm_ref])
     vec_sim = float(sim_matrix[0, 0]) if sim_matrix.size else 0.0
+    is_neural = sim_method.startswith(("onnx_minilm", "embeddings"))
     kw_sim = keyword_overlap_score(norm_ref, norm_student)
     topic_kw = keyword_overlap_score(topic_name, norm_student)
 
@@ -182,6 +183,8 @@ def evaluate_viva_answer(
     concept_precision = (len(overlap_concepts) / len(stu_concepts)) if stu_concepts else 0.0
 
     raw_score = min(1.0, 0.35 * vec_sim + 0.30 * kw_sim + 0.30 * concept_recall + 0.05 * topic_kw)
+    if is_neural and has_explanatory_prose and vec_sim >= 0.55:
+        raw_score = max(raw_score, min(0.88, 0.25 + 0.65 * vec_sim))
     if has_explanatory_prose and concept_recall >= 0.45 and vec_sim >= 0.25:
         raw_score = max(raw_score, min(0.88, 0.45 + 0.45 * concept_recall))
     elif has_explanatory_prose and concept_recall >= 0.20 and concept_precision >= 0.35 and vec_sim >= 0.12:
@@ -192,7 +195,7 @@ def evaluate_viva_answer(
 
     if is_keyword_stuffing:
         raw_score = min(raw_score, 0.35)
-    if vec_sim < 0.08 and kw_sim < 0.20:
+    if vec_sim < (0.28 if is_neural else 0.08) and kw_sim < 0.20:
         raw_score = min(raw_score, 0.20)
 
     stu_lower = cleaned.lower()

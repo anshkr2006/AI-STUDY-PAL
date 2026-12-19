@@ -407,6 +407,18 @@ def compute_similarity_matrix(
     if not queries or not corpus:
         return np.zeros((len(queries), len(corpus))), "keyword"
 
+    # Prefer lightweight offline ONNX neural embeddings (all-MiniLM-L6-v2)
+    try:
+        from app.services.embedding_service import encode_texts
+
+        q_onnx = encode_texts(queries)
+        c_onnx = encode_texts(corpus)
+        if q_onnx is not None and c_onnx is not None:
+            sim = np.matmul(q_onnx, c_onnx.T)
+            return np.clip(sim, 0.0, 1.0), "onnx_minilm_l6_v2+keyword"
+    except Exception:
+        pass
+
     model = _get_embedding_model()
     if model is not None:
         try:
