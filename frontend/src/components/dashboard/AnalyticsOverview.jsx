@@ -259,7 +259,7 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
                 <div key={q.id} className="space-y-1.5">
                   <div className="flex justify-between text-xs">
                     <span className="text-text-primary font-medium truncate pr-2">
-                      {q.topic_name}
+                      {q.subject_name ? `${q.subject_name}: ` : ""}{q.topic_name}
                     </span>
                     <span className="text-accent-text font-semibold">
                       {q.score_percent}%
@@ -285,10 +285,10 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
             <ul className="space-y-2">
               {weak_concepts.map((c) => (
                 <li
-                  key={c.topic_name}
+                  key={`${c.subject_id}-${c.topic_name}`}
                   className="flex justify-between rounded-xl border border-rose-200 bg-rose-100 px-3 py-2 text-xs font-medium text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-200"
                 >
-                  <span className="truncate pr-2">{c.topic_name}</span>
+                  <span className="truncate pr-2">{c.subject_name ? `${c.subject_name}: ` : ""}{c.topic_name}</span>
                   <span className="shrink-0">{c.accuracy_percent}%</span>
                 </li>
               ))}
@@ -306,10 +306,10 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
             <ul className="space-y-2">
               {strong_concepts.map((c) => (
                 <li
-                  key={c.topic_name}
+                  key={`${c.subject_id}-${c.topic_name}`}
                   className="flex justify-between rounded-xl border border-emerald-200 bg-emerald-100 px-3 py-2 text-xs font-medium text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-200"
                 >
-                  <span className="truncate pr-2">{c.topic_name}</span>
+                  <span className="truncate pr-2">{c.subject_name ? `${c.subject_name}: ` : ""}{c.topic_name}</span>
                   <span className="shrink-0">{c.accuracy_percent}%</span>
                 </li>
               ))}

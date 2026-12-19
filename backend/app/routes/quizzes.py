@@ -291,25 +291,28 @@ def list_attempts():
         QuizAttempt.created_at.desc(), QuizAttempt.id.desc()
     ).all()
 
-    topic_map: dict[str, dict[str, int]] = {}
+    topic_map: dict[tuple[int, str], dict[str, int]] = {}
+    subject_names = {a.subject_id: a.subject.name if a.subject else None for a in attempts}
     for a in attempts:
         if a.status != "submitted":
             continue
-        b = topic_map.setdefault(a.topic_name, {"correct": 0, "total": 0, "attempts": 0})
+        b = topic_map.setdefault((a.subject_id, a.topic_name), {"correct": 0, "total": 0, "attempts": 0})
         b["correct"] += a.correct_count
         b["total"] += a.total_questions
         b["attempts"] += 1
 
     topic_accuracy = [
         {
-            "topic_name": k,
+            "topic_name": topic_name,
+            "subject_id": subject_id,
+            "subject_name": subject_names[subject_id],
             "accuracy_percent": round((v["correct"] / v["total"]) * 100, 1)
             if v["total"] > 0
             else 0.0,
             "attempts": v["attempts"],
             "total_questions": v["total"],
         }
-        for k, v in topic_map.items()
+        for (subject_id, topic_name), v in topic_map.items()
     ]
 
     return (

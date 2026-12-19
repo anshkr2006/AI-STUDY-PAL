@@ -454,9 +454,9 @@ export function QuizzesSection() {
               Topic-wise Accuracy
             </h3>
             {topicAccuracy.map((t) => (
-              <div key={t.topic_name} className="space-y-1">
+              <div key={`${t.subject_id}-${t.topic_name}`} className="space-y-1">
                 <div className="flex justify-between text-xs">
-                  <span className="text-text-primary">{t.topic_name}</span>
+                  <span className="text-text-primary">{t.subject_name ? `${t.subject_name}: ` : ""}{t.topic_name}</span>
                   <span className="text-indigo-700 dark:text-indigo-300 font-medium">
                     {t.accuracy_percent}% ({t.attempts} attempts)
                   </span>

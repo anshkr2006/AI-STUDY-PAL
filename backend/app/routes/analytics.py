@@ -42,12 +42,7 @@ def get_analytics_overview():
         .all()
     )
     cards = RevisionCard.query.filter_by(user_id=current_user.id).all()
-    rev_logs = (
-        RevisionLog.query.filter_by(user_id=current_user.id)
-        .order_by(RevisionLog.reviewed_at.desc())
-        .limit(10)
-        .all()
-    )
+    total_reviews = RevisionLog.query.filter_by(user_id=current_user.id).count()
     vivas = (
         VivaSession.query.filter_by(user_id=current_user.id)
         .order_by(VivaSession.created_at.desc())
@@ -62,14 +57,15 @@ def get_analytics_overview():
 
     # Quiz stats per subject and per topic
     quiz_by_subj: dict[int, dict[str, int]] = {}
-    topic_stats: dict[str, dict[str, int]] = {}
+    topic_stats: dict[tuple[int, str], dict[str, int]] = {}
+    subject_names = {s.id: s.name for s in subjects}
     quiz_trends = []
     for att in attempts:
         sb = quiz_by_subj.setdefault(att.subject_id, {"correct": 0, "total": 0})
         sb["correct"] += att.correct_count
         sb["total"] += att.total_questions
 
-        tb = topic_stats.setdefault(att.topic_name, {"correct": 0, "total": 0})
+        tb = topic_stats.setdefault((att.subject_id, att.topic_name), {"correct": 0, "total": 0})
         tb["correct"] += att.correct_count
         tb["total"] += att.total_questions
 
@@ -77,6 +73,8 @@ def get_analytics_overview():
             {
                 "id": att.id,
                 "topic_name": att.topic_name,
+                "subject_id": att.subject_id,
+                "subject_name": subject_names.get(att.subject_id),
                 "score_percent": att.score_percent,
                 "submitted_at": (
                     att.submitted_at.isoformat()
@@ -88,9 +86,12 @@ def get_analytics_overview():
 
     weak_concepts = []
     strong_concepts = []
-    for t_name, b in topic_stats.items():
-        acc = round((b["correct"] / b["total"]) * 100, 1) if b["total"] > 0 else 0.0
-        entry = {"topic_name": t_name, "accuracy_percent": acc}
+    for (subject_id, t_name), b in topic_stats.items():
+        if b["total"] <= 0:
+            continue
+        acc = round((b["correct"] / b["total"]) * 100, 1)
+        entry = {"topic_name": t_name, "subject_id": subject_id,
+                 "subject_name": subject_names.get(subject_id), "accuracy_percent": acc}
         if acc < 60.0:
             weak_concepts.append(entry)
         elif acc >= 80.0:
@@ -147,7 +148,7 @@ def get_analytics_overview():
     revision_summary = {
         "total_cards": len(cards),
         "due_today": due_today_count,
-        "total_reviews": len(rev_logs),
+        "total_reviews": total_reviews,
     }
 
     # Recommended next study task (from real stored state)
@@ -164,6 +165,7 @@ def get_analytics_overview():
             .filter(
                 StudyPlan.user_id == current_user.id,
                 StudyPlanTask.status == "pending",
+                StudyPlanTask.scheduled_date.is_not(None),
             )
             .order_by(StudyPlanTask.scheduled_date.asc(), StudyPlanTask.priority_score.desc())
             .first()
@@ -177,7 +179,7 @@ def get_analytics_overview():
         elif weak_concepts:
             next_task = {
                 "type": "quiz",
-                "title": f"Practice weak concept '{weak_concepts[0]['topic_name']}' ({weak_concepts[0]['accuracy_percent']}%)",
+                "title": f"Practice weak concept '{weak_concepts[0]['topic_name']}' in {weak_concepts[0]['subject_name']} ({weak_concepts[0]['accuracy_percent']}%)",
                 "route": "/dashboard/quizzes",
             }
         elif not subjects:
