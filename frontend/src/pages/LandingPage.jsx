@@ -342,6 +342,7 @@ export function LandingPage() {
         </AnimatePresence>
       </header>
 
+      <main id="main-content">
       {/* SECTION B — Hero with Subtle Aurora & Split-Text Reveal */}
       <section className="relative pt-20 pb-16 sm:pt-28 sm:pb-24 overflow-hidden">
         {/* Subtle low-intensity Aurora lighting */}
@@ -470,7 +471,7 @@ export function LandingPage() {
                         </span>
                       </div>
                       <div className="mt-2">
-                        <AnimatedProgressBar percent={row.pct} />
+                        <AnimatedProgressBar percent={row.pct} label={row.title} />
                       </div>
                       <p className="mt-1.5 text-[11px] text-text-muted">{row.note}</p>
                     </div>
@@ -580,6 +581,7 @@ export function LandingPage() {
                           <div className="mt-2.5">
                             <AnimatedProgressBar
                               percent={d.pct}
+                              label={d.name}
                               barClassName={`h-full w-full origin-left rounded-full ${d.color}`}
                             />
                           </div>
@@ -720,6 +722,7 @@ export function LandingPage() {
           </div>
         </RevealOnScroll>
       </section>
+      </main>
 
       {/* Minimal Footer */}
       <footer className="border-t border-slate-800/80 bg-[#080B14] py-8">

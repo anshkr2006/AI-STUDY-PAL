@@ -198,6 +198,7 @@ export function ParallaxLayer({ children, className = "", offset = 32 }) {
 /** Compositor-friendly animated progress bar (scaleX from 0 to pct/100). */
 export function AnimatedProgressBar({
   percent = 0,
+  label = "Progress",
   className = "h-2 w-full overflow-hidden rounded-full bg-slate-800",
   barClassName = "h-full w-full origin-left rounded-full bg-gradient-to-r from-[#6366F1] to-[#A78BFA]",
 }) {
@@ -206,6 +207,7 @@ export function AnimatedProgressBar({
     <div
       className={className}
       role="progressbar"
+      aria-label={label}
       aria-valuenow={Math.round(clamped * 100)}
       aria-valuemin={0}
       aria-valuemax={100}
