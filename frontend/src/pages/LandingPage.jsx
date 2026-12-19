@@ -352,12 +352,12 @@ export function LandingPage() {
 
         <div className="relative mx-auto max-w-5xl px-4 text-center sm:px-6">
           <m.div
-            initial={{ opacity: 0, y: 10 }}
+            initial={{ opacity: 1, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-            className="glass-surface inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-medium text-accent"
+            transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
+            className="glass-surface inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-medium text-accent-text"
           >
-            <Sparkles className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+            <Sparkles className="h-3.5 w-3.5 text-accent-text" aria-hidden="true" />
             Adaptive Academic Intelligence
           </m.div>
 
@@ -369,9 +369,9 @@ export function LandingPage() {
           </h1>
 
           <m.p
-            initial={{ opacity: 0, y: 14 }}
+            initial={{ opacity: 1, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, delay: 0.28, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: 0.38, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
             className="mt-6 mx-auto max-w-2xl text-base sm:text-lg leading-relaxed text-text-muted"
           >
             Turn your syllabus, notes and past papers into a personalized exam preparation plan.
