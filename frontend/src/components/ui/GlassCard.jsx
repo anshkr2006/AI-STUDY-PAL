@@ -13,9 +13,9 @@ export function GlassCard({
   if (hover) {
     return (
       <motion.div
-        whileHover={{ y: -4 }}
+        whileHover={{ y: -3 }}
         transition={APPLE_SPRING}
-        className={`${base} rounded-2xl ${className}`}
+        className={`${base} rounded-2xl transition-colors duration-150 hover:border-[var(--border-strong)] ${className}`}
         {...props}
       >
         {children}
