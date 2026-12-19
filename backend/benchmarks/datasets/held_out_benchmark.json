@@ -1,0 +1,196 @@
+{
+  "split": "held_out",
+  "subjects": ["DBMS", "Operating Systems", "Computer Networks", "Digital Electronics", "Data Structures and Algorithms"],
+  "syllabus_cases": [
+    {
+      "id": "ho-syl-1",
+      "subject": "DBMS",
+      "topic": "ACID Properties",
+      "note_title": "DBMS Transaction Management",
+      "note_text": "Database transactions guarantee Atomicity, Consistency, Isolation, and Durability (ACID). Atomicity ensures all-or-nothing execution via undo logging, while Durability ensures committed updates survive crashes using redo logs.",
+      "expected_status": "covered"
+    },
+    {
+      "id": "ho-syl-2",
+      "subject": "Operating Systems",
+      "topic": "Shortest Job First",
+      "note_title": "OS CPU Scheduling Lecture",
+      "note_text": "SJF scheduling selects the process with the smallest next CPU burst. Because Shortest Job First is provably optimal for minimizing average waiting time, it serves as a benchmark, though predicting burst length requires exponential averaging.",
+      "expected_status": "covered"
+    },
+    {
+      "id": "ho-syl-3",
+      "subject": "Computer Networks",
+      "topic": "DNS Resolution",
+      "note_title": "CN Application Layer Outline",
+      "note_text": "Topics to read for Chapter 2: HTTP persistent connections, SMTP mail transfer, DNS Resolution, and peer-to-peer file distribution.",
+      "expected_status": "partial"
+    },
+    {
+      "id": "ho-syl-4",
+      "subject": "Digital Electronics",
+      "topic": "K-Map Minimization",
+      "note_title": "DECA Combinational Logic",
+      "note_text": "A Karnaugh Map arranges truth-table minterms in Gray code order so adjacent cells differ by one variable. Grouping power-of-two adjacent ones eliminates redundant literals and yields minimal sum-of-products expressions.",
+      "expected_status": "covered"
+    },
+    {
+      "id": "ho-syl-5",
+      "subject": "Data Structures and Algorithms",
+      "topic": "Dijkstra Shortest Path",
+      "note_title": "DSA String Matching Notes",
+      "note_text": "The Knuth-Morris-Pratt algorithm computes a longest-prefix-suffix (LPS) array to avoid re-scanning characters during pattern matching in linear O(n + m) time.",
+      "expected_status": "missing"
+    },
+    {
+      "id": "ho-syl-6",
+      "subject": "Computer Networks",
+      "topic": "TCP Three-Way Handshake",
+      "note_title": "CN Transport Notes",
+      "note_text": "Transmission Control Protocol establishes a reliable connection using a three-way handshake: the client sends SYN with an initial sequence number, the server replies with SYN-ACK, and the client confirms with ACK before data transfer begins.",
+      "expected_status": "covered"
+    },
+    {
+      "id": "ho-syl-7",
+      "subject": "Operating Systems",
+      "topic": "Thrashing",
+      "note_title": "OS Memory Tutorial Sheet",
+      "note_text": "Tutorial Sheet 5: 1. Define thrashing in virtual memory. 2. Explain how the working-set model prevents thrashing.",
+      "expected_status": "partial"
+    },
+    {
+      "id": "ho-syl-8",
+      "subject": "Digital Electronics",
+      "topic": "Ripple Carry Adder",
+      "note_title": "DECA Sequential Notes",
+      "note_text": "A D flip-flop captures the input bit on the active clock edge, whereas a T flip-flop toggles its output state when T equals 1.",
+      "expected_status": "missing"
+    }
+  ],
+  "pyq_cases": [
+    {
+      "id": "ho-pyq-1",
+      "subject": "Operating Systems",
+      "papers": [
+        {
+          "document_id": 10,
+          "title": "OS University Exam 2022",
+          "text": "B.Tech CSE Examination 2022\nQ.1 (a) Define virtual memory paging and explain the role of the TLB. [5 Marks]\n(b) What is thrashing and how does working-set allocation prevent it? [5 Marks]\nQ.2 Compare preemptive SJF with Round Robin scheduling with respect to turnaround time. [10 Marks]"
+        },
+        {
+          "document_id": 11,
+          "title": "OS University Exam 2024",
+          "text": "B.Tech CSE Examination 2024\n1. Explain paging in virtual memory and how a Translation Lookaside Buffer speeds up address translation. (6 marks)\n2. Discuss CPU scheduling with Round Robin and Shortest Job First. (8 marks)"
+        }
+      ],
+      "topics": ["Virtual Memory Paging", "TLB", "Thrashing", "Shortest Job First", "Round Robin"],
+      "expected_question_count": 5,
+      "expected_repeated_pairs": [[0, 3], [2, 4]]
+    }
+  ],
+  "quiz_cases": [
+    {
+      "id": "ho-quiz-1",
+      "subject": "Computer Networks",
+      "topic": "TCP Congestion Control",
+      "text": "TCP congestion control uses slow start and congestion avoidance to prevent network collapse. During slow start, the congestion window doubles every round-trip time until reaching the slow-start threshold. When packet loss is detected via duplicate ACKs, fast retransmit resends the missing segment without waiting for a retransmission timeout.",
+      "expect_non_empty": true
+    },
+    {
+      "id": "ho-quiz-2",
+      "subject": "Digital Electronics",
+      "topic": "Multiplexers",
+      "text": "A 4-to-1 multiplexer selects one of four data inputs using two select lines and routes it to a single output line. Because any n-variable Boolean function can be implemented with a 2^(n-1)-to-1 multiplexer, MUX circuits are widely used as universal combinational logic blocks.",
+      "expect_non_empty": true
+    },
+    {
+      "id": "ho-quiz-3",
+      "subject": "DBMS",
+      "topic": "Hash Indexing",
+      "text": "Department of CSE - Course Template - Unit 4: Hash Indexing, B+ Trees.",
+      "expect_non_empty": false
+    }
+  ],
+  "viva_cases": [
+    {
+      "id": "ho-viva-1",
+      "subject": "Computer Networks",
+      "topic": "TCP vs UDP",
+      "reference": "TCP is connection-oriented and provides reliable ordered byte-stream delivery with flow and congestion control, whereas UDP is connectionless and low-overhead without guaranteed delivery.",
+      "student_answer": "TCP sets up a connection and guarantees ordered reliable delivery with congestion control, while UDP sends datagrams without a handshake or reliability guarantees.",
+      "category": "paraphrased_correct",
+      "min_score": 6.5,
+      "max_score": 10.0
+    },
+    {
+      "id": "ho-viva-2",
+      "subject": "Operating Systems",
+      "topic": "Virtual Memory",
+      "reference": "Virtual memory allows processes to execute without being completely loaded in physical RAM by mapping virtual pages to physical frames via page tables.",
+      "student_answer": "Virtual memory requires the entire process to be loaded contiguously in physical RAM and does not use page tables.",
+      "category": "contradictory",
+      "min_score": 0.0,
+      "max_score": 4.5
+    },
+    {
+      "id": "ho-viva-3",
+      "subject": "Digital Electronics",
+      "topic": "JK Flip-Flop",
+      "reference": "A JK flip-flop eliminates the invalid state of an SR flip-flop by toggling its output when both J and K inputs are 1 on the active clock edge.",
+      "student_answer": "jk flip flop sr invalid toggle clock edge jk flip flop toggle",
+      "category": "keyword_stuffing",
+      "min_score": 0.0,
+      "max_score": 4.5
+    },
+    {
+      "id": "ho-viva-4",
+      "subject": "Data Structures and Algorithms",
+      "topic": "Dijkstra",
+      "reference": "Dijkstra's algorithm finds single-source shortest paths in graphs with non-negative edge weights using a min-priority queue in O((V + E) log V) time.",
+      "student_answer": "Dijkstra uses a priority queue to find shortest paths from a source vertex.",
+      "category": "partially_correct",
+      "min_score": 4.0,
+      "max_score": 8.0
+    },
+    {
+      "id": "ho-viva-5",
+      "subject": "DBMS",
+      "topic": "B+ Tree",
+      "reference": "In a B+ tree, all data pointers reside in leaf nodes linked sequentially for fast range queries, while internal nodes store only routing keys.",
+      "student_answer": "SQL uses SELECT and WHERE clauses to filter rows in relational tables.",
+      "category": "irrelevant",
+      "min_score": 0.0,
+      "max_score": 3.5
+    }
+  ],
+  "weakness_cases": [
+    {
+      "id": "ho-weak-1",
+      "known_topics": ["Binary Tree", "AVL Tree Rotations", "Red-Black Tree"],
+      "prerequisites": [{"prerequisite_topic": "Binary Tree", "topic_name": "AVL Tree Rotations"}],
+      "attempts": [
+        {"id": 10, "topic_name": "AVL Tree Rotations", "total_questions": 4, "correct_count": 1, "score_percent": 25.0, "difficulty": "hard", "submitted_at": "2026-12-12T10:00:00"},
+        {"id": 11, "topic_name": "Red-Black Tree", "total_questions": 1, "correct_count": 1, "score_percent": 100.0, "difficulty": "easy", "submitted_at": "2026-12-12T11:00:00"}
+      ],
+      "expected_statuses": {
+        "Binary Tree": "untested",
+        "AVL Tree Rotations": "weak",
+        "Red-Black Tree": "developing"
+      }
+    },
+    {
+      "id": "ho-weak-2",
+      "known_topics": ["IPv4 Addressing", "Subnetting"],
+      "prerequisites": [{"prerequisite_topic": "IPv4 Addressing", "topic_name": "Subnetting"}],
+      "attempts": [
+        {"id": 20, "topic_name": "IPv4 Addressing", "total_questions": 5, "correct_count": 5, "score_percent": 100.0, "difficulty": "medium", "submitted_at": "2026-12-10T09:00:00"},
+        {"id": 21, "topic_name": "IPv4 Addressing", "total_questions": 5, "correct_count": 4, "score_percent": 80.0, "difficulty": "hard", "submitted_at": "2026-12-12T09:00:00"},
+        {"id": 22, "topic_name": "Subnetting", "total_questions": 5, "correct_count": 3, "score_percent": 60.0, "difficulty": "medium", "submitted_at": "2026-12-13T09:00:00"}
+      ],
+      "expected_statuses": {
+        "IPv4 Addressing": "strong",
+        "Subnetting": "developing"
+      }
+    }
+  ]
+}

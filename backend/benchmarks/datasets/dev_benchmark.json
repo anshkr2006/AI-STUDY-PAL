@@ -1,0 +1,149 @@
+{
+  "split": "development",
+  "subjects": ["DBMS", "Operating Systems", "Computer Networks", "Digital Electronics", "Data Structures and Algorithms"],
+  "syllabus_cases": [
+    {
+      "id": "dev-syl-1",
+      "subject": "DBMS",
+      "topic": "BCNF",
+      "note_title": "DBMS Unit 3 Lecture Notes",
+      "note_text": "Boyce-Codd Normal Form (BCNF) is a stronger normal form than 3NF. A relation is in BCNF if for every non-trivial functional dependency X -> Y, X is a superkey. Unlike 3NF, BCNF eliminates all redundancy arising from functional dependencies.",
+      "expected_status": "covered"
+    },
+    {
+      "id": "dev-syl-2",
+      "subject": "Operating Systems",
+      "topic": "Deadlock Prevention",
+      "note_title": "OS Module 2 Overview",
+      "note_text": "Course outline for Module 2: Process synchronization, semaphores, monitors, Deadlock Prevention, Deadlock Avoidance, and Banker's Algorithm will be discussed next week.",
+      "expected_status": "partial"
+    },
+    {
+      "id": "dev-syl-3",
+      "subject": "Computer Networks",
+      "topic": "TCP Congestion Control",
+      "note_title": "CN Link Layer Notes",
+      "note_text": "Ethernet frames use 48-bit MAC addresses and CSMA/CD for collision detection on shared half-duplex media. Bridges forward frames based on MAC tables.",
+      "expected_status": "missing"
+    },
+    {
+      "id": "dev-syl-4",
+      "subject": "Digital Electronics",
+      "topic": "UV-EPROM",
+      "note_title": "DECA Memory Devices",
+      "note_text": "Ultraviolet Erasable Programmable Read-Only Memory (EPROM) stores bits using floating-gate MOSFETs. Exposure to strong UV light through a quartz window erases the entire chip so it can be reprogrammed.",
+      "expected_status": "covered"
+    },
+    {
+      "id": "dev-syl-5",
+      "subject": "Data Structures and Algorithms",
+      "topic": "AVL Tree Rotations",
+      "note_title": "DSA Balanced Trees",
+      "note_text": "An AVL tree maintains a balance factor of -1, 0, or +1 at every node. When an insertion causes imbalance, LL, RR, LR, or RL rotations restore height balance in O(1) structural pointer updates.",
+      "expected_status": "covered"
+    },
+    {
+      "id": "dev-syl-6",
+      "subject": "DBMS",
+      "topic": "Two-Phase Locking",
+      "note_title": "DBMS Concurrency Assignment",
+      "note_text": "Assignment 4: Q1. Explain Two-Phase Locking (2PL) and differentiate between strict 2PL and rigorous 2PL. Q2. Draw the precedence graph for serializability.",
+      "expected_status": "partial"
+    }
+  ],
+  "pyq_cases": [
+    {
+      "id": "dev-pyq-1",
+      "subject": "DBMS",
+      "papers": [
+        {
+          "document_id": 1,
+          "title": "DBMS EndSem 2023",
+          "text": "End Semester Examination 2023\nQ1. (a) Define Boyce-Codd Normal Form and explain how it differs from 3NF. [6 marks]\n(b) Check whether R(A,B,C,D) with A->B, BC->D is in BCNF. [4 marks]\nQ2. Explain Two-Phase Locking protocol and deadlock prevention in transactions. [10 marks]"
+        },
+        {
+          "document_id": 2,
+          "title": "DBMS EndSem 2024",
+          "text": "End Semester Examination 2024\n1. State BCNF and contrast it with Third Normal Form using an example. (8 Marks)\n2. Describe strict 2PL and how wait-die avoids deadlocks. (7 Marks)"
+        }
+      ],
+      "topics": ["BCNF", "3NF", "Two-Phase Locking", "Deadlock Prevention"],
+      "expected_question_count": 4,
+      "expected_repeated_pairs": [[0, 2]]
+    }
+  ],
+  "quiz_cases": [
+    {
+      "id": "dev-quiz-1",
+      "subject": "Operating Systems",
+      "topic": "Virtual Memory Paging",
+      "text": "Virtual memory separates logical addresses from physical memory frames using a page table. When a requested page is not in RAM, a page fault occurs, causing the OS to load the page from backing store into a free frame. A Translation Lookaside Buffer (TLB) caches recent page-table entries to reduce effective memory access time.",
+      "expect_non_empty": true
+    },
+    {
+      "id": "dev-quiz-2",
+      "subject": "Computer Networks",
+      "topic": "ARP Protocol",
+      "text": "Unit 3 Syllabus: ARP Protocol, DHCP, ICMP, IPv4 Fragmentation.",
+      "expect_non_empty": false
+    }
+  ],
+  "viva_cases": [
+    {
+      "id": "dev-viva-1",
+      "subject": "DBMS",
+      "topic": "BCNF",
+      "reference": "BCNF requires that for every non-trivial functional dependency X -> Y, the determinant X must be a superkey, eliminating all FD-based redundancy.",
+      "student_answer": "In Boyce-Codd Normal Form, the left-hand side of every non-trivial functional dependency has to be a superkey so that FD redundancy is removed.",
+      "category": "paraphrased_correct",
+      "min_score": 6.5,
+      "max_score": 10.0
+    },
+    {
+      "id": "dev-viva-2",
+      "subject": "DBMS",
+      "topic": "BCNF",
+      "reference": "BCNF requires that for every non-trivial functional dependency X -> Y, the determinant X must be a superkey, eliminating all FD-based redundancy.",
+      "student_answer": "In BCNF, the determinant X does not need to be a superkey and BCNF never eliminates functional dependency redundancy.",
+      "category": "contradictory",
+      "min_score": 0.0,
+      "max_score": 4.5
+    },
+    {
+      "id": "dev-viva-3",
+      "subject": "Operating Systems",
+      "topic": "Deadlock",
+      "reference": "Deadlock requires four Coffman conditions simultaneously: mutual exclusion, hold and wait, no preemption, and circular wait.",
+      "student_answer": "deadlock mutual exclusion hold wait preemption circular wait deadlock mutual exclusion hold wait",
+      "category": "keyword_stuffing",
+      "min_score": 0.0,
+      "max_score": 4.5
+    },
+    {
+      "id": "dev-viva-4",
+      "subject": "Data Structures and Algorithms",
+      "topic": "BFS",
+      "reference": "Breadth-First Search explores vertices level by level using a FIFO queue and finds shortest paths in unweighted graphs in O(V + E) time.",
+      "student_answer": "BFS uses a queue to traverse level by level.",
+      "category": "partially_correct",
+      "min_score": 4.0,
+      "max_score": 8.0
+    }
+  ],
+  "weakness_cases": [
+    {
+      "id": "dev-weak-1",
+      "known_topics": ["Functional Dependency", "BCNF", "3NF"],
+      "prerequisites": [{"prerequisite_topic": "Functional Dependency", "topic_name": "BCNF"}],
+      "attempts": [
+        {"id": 1, "topic_name": "BCNF", "total_questions": 5, "correct_count": 2, "score_percent": 40.0, "difficulty": "medium", "submitted_at": "2026-12-10T10:00:00"},
+        {"id": 2, "topic_name": "3NF", "total_questions": 1, "correct_count": 1, "score_percent": 100.0, "difficulty": "easy", "submitted_at": "2026-12-11T10:00:00"}
+      ],
+      "expected_statuses": {
+        "Functional Dependency": "untested",
+        "BCNF": "weak",
+        "3NF": "developing"
+      }
+    }
+  ]
+}
