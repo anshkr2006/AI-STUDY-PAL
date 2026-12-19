@@ -17,6 +17,40 @@ from app.services.syllabus_analyzer import is_assignment_or_question_chunk
 MIN_RELEVANCE = 0.15
 
 
+_PDF_CHROME_LINE_RE = re.compile(
+    r"(?:synthetic\s+(?:test|practice)\s+material|ai\s+study\s+pal|\bpage\s+\d+\b|^[A-Z]{2,5}\d{2,4}\s*/|^(?:unit|module|chapter)\s+\d+\s*/)",
+    re.IGNORECASE,
+)
+
+
+def _select_evidence_sentences(chunk_text: str, topic_name: str, max_sentences: int = 2) -> str:
+    """Select the 1-2 most relevant explanatory sentences from a chunk (stripping PDF headers/footers)."""
+    cleaned_lines = [
+        ln.strip()
+        for ln in chunk_text.splitlines()
+        if ln.strip() and not _PDF_CHROME_LINE_RE.search(ln.strip())
+    ]
+    if not cleaned_lines:
+        return chunk_text[:300].strip()
+    joined = re.sub(r"\s+", " ", " ".join(cleaned_lines)).strip()
+    sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", joined) if len(s.strip()) >= 18]
+    if not sentences:
+        return joined[:300].strip()
+    if len(sentences) <= max_sentences:
+        return " ".join(sentences)
+
+    sim_mat, _ = compute_similarity_matrix([topic_name], sentences)
+    scored: list[tuple[float, int]] = []
+    for idx, sent in enumerate(sentences):
+        vec = float(sim_mat[0, idx]) if sim_mat.size else 0.0
+        kw = keyword_overlap_score(topic_name, sent)
+        scored.append((0.50 * vec + 0.50 * kw, idx))
+    scored.sort(key=lambda x: x[0], reverse=True)
+    # Keep top sentence + adjacent context sentence when relevant (in original reading order)
+    top_idxs = sorted(idx for _, idx in scored[:max_sentences])
+    return " ".join(sentences[i] for i in top_idxs).strip()
+
+
 def generate_viva_question(
     topic_name: str,
     difficulty: str,
@@ -41,7 +75,7 @@ def generate_viva_question(
         if ranked:
             pick_idx = ranked[min(turn_number - 1, len(ranked) - 1)][1]
             chosen = chunks[pick_idx]
-            reference_answer = chosen.text[:500].strip()
+            reference_answer = _select_evidence_sentences(chosen.text, topic_name, max_sentences=2)
             source_ref = {
                 "document_title": chosen.document_title,
                 "page_number": chosen.page_number,
@@ -72,24 +106,31 @@ def generate_viva_question(
 _PARAPHRASE_MAP: tuple[tuple[str, str], ...] = (
     ("left-hand side", "determinant"),
     ("has to be", "must be"),
+    ("replenished", "refresh necessary"),
     ("removed", "eliminating"),
     ("eliminates", "eliminating"),
     ("sets up", "establishes"),
     ("guarantees", "provides"),
-    ("ordered", "ordered"),
     ("reliable", "reliability"),
     ("shortest paths", "shortest path"),
     ("min-priority queue", "priority queue"),
     ("source vertex", "single-source"),
+    ("consecutive", "adjacent"),
     ("fd", "functional dependency"),
 )
 _EXPLANATORY_VERB_RE = re.compile(
-    r"\b(?:is|are|was|were|uses?|using|requires?|provides?|guarantees?|allows?|ensures?|means|refers?|finds?|explores?|eliminates?|prevents?|causes?|maintains?|must|should|has|have|when|while|whereas|because|so|that|which)\b",
+    r"\b(?:is|are|was|were|uses?|using|requires?|provides?|guarantees?|allows?|ensures?|means|refers?|finds?|explores?|eliminates?|prevents?|causes?|maintains?|changes?|depends?|stores?|leaks?|differs?|contains?|holds?|reduces?|selects?|produces?|replenished|must|should|has|have|when|while|whereas|because|so|that|which)\b",
     re.IGNORECASE,
 )
 _STRONG_NEGATION_RE = re.compile(
-    r"\b(?:not|never|cannot|can't|doesn't|does\s+not|do\s+not|don't|is\s+not|are\s+not)\b",
+    r"\b(?:not|never|cannot|can't|doesn't|does\s+not|do\s+not|don't|is\s+not|are\s+not|unnecessary)\b",
     re.IGNORECASE,
+)
+_EXCLUSIVE_CONTRADICTION_PAIRS: tuple[tuple[str, str], ...] = (
+    ("every bit", "one bit"),
+    ("all three", "two or more"),
+    ("never leaks", "leakage"),
+    ("refresh is unnecessary", "periodic refresh"),
 )
 
 
@@ -154,13 +195,20 @@ def evaluate_viva_answer(
     if vec_sim < 0.08 and kw_sim < 0.20:
         raw_score = min(raw_score, 0.20)
 
-    possible_contradiction = (
+    stu_lower = cleaned.lower()
+    ref_lower = reference_answer.lower()
+    quantifier_contradiction = any(
+        (a in stu_lower and b in ref_lower) or (b in stu_lower and a in ref_lower)
+        for a, b in _EXCLUSIVE_CONTRADICTION_PAIRS
+    )
+    possible_contradiction = quantifier_contradiction or (
         bool(_STRONG_NEGATION_RE.search(cleaned)) != bool(_STRONG_NEGATION_RE.search(reference_answer))
-        and (kw_sim >= 0.35 or concept_recall >= 0.30)
+        and (kw_sim >= 0.30 or concept_recall >= 0.25)
     )
     if possible_contradiction:
-        raw_score = min(raw_score, 0.35)
+        raw_score = min(raw_score, 0.30)
     score_out_of_10 = round(max(1.0, raw_score * 10.0), 1)
+    uncertainty = bool(not is_keyword_stuffing and not possible_contradiction and 0.15 <= vec_sim < 0.30 and concept_recall < 0.35)
 
     missing_terms = sorted(tokenize_keywords(reference_answer) - tokenize_keywords(norm_student))[:5]
     missing_hint = (
@@ -198,6 +246,12 @@ def evaluate_viva_answer(
     return {
         "score": score_out_of_10,
         "clarity_label": clarity,
+        "semantic_score": round(vec_sim, 3),
+        "concept_coverage": round(concept_recall, 3),
+        "completeness_score": round(min(1.0, 0.6 * concept_recall + 0.4 * kw_sim), 3),
+        "contradiction_detected": possible_contradiction,
+        "keyword_stuffing_detected": is_keyword_stuffing,
+        "uncertainty": uncertainty,
         "missing_concepts": missing_terms,
         "follow_up_question": follow_up_question,
         "feedback": feedback,
