@@ -97,3 +97,39 @@ Branch: `fix/academic-reliability` (backup: `backup-before-phase-3-1` at `a1d33d
   - `held_out`: `1.0` across all 5 modules (`mistakes: []`).
   - `dev`: `syllabus=1.0`, `viva=1.0 (4/4)`, `quiz=1.0`, `weakness=1.0`, `pyq repeat_f1=0.5` (no transitive `(0,1)` bridge; `(1,3)` outranked `(0,3)` in lexical overlap).
   - `unseen_reliability`: `syllabus=1.0`, `pyq=1.0`, `quiz=1.0` (`comparison_mcqs=1`), `weakness=1.0`, `viva=0.5 (1/2)` (`unseen-viva-1` paraphrased `"all-or-nothing"` vs `"executes completely or has no effect"` scored `1.6` due to offline lexical limits).
+
+## Neural Embeddings Integration (`all-MiniLM-L6-v2` ONNX CPU)
+
+Branch: `feature/neural-embeddings` (backup: `backup-before-neural-embeddings` at `e66f9d0`).
+
+- **Inference Runtime**: Lightweight offline ONNX Runtime CPU (`onnxruntime 1.32.0`, `tokenizers 1.0.0` `compile()` API, `huggingface_hub 2.8.0`). No PyTorch dependency and zero network calls during inference.
+- **Model Storage**: Official `sentence-transformers/all-MiniLM-L6-v2` ONNX weights (`onnx/model.onnx`, `tokenizer.json`, `config.json`) stored locally under `backend/instance/models/all-MiniLM-L6-v2` (git-ignored, `*.onnx` ignored). Total disk size: **`86.66 MB`** (`86.22 MB` model file).
+- **Performance (Intel i5-13420H CPU)**:
+  - Cold load time: **`489.93 ms`** (`501.74 ms` first encode)
+  - Warm single encode (uncached): **`5.89 ms`**
+  - LRU cache hit (SHA-256 keyed, max 2048): **`0.072 ms`**
+  - Batch-16 encode: **`37.12 ms`**
+  - RAM delta: **`+269.53 MB`** (`30.02 MB -> 299.54 MB`)
+  - Output shape: `(N, 384)` L2-normalized `float32` vectors (`DRAM` paraphrase cosine `0.6367` vs unrelated `0.0860`).
+- **RAG Foundation**: Added reusable `retrieve_relevant_chunks()` helper enforcing `allowed_user_id`, `allowed_subject_ids`, and page-level metadata (no chatbot UI yet).
+- **Verified Integration**: Wired into `nlp_service.compute_similarity_matrix()` (`onnx_minilm_l6_v2+keyword`) with automatic fallback to `tfidf+char_ngram+alias` when disabled or when weights are absent, and into `viva_engine.evaluate_viva_answer()` preserving contradiction, keyword-stuffing, and factual-validation guards.
+
+### Before vs. After Highlights (TF-IDF vs. ONNX `all-MiniLM-L6-v2`)
+
+| Case | TF-IDF | ONNX MiniLM |
+| --- | ---: | ---: |
+| `DBMS atomicity` paraphrase (`correct`) | `1.0/10` (`sim=0.049`) | **`6.7/10` (`sim=0.654`)** |
+| `DBMS atomicity` (`incorrect`) | `1.0/10` (`sim=0.049`) | `2.2/10` (`sim=0.496`) |
+| `Gray code` (`correct`) | `5.0/10` (`sim=0.137`) | **`6.5/10` (`sim=0.612`)** |
+| `Gray code` (`incorrect`, contradiction) | `1.0/10` (`contra=True`) | `1.8/10` (`contra=True`) |
+| `DRAM refresh` (`correct`) | `1.3/10` (`sim=0.062`) | `2.4/10` (`sim=0.389`) |
+| `DRAM refresh` (`keyword stuffing`) | `3.5/10` (`stuff=True`) | `3.5/10` (`stuff=True`, `sim=0.527`) |
+| `Full adder` carry (`correct`) | `1.0/10` (`sim=0.027`) | `1.3/10` (`sim=0.207`) |
+
+- **3-Split Benchmark (`dev`, `held_out`, `unseen_reliability`)**: **`1.0` across all 5 modules with `mistakes: []`**.
+- **Verified Checks (`ENABLE_LOCAL_EMBEDDINGS=true`)**:
+  - Backend `pytest`: **`75 passed, 3 skipped in 23.72s`** (SQLite + 4 new neural embedding/RAG isolation/fallback tests).
+  - Isolated PostgreSQL 17 integration tests: **`3 passed in 5.92s`** (78 total backend tests verified; temp cluster deleted).
+  - Frontend: `npm run lint` (`0` errors/warnings), `npm run test` (`3` files, `9 passed`), `npm run build` (`✓ built in 957ms`).
+  - Playwright permanent E2E (`desktop-dark`, `desktop-light`, `mobile-dark`, `mobile-light`): **`4 passed (1.9m)`**.
+- **Remaining Limitations**: Multi-sentence Viva reference excerpts dilute single-sentence paraphrases (`DRAM refresh`), English majority-condition paraphrases (`Full adder`) score low when notes contain equations, and `"never leaks"` is not yet flagged as a contradiction of `"leaks away"` without a negation-pair match. Tesseract/pytesseract OCR remains absent on this host.

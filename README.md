@@ -81,6 +81,14 @@ flask --app run:app db upgrade
 python run.py
 ```
 
+#### Optional Local Neural Embeddings (`all-MiniLM-L6-v2` ONNX CPU)
+Model weights are git-ignored (`backend/instance/models/`). When absent or when `ENABLE_LOCAL_EMBEDDINGS=false`, the app falls back automatically to offline hybrid word + character n-gram TF-IDF with academic aliases.
+
+```powershell
+# Download official ONNX weights locally (86.66 MB, zero network calls at runtime):
+python -c "from huggingface_hub import snapshot_download; snapshot_download('sentence-transformers/all-MiniLM-L6-v2', local_dir='instance/models/all-MiniLM-L6-v2', allow_patterns=['onnx/model.onnx','tokenizer.json','config.json'])"
+```
+
 ### 2. Frontend Setup
 ```powershell
 cd frontend
