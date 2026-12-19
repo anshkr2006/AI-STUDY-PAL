@@ -227,7 +227,7 @@ export function LandingPage() {
   const currentSticky = STICKY_FEATURES[activeSticky] || STICKY_FEATURES[0];
 
   return (
-    <div className="min-h-screen bg-[#080B14] text-[#F8FAFC] selection:bg-[#6366F1]/30 overflow-x-clip">
+    <div className="min-h-screen bg-transparent text-text-primary selection:bg-accent/30 overflow-x-clip">
       <ScrollProgressBar />
 
       {/* SECTION A — Minimal Floating Navigation */}

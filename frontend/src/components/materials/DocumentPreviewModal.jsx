@@ -34,7 +34,7 @@ export function DocumentPreviewModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div
-        className="fixed inset-0 bg-slate-950/80 backdrop-blur-xs"
+        className="fixed inset-0 bg-black/55 backdrop-blur-sm"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -43,7 +43,7 @@ export function DocumentPreviewModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="doc-preview-title"
-        className="relative z-10 flex max-h-[88vh] w-full max-w-3xl flex-col rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-2xl"
+        className="glass-surface-elevated relative z-10 flex max-h-[88vh] w-full max-w-3xl flex-col rounded-3xl p-6"
       >
         <div className="flex items-start justify-between gap-4 border-b border-slate-800 pb-4">
           <div className="min-w-0">

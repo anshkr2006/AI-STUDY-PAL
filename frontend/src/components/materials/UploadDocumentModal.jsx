@@ -88,7 +88,7 @@ export function UploadDocumentModal({ isOpen, subjects, onClose, onUploaded }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div
-        className="fixed inset-0 bg-slate-950/80 backdrop-blur-xs"
+        className="fixed inset-0 bg-black/55 backdrop-blur-sm"
         onClick={() => !isUploading && onClose()}
         aria-hidden="true"
       />
@@ -97,7 +97,7 @@ export function UploadDocumentModal({ isOpen, subjects, onClose, onUploaded }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="upload-doc-title"
-        className="relative z-10 w-full max-w-lg rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-2xl"
+        className="glass-surface-elevated relative z-10 w-full max-w-lg rounded-3xl p-6"
       >
         <div className="flex items-center justify-between border-b border-slate-800 pb-4">
           <h2 id="upload-doc-title" className="text-lg font-semibold text-white">
