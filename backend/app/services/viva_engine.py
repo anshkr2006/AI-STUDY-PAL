@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Sequence
 
 from app.services.nlp_service import (
@@ -10,6 +11,9 @@ from app.services.nlp_service import (
     keyword_overlap_score,
     tokenize_keywords,
 )
+from app.services.syllabus_analyzer import is_assignment_or_question_chunk
+
+MIN_RELEVANCE = 0.15
 
 
 def generate_viva_question(
@@ -21,23 +25,30 @@ def generate_viva_question(
 ) -> dict[str, object]:
     """Generate a single grounded viva question and reference answer."""
     chunks = chunk_document_pages(document_pages, chunk_size=750, overlap=100)
-    reference_answer = f"Key concepts of {topic_name}: definition, mechanism, and practical example."
+    reference_answer = None
     source_ref = None
 
     if chunks:
         sim_matrix, _ = compute_similarity_matrix([topic_name], [c.text for c in chunks])
         ranked = sorted(
-            [(float(sim_matrix[0, i]), i) for i in range(len(chunks))],
+            [(float(sim_matrix[0, i]), i) for i, chunk in enumerate(chunks)
+             if 0.55 * float(sim_matrix[0, i]) + 0.45 * keyword_overlap_score(topic_name, chunk.text) >= MIN_RELEVANCE
+             and not is_assignment_or_question_chunk(chunk.document_title, chunk.text)],
             key=lambda x: x[0],
             reverse=True,
         )
-        pick_idx = ranked[min(turn_number - 1, len(ranked) - 1)][1]
-        chosen = chunks[pick_idx]
-        reference_answer = chosen.text[:500].strip()
-        source_ref = {
-            "document_title": chosen.document_title,
-            "page_number": chosen.page_number,
-        }
+        if ranked:
+            pick_idx = ranked[min(turn_number - 1, len(ranked) - 1)][1]
+            chosen = chunks[pick_idx]
+            reference_answer = chosen.text[:500].strip()
+            source_ref = {
+                "document_title": chosen.document_title,
+                "page_number": chosen.page_number,
+            }
+    if not reference_answer:
+        return {"question_text": None, "reference_answer": None, "source_reference": None,
+                "is_prerequisite_check": is_prerequisite_check,
+                "error": "Insufficient relevant evidence in the uploaded study materials."}
 
     prefix = "[Prerequisite Check] " if is_prerequisite_check else ""
     if turn_number == 1:
@@ -79,11 +90,21 @@ def evaluate_viva_answer(
     kw_sim = keyword_overlap_score(reference_answer, cleaned)
     topic_kw = keyword_overlap_score(topic_name, cleaned)
 
-    # Length & completeness factor
-    word_count = len(cleaned.split())
-    depth_bonus = min(0.20, word_count / 120.0)
-
-    raw_score = min(1.0, 0.45 * vec_sim + 0.35 * kw_sim + 0.15 * topic_kw + depth_bonus)
+    # Similarity is an estimate of evidence alignment, not a factual correctness test.
+    words = re.findall(r"[a-z0-9]+", cleaned.lower())
+    unique_ratio = len(set(words)) / max(1, len(words))
+    raw_score = min(1.0, 0.50 * vec_sim + 0.40 * kw_sim + 0.10 * topic_kw)
+    if unique_ratio < 0.45:
+        raw_score = min(raw_score, 0.4)
+    if vec_sim < 0.10 and kw_sim < 0.25:
+        raw_score = min(raw_score, 0.2)
+    negation = re.compile(r"\b(?:not|never|cannot|no|without)\b", re.I)
+    possible_contradiction = (
+        bool(negation.search(cleaned)) != bool(negation.search(reference_answer))
+        and kw_sim >= 0.4
+    )
+    if possible_contradiction:
+        raw_score = min(raw_score, 0.4)
     score_out_of_10 = round(max(1.0, raw_score * 10.0), 1)
 
     missing_terms = sorted(tokenize_keywords(reference_answer) - tokenize_keywords(cleaned))[:5]
@@ -96,7 +117,7 @@ def evaluate_viva_answer(
     if score_out_of_10 >= 7.5:
         clarity = "Strong"
         feedback = (
-            f"Estimated score ({score_out_of_10}/10 · Strong): Clear and well-grounded explanation.{missing_hint}"
+            f"Estimated score ({score_out_of_10}/10 · Strong): High textual alignment with the reference.{missing_hint}"
         )
     elif score_out_of_10 >= 5.0:
         clarity = "Developing"
@@ -106,9 +127,12 @@ def evaluate_viva_answer(
     else:
         clarity = "Needs Review"
         feedback = (
-            f"Estimated score ({score_out_of_10}/10 · Needs Review): Key concepts were missed.{missing_hint}"
+            f"Estimated score ({score_out_of_10}/10 · Needs Review): Low textual alignment with the reference.{missing_hint}"
         )
 
+    if possible_contradiction:
+        feedback += " Possible contradiction detected; check the source passage."
+    feedback += " This is a heuristic evidence-alignment estimate; factual accuracy requires review."
     return {
         "score": score_out_of_10,
         "clarity_label": clarity,

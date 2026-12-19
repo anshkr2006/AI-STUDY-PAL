@@ -74,6 +74,9 @@ def start_viva_session():
         document_pages=pages,
     )
 
+    if q_data.get("error"):
+        return jsonify({"error": q_data["error"], "code": "insufficient_evidence"}), 422
+
     try:
         session = VivaSession(
             user_id=current_user.id,
@@ -125,6 +128,10 @@ def submit_viva_answer(session_id: int):
     if current_turn is None:
         return jsonify({"error": "No pending viva question to answer."}), 400
 
+    if not current_turn.source_reference:
+        return jsonify({"error": "Insufficient relevant evidence to evaluate this question.",
+                        "code": "insufficient_evidence"}), 422
+
     eval_result = evaluate_viva_answer(
         student_answer=answer,
         reference_answer=current_turn.reference_answer,
@@ -158,17 +165,25 @@ def submit_viva_answer(session_id: int):
             document_pages=pages,
             is_prerequisite_check=is_prereq,
         )
-        db.session.add(
-            VivaTurn(
-                session_id=session.id,
-                turn_number=next_turn_num,
-                question_text=q_data["question_text"],
-                reference_answer=q_data["reference_answer"],
-                source_reference=q_data["source_reference"],
-                is_prerequisite_check=is_prereq,
+        if q_data.get("error") and is_prereq:
+            is_prereq = False
+            q_data = generate_viva_question(
+                session.topic_name, session.difficulty, next_turn_num, pages
             )
-        )
-    else:
+        if not q_data.get("error"):
+            db.session.add(
+                VivaTurn(
+                    session_id=session.id,
+                    turn_number=next_turn_num,
+                    question_text=q_data["question_text"],
+                    reference_answer=q_data["reference_answer"],
+                    source_reference=q_data["source_reference"],
+                    is_prerequisite_check=is_prereq,
+                )
+            )
+        else:
+            next_turn_num = 4
+    if next_turn_num > 3:
         scores = [t.score for t in session.turns if t.score is not None]
         avg_score = round(sum(scores) / len(scores), 1) if scores else 0.0
         session.overall_score = avg_score
@@ -183,6 +198,8 @@ def submit_viva_answer(session_id: int):
             f"Completed {len(scores)} viva turns on '{session.topic_name}' "
             f"with an estimated average score of {avg_score}/10 ({session.clarity_assessment})."
         )
+        if next_turn_num > 3 and len(scores) < 3:
+            session.final_summary += " Further questions require more relevant study material."
         session.status = "completed"
         session.completed_at = datetime.now(timezone.utc)
 
@@ -205,17 +222,18 @@ def finish_viva_early(session_id: int):
         return jsonify({"error": "Viva session not found."}), 404
 
     scores = [t.score for t in session.turns if t.score is not None]
-    avg_score = round(sum(scores) / len(scores), 1) if scores else 0.0
+    avg_score = round(sum(scores) / len(scores), 1) if scores else None
     session.overall_score = avg_score
     session.clarity_assessment = (
         "Strong"
-        if avg_score >= 7.5
+        if avg_score is not None and avg_score >= 7.5
         else "Developing"
-        if avg_score >= 5.0
-        else "Needs Review"
+        if avg_score is not None and avg_score >= 5.0
+        else "Needs Review" if avg_score is not None else "Insufficient evidence"
     )
     session.final_summary = (
         f"Viva finished after {len(scores)} answered turn(s) with estimated score {avg_score}/10."
+        if scores else "Viva finished without enough evaluated answers to estimate a score."
     )
     session.status = "completed"
     session.completed_at = datetime.now(timezone.utc)

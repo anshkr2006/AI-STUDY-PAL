@@ -58,7 +58,7 @@ class VivaSession(db.Model):
             "overall_score": self.overall_score,
             "clarity_assessment": self.clarity_assessment,
             "final_summary": self.final_summary,
-            "evaluation_note": "Scores and feedback are automated rubric estimates grounded in your study materials.",
+            "evaluation_note": "Scores estimate textual alignment with study materials and cannot establish factual accuracy.",
             "created_at": self.created_at.isoformat(),
             "completed_at": self.completed_at.isoformat() if self.completed_at else None,
             "turns": [t.to_dict() for t in self.turns],
