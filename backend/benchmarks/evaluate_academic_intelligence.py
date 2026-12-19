@@ -11,9 +11,8 @@ if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
 from app.services.pyq_analyzer import (
-    detect_repeated_questions,
+    analyze_pyq_questions,
     extract_questions_from_document,
-    group_questions_by_topics,
 )
 from app.services.quiz_generator import generate_grounded_mcqs, validate_mcq_payload
 from app.services.syllabus_analyzer import analyze_topics_against_notes
@@ -88,22 +87,19 @@ def evaluate_dataset(path: Path) -> dict[str, object]:
             mistakes.append(
                 f"pyq:{case['id']} expected_q={case['expected_question_count']} got={len(all_qs)}"
             )
-        grouped = group_questions_by_topics(all_qs, case["topics"])
-        clusters = detect_repeated_questions(grouped)
-        pred_pairs: set[tuple[int, int]] = set()
-        for cl in clusters:
-            ids = sorted(q["id"] for q in cl["questions"])
-            for i in range(len(ids)):
-                for j in range(i + 1, len(ids)):
-                    pred_pairs.add((ids[i], ids[j]))
-        # Use index positions from grouped list
-        idx_map = {id(q): idx for idx, q in enumerate(grouped)}
+        syl_topics = [{"topic_name": t, "unit_name": case["subject"]} for t in case["topics"]]
+        grouped, _ = analyze_pyq_questions(all_qs, syl_topics)
+        by_group: dict[int, list[int]] = {}
+        for idx, q in enumerate(grouped):
+            gid = q.get("repeat_group_id")
+            if gid is not None:
+                by_group.setdefault(int(gid), []).append(idx)
         pred_idx_pairs: set[tuple[int, int]] = set()
-        for cl in clusters:
-            idxs = sorted(idx_map[id(q)] for q in cl["questions"] if id(q) in idx_map)
-            for i in range(len(idxs)):
-                for j in range(i + 1, len(idxs)):
-                    pred_idx_pairs.add((idxs[i], idxs[j]))
+        for idxs in by_group.values():
+            idxs_sorted = sorted(idxs)
+            for i in range(len(idxs_sorted)):
+                for j in range(i + 1, len(idxs_sorted)):
+                    pred_idx_pairs.add((idxs_sorted[i], idxs_sorted[j]))
         exp_pairs = {tuple(sorted(pair)) for pair in case["expected_repeated_pairs"]}
         pyq_rep_tp += len(pred_idx_pairs & exp_pairs)
         pyq_rep_fp += len(pred_idx_pairs - exp_pairs)
