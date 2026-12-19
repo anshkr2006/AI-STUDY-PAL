@@ -33,8 +33,12 @@ def ask_study_assistant():
 
     subject_id = payload.get("subject_id")
     query = str(payload.get("query") or "").strip()
-    use_external_ai = bool(payload.get("use_external_ai", False))
-    external_consent = bool(payload.get("external_consent", False))
+    use_external_ai = payload.get("use_external_ai", False)
+    external_consent = payload.get("external_consent", False)
+    if type(use_external_ai) is not bool or type(external_consent) is not bool:
+        return jsonify({"error": "use_external_ai and external_consent must be booleans."}), 400
+    if use_external_ai and not (external_consent and current_user.external_ai_consent):
+        return jsonify({"error": "Saved and explicit request consent are required for external AI."}), 403
 
     if not isinstance(subject_id, int) or not query:
         return jsonify({"error": "subject_id and query are required."}), 400

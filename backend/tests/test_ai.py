@@ -110,3 +110,41 @@ def test_ai_rag_consent_sanitization_and_local_fallback(client):
         headers=_csrf(client),
     )
     assert r2.get_json()["cached"] is True
+
+
+def test_external_ai_requires_saved_and_request_consent_even_for_cache(client, monkeypatch):
+    from unittest.mock import Mock
+    from app.services import ai_service
+
+    provider = Mock(return_value="Mocked external answer")
+    monkeypatch.setattr(ai_service, "_call_gemini_rag", provider)
+    monkeypatch.setattr(ai_service, "_RAG_CACHE", {})
+    assert client.post("/api/auth/login", json={
+        "email": "alice@example.com", "password": "Password123!"
+    }, headers=_csrf(client)).status_code == 200
+    assert client.post("/api/documents", data={
+        "file": (io.BytesIO(_build_pdf(["BCNF requires every determinant to be a superkey."])), "notes.pdf"),
+        "subject_id": str(client.subject_id), "category": "notes",
+    }, headers=_csrf(client)).status_code == 201
+    payload = {"subject_id": client.subject_id, "query": "BCNF",
+               "use_external_ai": True, "external_consent": True}
+
+    def ask(**overrides):
+        return client.post("/api/ai/ask", json={**payload, **overrides}, headers=_csrf(client))
+
+    assert ask().status_code == 403
+    for value in ("false", 1, None, []):
+        assert ask(external_consent=value).status_code == 400
+    assert ask(use_external_ai="true").status_code == 400
+    provider.assert_not_called()
+    assert client.patch("/api/auth/preferences", json={"external_ai_consent": True},
+                        headers=_csrf(client)).status_code == 200
+    assert ask(external_consent=False).status_code == 403
+    assert ask().get_json()["provider_used"] == "gemini"
+    assert ask().get_json()["cached"] is True
+    provider.assert_called_once()
+    assert client.patch("/api/auth/preferences", json={"external_ai_consent": False},
+                        headers=_csrf(client)).status_code == 200
+    assert ask().status_code == 403
+    assert ask(use_external_ai=False).get_json()["provider_used"] == "local_extractive"
+    provider.assert_called_once()

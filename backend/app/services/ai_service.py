@@ -119,6 +119,10 @@ def answer_with_rag(
     external_consent: bool = False,
 ) -> dict[str, object]:
     """Answer a study question using semantic retrieval + optional consented LLM."""
+    if use_external_ai and external_consent is not True:
+        raise PermissionError(
+            "User consent is required before sending study materials to an external AI provider."
+        )
     cache_raw = f"{subject_id}:{query.strip().lower()}:{use_external_ai}:{external_consent}:{len(pages)}"
     cache_key = hashlib.sha256(cache_raw.encode("utf-8")).hexdigest()
     now = time.time()
@@ -139,10 +143,6 @@ def answer_with_rag(
         return result
 
     if use_external_ai:
-        if not external_consent:
-            raise PermissionError(
-                "User consent is required before sending study materials to an external AI provider."
-            )
         llm_text = _call_gemini_rag(query, evidence)
         if llm_text:
             result = {
