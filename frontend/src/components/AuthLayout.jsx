@@ -111,7 +111,7 @@ export function AuthLayout({ title, subtitle, children, footer }) {
           </div>
 
           <m.div
-            variants={scaleIn}
+            variants={{ ...scaleIn, hidden: { ...scaleIn.hidden, opacity: 1 } }}
             initial="hidden"
             animate="visible"
             className="glass-surface-elevated rounded-3xl p-7 sm:p-8"

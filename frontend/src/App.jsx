@@ -47,7 +47,7 @@ function GuestRoute({ children }) {
 }
 
 const loadMotionFeatures = () =>
-  import("framer-motion").then((res) => res.domMax);
+  import("./lib/motion-features").then((res) => res.default);
 
 function App() {
   return (

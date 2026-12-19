@@ -182,12 +182,24 @@ html[data-theme="light"] {
 }
 
 @media (max-width: 767px) {
-  .glass-surface {
+  .glass-surface,
+  .glass-surface-elevated,
+  .glass-modal {
     backdrop-filter: blur(16px) saturate(140%);
     -webkit-backdrop-filter: blur(16px) saturate(140%);
   }
-  .ambient-mesh-orb-3 {
+  .ambient-mesh-orb-1,
+  .ambient-mesh-orb-2 {
+    /* The radial gradients already feather their edges; a smaller filter avoids
+       repainting an oversized offscreen texture on mobile GPUs. */
+    filter: blur(40px);
+  }
+  .ambient-mesh-orb-3,
+  .ambient-noise {
     display: none;
+  }
+  .aurora-layer {
+    filter: blur(48px);
   }
 }
 

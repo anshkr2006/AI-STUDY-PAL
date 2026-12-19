@@ -28,7 +28,7 @@ export function AmbientMesh() {
       />
       {/* Subtle 3.5% noise overlay to eliminate concentric gradient banding */}
       <svg
-        className="absolute inset-0 h-full w-full opacity-[0.035] mix-blend-overlay"
+        className="absolute inset-0 h-full w-full opacity-[0.035] mix-blend-overlay ambient-noise"
         xmlns="http://www.w3.org/2000/svg"
       >
         <filter id="glass-noise">

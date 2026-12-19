@@ -1,4 +1,5 @@
 """Serve built frontend and API with isolated E2E storage."""
+import gzip
 import logging
 import os
 import sys
@@ -10,7 +11,7 @@ os.environ["AI_PROVIDER"] = "local"
 os.environ["ENABLE_LOCAL_EMBEDDINGS"] = "false"
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from flask import send_from_directory
+from flask import request, send_from_directory
 from flask_migrate import upgrade
 from sqlalchemy import inspect
 from sqlalchemy.engine import make_url
@@ -53,9 +54,28 @@ def main():
         if not (dist / "index.html").is_file():
             raise RuntimeError("Build the frontend before running E2E tests.")
 
+        @app.after_request
+        def static_asset_headers(response):
+            # Match production Nginx asset delivery for meaningful Lighthouse
+            # measurements. Never compress private API responses.
+            if request.path.startswith("/assets/") and response.status_code == 200:
+                response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+                if response.mimetype in ("text/css", "text/javascript", "application/javascript"):
+                    response.vary.add("Accept-Encoding")
+                    if request.accept_encodings["gzip"] > 0:
+                        response.direct_passthrough = False
+                        contents = response.get_data()
+                        if len(contents) >= 1024:
+                            response.set_data(gzip.compress(contents))
+                            response.headers["Content-Encoding"] = "gzip"
+                            response.headers.pop("ETag", None)
+            return response
+
         @app.route("/")
         @app.route("/<path:page>")
         def frontend(page=""):
+            if page.startswith("assets/"):
+                return send_from_directory(dist, page)
             return send_from_directory(dist, page if (dist / page).is_file() else "index.html")
 
         logging.getLogger("werkzeug").setLevel(logging.WARNING)
