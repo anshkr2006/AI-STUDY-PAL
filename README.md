@@ -176,7 +176,7 @@ See DEVELOPMENT_PROGRESS.md for the latest measured results.
 ## Known Limitations
 
 - **Scanned PDF OCR**: Local OCR fallback requires the `tesseract` binary and `pytesseract`; when unavailable on the host, scanned PDFs are honestly flagged as `partial` extraction.
-- **External LLM**: Gemini RAG is disabled by default (`AI_PROVIDER=local`) and requires `GEMINI_API_KEY` plus a persisted user consent preference and explicit boolean per-request `external_consent: true`; otherwise, local extractive retrieval is used.
+- **External LLM**: Gemini RAG and the Phase 5 **AI Mentor** (`/dashboard/mentor`) use the official `google-genai` SDK with `GEMINI_MODEL` (default `gemini-3.5-flash-lite`). They require `GEMINI_API_KEY`, a persisted user consent preference, and explicit per-request `external_consent: true`; otherwise, clearly labeled local extractive retrieval is used. Daily free-tier quotas default to `MENTOR_DAILY_USER_LIMIT=10` and `MENTOR_DAILY_GLOBAL_LIMIT=200`.
 - **Rate Limiting Storage**: Defaults to `memory://` for local development; configure `RATELIMIT_STORAGE_URI` (e.g., Redis) for multi-worker production deployments.
 
 - **Academic intelligence**: local similarity and keyword-based analyses estimate source alignment. Viva scores cannot establish factual correctness, and study schedules use heuristic allocation rather than globally optimal timetabling.

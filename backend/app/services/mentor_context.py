@@ -10,13 +10,14 @@ Enforces:
 
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+from collections import Counter
+from datetime import date
 from typing import Sequence
 
 from app.models.document import StudyDocument
 from app.models.planner import StudyPlan, StudyPlanTask
 from app.models.pyq import PyqAnalysis, PyqQuestion
-from app.models.quiz import QuizAttempt, QuizResponse
+from app.models.quiz import QuizAttempt, QuizQuestionBank, QuizResponse
 from app.models.revision import RevisionCard, RevisionLog
 from app.models.subject import Subject
 from app.models.syllabus_analysis import SyllabusAnalysis, SyllabusTopic
@@ -150,27 +151,39 @@ def build_mentor_context(
     subjects_q = Subject.query.filter_by(user_id=user_id)
     if subject_id is not None:
         subjects_q = subjects_q.filter_by(id=subject_id)
-    subjects = subjects_q.order_by(Subject.exam_date.asc().nullslast(), Subject.name.asc()).all()
+    subjects = subjects_q.order_by(Subject.name.asc()).all()
     subject_ids = [s.id for s in subjects]
     subject_map = {s.id: s for s in subjects}
 
     # 1. Retrieved lecture-note chunks (ONNX MiniLM-L6-v2 with fallback)
     citations, retrieval_backend = _retrieve_note_chunks(query, user_id, subject_ids)
 
-    # 2. Subject & upcoming exam metadata
+    # 2. Study plans & upcoming exam dates (exam_date lives on StudyPlan)
     today = date.today()
-    subject_summaries = []
-    for s in subjects[:8]:
-        days_left = (s.exam_date - today).days if s.exam_date else None
-        subject_summaries.append(
-            {
-                "id": s.id,
-                "name": s.name,
-                "code": s.code,
-                "exam_date": s.exam_date.isoformat() if s.exam_date else None,
-                "days_until_exam": days_left,
-            }
-        )
+    latest_plans = (
+        StudyPlan.query.filter_by(user_id=user_id)
+        .order_by(StudyPlan.created_at.desc())
+        .limit(5)
+        .all()
+    )
+    upcoming_exam_date = None
+    for pl in latest_plans:
+        if pl.exam_date:
+            if not subject_id or not pl.subject_ids or subject_id in pl.subject_ids:
+                upcoming_exam_date = pl.exam_date
+                break
+
+    subject_summaries = [
+        {
+            "id": s.id,
+            "name": s.name,
+            "code": s.subject_code,
+            "semester": s.semester,
+            "exam_date": upcoming_exam_date.isoformat() if upcoming_exam_date else None,
+            "days_until_exam": (upcoming_exam_date - today).days if upcoming_exam_date else None,
+        }
+        for s in subjects[:8]
+    ]
 
     # 3. Syllabus topics & missing/partial concepts
     missing_topics: list[dict[str, object]] = []
@@ -194,7 +207,7 @@ def build_mentor_context(
             topics = SyllabusTopic.query.filter_by(analysis_id=analysis.id).all()
             total_syllabus_topics += len(topics)
             for t in topics:
-                status = (t.coverage_status or "").lower()
+                status = (t.status or "").lower()
                 if status == "covered":
                     covered_count += 1
                 elif status in ("missing", "partial", "weak"):
@@ -203,7 +216,7 @@ def build_mentor_context(
                             "subject": subj.name if subj else None,
                             "topic": t.topic_name,
                             "status": status,
-                            "similarity_score": round(float(t.similarity_score or 0.0), 2),
+                            "coverage_score": round(float(t.coverage_score or 0.0), 2),
                         }
                     )
         missing_topics = missing_topics[:MAX_SYLLABUS_TOPICS]
@@ -225,20 +238,29 @@ def build_mentor_context(
                 continue
             seen_pyq_subj.add(pa.subject_id)
             subj = subject_map.get(pa.subject_id)
-            questions = (
-                PyqQuestion.query.filter_by(analysis_id=pa.id)
-                .order_by(PyqQuestion.frequency_count.desc(), PyqQuestion.is_repeated.desc())
-                .limit(MAX_PYQ_ITEMS)
-                .all()
+            questions = PyqQuestion.query.filter_by(analysis_id=pa.id).all()
+            group_counts = Counter(
+                q.repeat_group_id for q in questions if q.repeat_group_id is not None
             )
-            for q in questions:
+            ranked = sorted(
+                questions,
+                key=lambda q: (
+                    group_counts.get(q.repeat_group_id, 1) if q.repeat_group_id is not None else 1,
+                    q.marks or 0,
+                ),
+                reverse=True,
+            )[:MAX_PYQ_ITEMS]
+            for q in ranked:
+                freq = group_counts.get(q.repeat_group_id, 1) if q.repeat_group_id is not None else 1
                 pyq_items.append(
                     {
                         "subject": subj.name if subj else None,
                         "question": (q.question_text or "")[:180],
-                        "topic": q.matched_topic,
-                        "frequency": q.frequency_count or 1,
-                        "is_repeated": bool(q.is_repeated),
+                        "topic": q.topic_name,
+                        "year": q.exam_year,
+                        "marks": q.marks,
+                        "frequency": freq,
+                        "is_repeated": freq > 1,
                     }
                 )
         pyq_items = pyq_items[:MAX_PYQ_ITEMS]
@@ -251,9 +273,9 @@ def build_mentor_context(
             QuizAttempt.query.filter(
                 QuizAttempt.user_id == user_id,
                 QuizAttempt.subject_id.in_(subject_ids),
-                QuizAttempt.status == "completed",
+                QuizAttempt.status.in_(("completed", "submitted")),
             )
-            .order_by(QuizAttempt.completed_at.desc().nullslast())
+            .order_by(QuizAttempt.submitted_at.desc().nullslast())
             .limit(20)
             .all()
         )
@@ -264,53 +286,56 @@ def build_mentor_context(
                 "avg_accuracy_pct": round(sum(accs) / len(accs), 1) if accs else None,
             }
             attempt_ids = [a.id for a in attempts]
-            responses = (
-                QuizResponse.query.filter(
+            wrong_rows = (
+                QuizResponse.query.join(
+                    QuizQuestionBank, QuizResponse.question_id == QuizQuestionBank.id
+                )
+                .filter(
                     QuizResponse.attempt_id.in_(attempt_ids),
                     QuizResponse.is_correct.is_(False),
                 )
-                .limit(60)
+                .with_entities(QuizQuestionBank.topic_name)
+                .limit(100)
                 .all()
             )
-            counts: dict[str, int] = {}
-            for r in responses:
-                topic = (r.topic_name or "").strip()
-                if topic:
-                    counts[topic] = counts.get(topic, 0) + 1
-            for topic, wrong_count in sorted(counts.items(), key=lambda x: x[1], reverse=True)[:MAX_WEAK_CONCEPTS]:
+            counts = Counter(
+                (topic or "").strip() for (topic,) in wrong_rows if (topic or "").strip()
+            )
+            for topic, wrong_count in counts.most_common(MAX_WEAK_CONCEPTS):
                 weak_concepts.append({"topic": topic, "wrong_responses": wrong_count})
 
     # 6. Study plan & pending tasks
     plan_tasks: list[dict[str, object]] = []
-    latest_plan = (
-        StudyPlan.query.filter_by(user_id=user_id)
-        .order_by(StudyPlan.created_at.desc())
-        .first()
-    )
-    if latest_plan is not None:
+    if latest_plans:
+        latest_plan = latest_plans[0]
         tq = StudyPlanTask.query.filter(
             StudyPlanTask.plan_id == latest_plan.id,
             StudyPlanTask.status != "completed",
         )
         if subject_id is not None:
             tq = tq.filter_by(subject_id=subject_id)
-        tasks = tq.order_by(StudyPlanTask.scheduled_date.asc(), StudyPlanTask.priority.desc()).limit(MAX_PLAN_TASKS).all()
+        tasks = (
+            tq.order_by(
+                StudyPlanTask.scheduled_date.asc().nullslast(),
+                StudyPlanTask.priority_score.desc(),
+            )
+            .limit(MAX_PLAN_TASKS)
+            .all()
+        )
         for t in tasks:
             plan_tasks.append(
                 {
                     "topic": t.topic_name,
                     "subject_id": t.subject_id,
                     "scheduled_date": t.scheduled_date.isoformat() if t.scheduled_date else None,
-                    "duration_minutes": t.duration_minutes,
-                    "task_type": t.task_type,
+                    "duration_minutes": int(round(float(t.duration_hours or 0) * 60)),
+                    "task_type": t.priority_reason or "study",
                     "status": t.status,
                 }
             )
 
     # 7. Revision history & due cards
-    now_utc = datetime.now(timezone.utc)
-    revision_summary: dict[str, object] = {"total_cards": 0, "due_now": 0, "recent_reviews": 0}
-    due_topics: list[str] = []
+    revision_summary: dict[str, object] = {"total_cards": 0, "due_now": 0, "recent_reviews": 0, "due_topics": []}
     if subject_ids:
         cards = RevisionCard.query.filter(
             RevisionCard.user_id == user_id,
@@ -319,7 +344,7 @@ def build_mentor_context(
         due_cards = [
             c
             for c in cards
-            if c.next_review_at is None or c.next_review_at.replace(tzinfo=timezone.utc) <= now_utc
+            if c.next_review_date is None or c.next_review_date <= today
         ]
         recent_logs = (
             RevisionLog.query.filter_by(user_id=user_id)
@@ -405,7 +430,8 @@ def build_mentor_context(
         sections.append("## Pending Study Plan Tasks\n" + "\n".join(lines))
 
     if revision_summary["total_cards"]:
-        due_str = ", ".join(due_topics) if due_topics else "none"
+        due_topics_list = revision_summary.get("due_topics") or []
+        due_str = ", ".join(due_topics_list) if due_topics_list else "none"
         sections.append(
             "## Revision Queue\n"
             f"Total cards: {revision_summary['total_cards']}, due now: {revision_summary['due_now']} ({due_str}), "

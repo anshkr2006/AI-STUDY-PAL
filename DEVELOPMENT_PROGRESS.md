@@ -133,3 +133,12 @@ Branch: `feature/neural-embeddings` (backup: `backup-before-neural-embeddings` a
   - Frontend: `npm run lint` (`0` errors/warnings), `npm run test` (`3` files, `9 passed`), `npm run build` (`✓ built in 957ms`).
   - Playwright permanent E2E (`desktop-dark`, `desktop-light`, `mobile-dark`, `mobile-light`): **`4 passed (1.9m)`**.
 - **Remaining Limitations**: Multi-sentence Viva reference excerpts dilute single-sentence paraphrases (`DRAM refresh`), English majority-condition paraphrases (`Full adder`) score low when notes contain equations, and `"never leaks"` is not yet flagged as a contradiction of `"leaks away"` without a negation-pair match. Tesseract/pytesseract OCR remains absent on this host.
+
+## Phase 5 — Personalized AI Academic Mentor (`feature/ai-mentor`)
+
+- **Gemini SDK Integration**: Migrated `gemini_provider.py` and `ai_service.py` to the official `google-genai` Python SDK (`3.12.0`) with configurable `GEMINI_MODEL` (default `gemini-3.5-flash-lite` after verifying `gemini-2.5-flash` returned `404` for new users). Minimal synthetic check returned `'OK.'`.
+- **RAG & Personalized Context**: Added `mentor_context.py` reusing local ONNX MiniLM-L6-v2 embeddings (with TF-IDF fallback), strict `user_id`/`subject_id` isolation, page citations, syllabus/PYQ/quiz/weakness/planner/revision summaries, prompt-injection sanitization, and explicit context disclosure preview.
+- **Persistent Conversation Backend**: Added `MentorConversation`, `MentorMessage`, `MentorUsage`, Alembic migration `2b8e4c7a9103` (not applied to personal `ai_study_pal_v2`), and `/api/mentor/*` SSE streaming APIs with stop, retry, rename, delete, daily per-user (`10`) and global (`200`) limits, and clearly labeled local extractive fallback.
+- **AI Mentor UI**: Added lazy-loaded `MentorSection.jsx` at `/dashboard/mentor` matching glassmorphism dark/light themes, collapsible desktop history + mobile drawer, streaming responses, sanitized Markdown/GFM, code copy, KaTeX math, clickable PDF page citations, starter prompts, and English/Hindi/Hinglish preference selector.
+- **Verification**: Backend pytest `84 passed, 3 skipped` (`tests/test_mentor.py`: `9 passed`); frontend `npm run lint` passed; Vitest `9 passed`; `npm run build` passed in `1.30s`.
+- **Remaining Limitations**: Migration `2b8e4c7a9103` has not yet been applied to the personal PostgreSQL DB (`ai_study_pal_v2`). Playwright E2E screenshots for `/dashboard/mentor` remain pending as a follow-up.

@@ -52,7 +52,7 @@ class MentorConversation(db.Model):
             "id": self.id,
             "subject_id": self.subject_id,
             "subject_name": self.subject.name if self.subject else None,
-            "subject_code": self.subject.code if self.subject else None,
+            "subject_code": self.subject.subject_code if self.subject else None,
             "title": self.title,
             "language_preference": self.language_preference,
             "message_count": len(self.messages),
