@@ -68,8 +68,8 @@
         }
       ],
       "topics": ["BCNF", "3NF", "Two-Phase Locking", "Deadlock Prevention"],
-      "expected_question_count": 4,
-      "expected_repeated_pairs": [[0, 2]]
+      "expected_question_count": 5,
+      "expected_repeated_pairs": [[0, 3], [2, 4]]
     }
   ],
   "quiz_cases": [

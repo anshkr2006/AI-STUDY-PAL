@@ -15,7 +15,11 @@ MARKS_RE = re.compile(
     re.IGNORECASE,
 )
 QUESTION_START_RE = re.compile(
-    r"^(?:Q\.?\s*\d+[a-zA-Z]?[.)]?|\d+[a-zA-Z]?[.)]|\([a-zA-Z0-9]+\))\s*(.+)$",
+    r"^(?:Q\.?\s*\d+[a-zA-Z]?(?:\s*\([a-zA-Z0-9]+\))?[.)]?|\d+[a-zA-Z]?[.)](?:\s*\([a-zA-Z0-9]+\))?|\([a-zA-Z0-9]+\))\s*(.+)$",
+    re.IGNORECASE,
+)
+EXAM_HEADER_SKIP_RE = re.compile(
+    r"^(?:end\s+semester\s+exam|mid\s+semester\s+exam|b\.?\s*tech|m\.?\s*tech|b\.?\s*e\.?\s+|attempt\s+any|max(?:imum)?\s*marks|time\s*:|part\s+[a-z]\b|section\s+[a-z]\b|or\s*$)",
     re.IGNORECASE,
 )
 EXAM_VERB_RE = re.compile(
@@ -101,6 +105,10 @@ def extract_questions_from_document(
                 flush_active_question()
                 break
 
+            if EXAM_HEADER_SKIP_RE.match(line) and not QUESTION_START_RE.match(line):
+                flush_active_question()
+                continue
+
             q_match = QUESTION_START_RE.match(line)
             if q_match:
                 flush_active_question()
@@ -154,7 +162,9 @@ def analyze_pyq_questions(
         for idx, q in enumerate(questions):
             best_score = 0.0
             best_topic = None
+            matched_topics: list[str] = []
             first_sentence = re.split(r"[.?!]\s+", q_texts[idx], maxsplit=1)[0]
+            scored_topics: list[tuple[float, dict[str, str]]] = []
             for t_idx, t_info in enumerate(syllabus_topics):
                 vec = float(sim_matrix[idx, t_idx])
                 kw = keyword_overlap_score(t_info["topic_name"], q_texts[idx])
@@ -162,19 +172,28 @@ def analyze_pyq_questions(
                 score = 0.40 * vec + 0.45 * kw + 0.15 * primary_kw
                 if generic_qualifier_re.search(t_info["topic_name"]):
                     score *= 0.85
+                scored_topics.append((score, t_info))
                 if score > best_score:
                     best_score = score
                     best_topic = t_info
+            scored_topics.sort(key=lambda item: item[0], reverse=True)
+            for s, t_info in scored_topics:
+                if s >= 0.22 and t_info["topic_name"] not in matched_topics:
+                    matched_topics.append(t_info["topic_name"])
             if best_topic is not None and best_score >= 0.16:
                 q["topic_name"] = best_topic["topic_name"]
                 q["unit_name"] = best_topic["unit_name"]
+                if best_topic["topic_name"] not in matched_topics:
+                    matched_topics.insert(0, best_topic["topic_name"])
             else:
                 q["topic_name"] = "Unclassified"
                 q["unit_name"] = "General"
+            q["matched_topics"] = matched_topics
     else:
         for q in questions:
             q["topic_name"] = "Unclassified"
             q["unit_name"] = "General"
+            q["matched_topics"] = []
 
     # 2. Semantic detection of repeated questions using NetworkX connected components
     graph = nx.Graph()
@@ -185,9 +204,16 @@ def analyze_pyq_questions(
         pairwise_sim, _ = compute_similarity_matrix(q_texts, q_texts)
         for i in range(len(q_texts)):
             for j in range(i + 1, len(q_texts)):
+                # Only treat questions from different papers/years as historical repeats
+                if questions[i].get("document_id") == questions[j].get("document_id"):
+                    continue
                 vec = float(pairwise_sim[i, j])
                 kw = keyword_overlap_score(q_texts[i], q_texts[j])
-                if vec >= 0.55 or (vec >= 0.40 and kw >= 0.55):
+                same_topic = (
+                    questions[i].get("topic_name") not in (None, "Unclassified")
+                    and questions[i].get("topic_name") == questions[j].get("topic_name")
+                )
+                if vec >= 0.50 or (vec >= 0.36 and kw >= 0.45) or (same_topic and vec >= 0.30 and kw >= 0.35):
                     graph.add_edge(i, j)
 
     repeat_groups_count = 0
