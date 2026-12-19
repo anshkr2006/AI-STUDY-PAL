@@ -22,13 +22,13 @@ export function FormField({
     <div className="space-y-1.5">
       <label
         htmlFor={id}
-        className="block text-sm font-medium text-slate-200"
+        className="block text-sm font-medium text-text-primary"
       >
         {label}
       </label>
 
       {hint && (
-        <p id={hintId} className="text-xs text-slate-400">
+        <p id={hintId} className="text-xs text-text-muted">
           {hint}
         </p>
       )}
@@ -47,10 +47,8 @@ export function FormField({
         enterKeyHint={enterKeyHint}
         aria-invalid={error ? "true" : "false"}
         aria-describedby={describedBy}
-        className={`w-full rounded-lg border bg-slate-950/90 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none transition focus:ring-2 ${
-          error
-            ? "border-rose-500/80 focus:border-rose-400 focus:ring-rose-500/25"
-            : "border-slate-700 focus:border-indigo-400 focus:ring-indigo-500/25"
+        className={`glass-input w-full rounded-xl px-3.5 py-2.5 text-sm ${
+          error ? "border-rose-500/80 focus:border-rose-400 focus:shadow-[0_0_0_3px_rgba(244,63,94,0.18)]" : ""
         }`}
       />
 
