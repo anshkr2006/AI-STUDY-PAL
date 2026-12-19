@@ -224,13 +224,16 @@ _ACADEMIC_ALIAS_PAIRS: tuple[tuple[str, str], ...] = (
     ("uv-eprom", "ultraviolet erasable programmable read-only memory eprom"),
     ("eprom", "erasable programmable read-only memory uv-eprom"),
     ("eeprom", "electrically erasable programmable read-only memory"),
-    ("sram", "static random access memory"),
-    ("dram", "dynamic random access memory"),
+    ("sram", "static ram static random access memory"),
+    ("dram", "dynamic ram dynamic random access memory"),
     ("bfs", "breadth-first search breadth first search"),
     ("dfs", "depth-first search depth first search"),
     ("avl", "adelson-velsky landis balanced binary search tree"),
     ("lps", "longest prefix suffix"),
     ("dag", "directed acyclic graph"),
+    ("rotary position encoder", "rotary encoder"),
+    ("moore", "moore machine moore model"),
+    ("mealy", "mealy machine mealy model"),
 )
 
 
@@ -239,7 +242,7 @@ def expand_academic_text(text: str) -> str:
     lower = text.lower()
     expansions: list[str] = []
     for abbr, full_form in _ACADEMIC_ALIAS_PAIRS:
-        abbr_pat = rf"\b{re.escape(abbr)}\b"
+        abbr_pat = rf"\b{re.escape(abbr)}s?\b"
         words = full_form.split()
         if re.search(abbr_pat, lower):
             expansions.append(full_form)
@@ -248,6 +251,33 @@ def expand_academic_text(text: str) -> str:
     if not expansions:
         return text
     return f"{text} {' '.join(expansions)}"
+
+
+def get_triggered_aliases(text: str) -> list[str]:
+    """Return canonical alias keys triggered by text (for match diagnostics)."""
+    lower = text.lower()
+    hits: list[str] = []
+    for abbr, full_form in _ACADEMIC_ALIAS_PAIRS:
+        abbr_pat = rf"\b{re.escape(abbr)}s?\b"
+        words = full_form.split()
+        if re.search(abbr_pat, lower) or full_form in lower or (
+            len(words) >= 2 and all(w in lower for w in words[:2])
+        ):
+            hits.append(abbr)
+    return hits
+
+
+def get_semantic_backend_info() -> dict[str, object]:
+    """Report installed local semantic backends without loading heavyweight models."""
+    import importlib.util
+
+    return {
+        "sentence_transformers_installed": bool(importlib.util.find_spec("sentence_transformers")),
+        "torch_installed": bool(importlib.util.find_spec("torch")),
+        "onnxruntime_installed": bool(importlib.util.find_spec("onnxruntime")),
+        "local_embeddings_enabled": os.getenv("ENABLE_LOCAL_EMBEDDINGS", "false").lower() == "true",
+        "fallback_method": "tfidf+char_ngram+alias",
+    }
 
 
 def _stem_token(token: str) -> str:
@@ -292,9 +322,17 @@ def keyword_overlap_score(query: str, target: str) -> float:
         if qt in t_tokens:
             matched += 1.0
         elif "-" in qt:
+            parts = qt.split("-")
+            # Guard single-letter-prefixed compound terms (e.g. k-map, b-tree, d-latch)
+            # so they never match unrelated generic second words (like verb "maps").
+            if len(parts[0]) == 1 and parts[0].isalpha():
+                full_phrase = " ".join(parts)
+                if full_phrase in expand_academic_text(target).lower():
+                    matched += 1.0
+                continue
             sub_parts = [
                 _stem_token(p)
-                for p in qt.split("-")
+                for p in parts
                 if len(p) >= 3 and p not in STOPWORDS
             ]
             if sub_parts and any(sp in t_tokens for sp in sub_parts):
@@ -405,8 +443,20 @@ def compute_similarity_matrix(
         matrix = vectorizer.fit_transform(all_texts)
         q_mat = matrix[: len(queries)]
         c_mat = matrix[len(queries) :]
-        sim = cosine_similarity(q_mat, c_mat)
-        return np.clip(sim, 0.0, 1.0), "tfidf+keyword"
+        word_sim = cosine_similarity(q_mat, c_mat)
+
+        # Lightweight character n-gram TF-IDF captures morphological variants offline
+        char_vec = TfidfVectorizer(
+            analyzer="char_wb",
+            ngram_range=(3, 5),
+            min_df=1,
+            sublinear_tf=True,
+        )
+        char_mat = char_vec.fit_transform(all_texts)
+        char_sim = cosine_similarity(char_mat[: len(queries)], char_mat[len(queries) :])
+
+        sim = 0.75 * word_sim + 0.25 * char_sim
+        return np.clip(sim, 0.0, 1.0), "tfidf+char_ngram+alias"
     except Exception:
         matrix = np.zeros((len(queries), len(corpus)))
         for i, q in enumerate(queries):
