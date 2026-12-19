@@ -86,23 +86,75 @@ def compute_topic_mastery_and_weaknesses(
     untested_topics: list[str] = []
 
     for t_name, b in stats.items():
-        if b["attempts"] == 0 or b["total_questions"] == 0:
+        total_q = b["total_questions"]
+        attempts_n = b["attempts"]
+        if attempts_n == 0 or total_q == 0:
             status = "untested"
             accuracy = None
+            weighted_accuracy = None
+            confidence = "none"
+            consistency_score = None
             recommended_difficulty = "easy"
+            recommendation_reason = f"Untested topic: no submitted quiz attempts yet for '{t_name}'."
             untested_topics.append(t_name)
         else:
-            accuracy = round((b["correct_count"] / b["total_questions"]) * 100, 1)
-            if accuracy < 60.0:
+            accuracy = round((b["correct_count"] / total_q) * 100, 1)
+            diff_weights = {"easy": 0.90, "medium": 1.00, "hard": 1.15}
+            w_sum = 0.0
+            w_total = 0.0
+            scores_list: list[float] = []
+            for idx, h in enumerate(b["history"]):
+                sp = float(h.get("score_percent") if h.get("score_percent") is not None else accuracy)
+                scores_list.append(sp)
+                dw = diff_weights.get(str(h.get("difficulty") or "medium").lower(), 1.0)
+                recency_w = 1.0 + 0.25 * idx
+                w = dw * recency_w
+                w_sum += min(100.0, sp * (1.0 if dw <= 1.0 else 1.05)) * w
+                w_total += w
+            weighted_accuracy = round(w_sum / w_total, 1) if w_total > 0 else accuracy
+
+            if len(scores_list) >= 2:
+                spread = max(scores_list) - min(scores_list)
+                consistency_score = round(max(0.0, 1.0 - (spread / 100.0)), 2)
+            else:
+                consistency_score = None
+
+            if total_q >= 6 and attempts_n >= 2:
+                confidence = "high"
+            elif total_q >= 3:
+                confidence = "medium"
+            else:
+                confidence = "low"
+
+            effective_acc = weighted_accuracy if weighted_accuracy is not None else accuracy
+            if effective_acc < 60.0:
                 status = "weak"
                 recommended_difficulty = "easy"
                 weak_topics.append(t_name)
-            elif accuracy < 80.0:
+                recommendation_reason = (
+                    f"Weak performance ({accuracy}% across {total_q} question(s), {confidence} confidence); "
+                    f"practice '{t_name}' at 'easy' difficulty."
+                )
+            elif effective_acc < 80.0 or total_q < 3:
                 status = "developing"
                 recommended_difficulty = "medium"
+                if accuracy >= 80.0 and total_q < 3:
+                    recommendation_reason = (
+                        f"Limited evidence ({accuracy}% on {total_q} question(s)); "
+                        f"complete at least 3 questions before confirming mastery."
+                    )
+                else:
+                    recommendation_reason = (
+                        f"Developing ({accuracy}% across {attempts_n} attempt(s), {confidence} confidence); "
+                        f"continue at 'medium' difficulty."
+                    )
             else:
                 status = "strong"
                 recommended_difficulty = "hard"
+                recommendation_reason = (
+                    f"Consistent mastery ({accuracy}% across {total_q} questions, {attempts_n} attempt(s), "
+                    f"{confidence} confidence); ready for 'hard' difficulty."
+                )
 
         prereqs = sorted(graph.predecessors(t_name)) if t_name in graph else []
         topic_profiles.append(
@@ -110,9 +162,13 @@ def compute_topic_mastery_and_weaknesses(
                 "topic_name": t_name,
                 "status": status,
                 "accuracy_percent": accuracy,
-                "attempts": b["attempts"],
-                "total_questions": b["total_questions"],
+                "weighted_accuracy_percent": weighted_accuracy,
+                "confidence": confidence,
+                "consistency_score": consistency_score,
+                "attempts": attempts_n,
+                "total_questions": total_q,
                 "recommended_difficulty": recommended_difficulty,
+                "recommendation_reason": recommendation_reason,
                 "prerequisites": prereqs,
                 "history": b["history"],
             }
