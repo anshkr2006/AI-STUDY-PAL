@@ -13,9 +13,9 @@ import { EmptyStateCard } from "../dashboard/EmptyStateCard";
 import { NavIcon } from "../dashboard/NavIcon";
 
 const STATUS_BADGES = {
-  covered: "border-emerald-500/30 bg-emerald-500/10 text-emerald-300",
-  partial: "border-amber-500/30 bg-amber-500/10 text-amber-300",
-  missing: "border-rose-500/30 bg-rose-500/10 text-rose-300",
+  covered: "border-emerald-300 dark:border-emerald-500/30 bg-emerald-100 dark:bg-emerald-100 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300",
+  partial: "border-amber-300 dark:border-amber-500/35 bg-amber-100 dark:bg-amber-100 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300",
+  missing: "border-rose-300 dark:border-rose-500/35 bg-rose-100 dark:bg-rose-100 dark:bg-rose-500/15 text-rose-800 dark:text-rose-300",
 };
 
 export function SyllabusAnalyzerSection() {
@@ -188,22 +188,22 @@ export function SyllabusAnalyzerSection() {
   return (
     <div className="space-y-6">
       {/* Configuration Card */}
-      <section className="rounded-2xl border border-slate-800 bg-slate-900/75 p-6 shadow-xl">
-        <h2 className="text-xl font-semibold text-white">
+      <section className="rounded-2xl border border-border-token glass-surface p-6 shadow-xl">
+        <h2 className="text-xl font-semibold text-text-primary">
           Syllabus vs Notes Gap Analyzer
         </h2>
-        <p className="mt-1 text-sm text-slate-400">
+        <p className="mt-1 text-sm text-text-muted">
           Extract syllabus units, refine topics, and compare against your
           uploaded notes with page-level evidence.
         </p>
 
         {error && (
-          <div role="alert" className="mt-4 rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-300">
+          <div role="alert" className="mt-4 rounded-lg border border-rose-300 dark:border-rose-500/35 bg-rose-100 dark:bg-rose-100 dark:bg-rose-500/15 px-4 py-3 text-sm text-rose-800 dark:text-rose-300">
             {error}
           </div>
         )}
         {notice && (
-          <div role="status" className="mt-4 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300">
+          <div role="status" className="mt-4 rounded-lg border border-emerald-300 dark:border-emerald-500/30 bg-emerald-100 dark:bg-emerald-100 dark:bg-emerald-500/15 px-4 py-3 text-sm text-emerald-800 dark:text-emerald-300">
             {notice}
           </div>
         )}
@@ -219,14 +219,14 @@ export function SyllabusAnalyzerSection() {
         ) : (
           <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
             <div>
-              <label htmlFor="gap-subject" className="block text-sm font-medium text-slate-200 mb-1.5">
+              <label htmlFor="gap-subject" className="block text-sm font-medium text-text-primary mb-1.5">
                 Subject
               </label>
               <select
                 id="gap-subject"
                 value={subjectId}
                 onChange={(e) => setSubjectId(e.target.value)}
-                className="w-full rounded-lg border border-slate-700 bg-slate-950/90 px-3 py-2.5 text-sm text-white outline-none focus:border-indigo-400"
+                className="w-full rounded-lg border border-border-token bg-[var(--glass-bg-subtle)]/90 px-3 py-2.5 text-sm text-white outline-none focus:border-indigo-400"
               >
                 {subjects.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -237,14 +237,14 @@ export function SyllabusAnalyzerSection() {
             </div>
 
             <div>
-              <label htmlFor="gap-syllabus" className="block text-sm font-medium text-slate-200 mb-1.5">
+              <label htmlFor="gap-syllabus" className="block text-sm font-medium text-text-primary mb-1.5">
                 Syllabus PDF
               </label>
               <select
                 id="gap-syllabus"
                 value={syllabusDocId}
                 onChange={(e) => setSyllabusDocId(e.target.value)}
-                className="w-full rounded-lg border border-slate-700 bg-slate-950/90 px-3 py-2.5 text-sm text-white outline-none focus:border-indigo-400"
+                className="w-full rounded-lg border border-border-token bg-[var(--glass-bg-subtle)]/90 px-3 py-2.5 text-sm text-white outline-none focus:border-indigo-400"
               >
                 {syllabusDocs.length === 0 ? (
                   <option value="">No syllabus PDFs uploaded for this subject</option>
@@ -259,11 +259,11 @@ export function SyllabusAnalyzerSection() {
             </div>
 
             <div className="md:col-span-2">
-              <p className="text-sm font-medium text-slate-200 mb-2">
+              <p className="text-sm font-medium text-text-primary mb-2">
                 Select Notes PDFs to Compare
               </p>
               {noteDocs.length === 0 ? (
-                <p className="text-xs text-slate-400 rounded-lg border border-dashed border-slate-800 p-3">
+                <p className="text-xs text-text-muted rounded-lg border border-dashed border-border-token p-3">
                   No notes PDFs uploaded for this subject yet. Upload notes in Study Materials.
                 </p>
               ) : (
@@ -275,8 +275,8 @@ export function SyllabusAnalyzerSection() {
                         key={nd.id}
                         className={`inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs cursor-pointer transition ${
                           checked
-                            ? "border-indigo-500/50 bg-indigo-500/15 text-indigo-200"
-                            : "border-slate-800 bg-slate-950 text-slate-400"
+                            ? "border-indigo-300 dark:border-indigo-500/40 bg-indigo-100 dark:bg-indigo-500/15 text-indigo-800 dark:text-indigo-200"
+                            : "border-border-token bg-[var(--glass-bg-subtle)] text-text-muted"
                         }`}
                       >
                         <input
@@ -298,7 +298,7 @@ export function SyllabusAnalyzerSection() {
                 type="button"
                 onClick={handleExtractTopics}
                 disabled={!syllabusDocId || isExtracting}
-                className="rounded-lg border border-slate-700 bg-slate-950 px-4 py-2 text-sm font-medium text-slate-200 hover:border-indigo-500/50 disabled:opacity-50 cursor-pointer"
+                className="rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-4 py-2 text-sm font-medium text-text-primary hover:border-indigo-300 dark:border-indigo-500/40 disabled:opacity-50 cursor-pointer"
               >
                 {isExtracting ? "Extracting..." : "1. Extract & Edit Topics"}
               </button>
@@ -317,27 +317,27 @@ export function SyllabusAnalyzerSection() {
 
       {/* Editable Extracted Topics */}
       {editableUnits.length > 0 && (
-        <section className="rounded-2xl border border-slate-800 bg-slate-900/75 p-6 shadow-xl space-y-4">
+        <section className="rounded-2xl border border-border-token glass-surface p-6 shadow-xl space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-base font-semibold text-white">
+            <h3 className="text-base font-semibold text-text-primary">
               Review & Edit Extracted Topics
             </h3>
-            <span className="text-xs text-slate-400">
+            <span className="text-xs text-text-muted">
               {editableUnits.length} {editableUnits.length === 1 ? "unit" : "units"}
             </span>
           </div>
 
           <div className="space-y-4">
             {editableUnits.map((unit, uIdx) => (
-              <div key={`${unit.unit_name}-${uIdx}`} className="rounded-xl border border-slate-800 bg-slate-950/70 p-4 space-y-3">
+              <div key={`${unit.unit_name}-${uIdx}`} className="rounded-xl border border-border-token bg-[var(--glass-bg-subtle)] p-4 space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <h4 className="text-sm font-semibold text-indigo-300">
+                  <h4 className="text-sm font-semibold text-indigo-700 dark:text-indigo-300">
                     {unit.unit_name}
                   </h4>
                   <button
                     type="button"
                     onClick={() => handleAddTopic(uIdx)}
-                    className="rounded-md border border-slate-700 px-2.5 py-1 text-xs text-slate-300 hover:text-white cursor-pointer"
+                    className="rounded-md border border-border-token px-2.5 py-1 text-xs text-text-muted hover:text-text-primary cursor-pointer"
                   >
                     + Add Topic
                   </button>
@@ -352,13 +352,13 @@ export function SyllabusAnalyzerSection() {
                         onChange={(e) =>
                           handleUpdateTopicText(uIdx, tIdx, e.target.value)
                         }
-                        className="flex-1 rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs text-slate-100 outline-none focus:border-indigo-400"
+                        className="flex-1 rounded-lg border border-border-token glass-surface px-3 py-1.5 text-xs text-text-primary outline-none focus:border-indigo-400"
                       />
                       <button
                         type="button"
                         onClick={() => handleRemoveTopic(uIdx, tIdx)}
                         aria-label={`Remove ${topic}`}
-                        className="rounded-md px-2 py-1 text-xs text-rose-400 hover:bg-rose-500/10 cursor-pointer"
+                        className="rounded-md px-2 py-1 text-xs text-rose-400 hover:bg-rose-100 dark:bg-rose-100 dark:bg-rose-500/15 cursor-pointer"
                       >
                         Remove
                       </button>
@@ -373,26 +373,26 @@ export function SyllabusAnalyzerSection() {
 
       {/* Active Analysis Results */}
       {activeAnalysis && (
-        <section className="rounded-2xl border border-slate-800 bg-slate-900/75 p-6 shadow-xl space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-4">
+        <section className="rounded-2xl border border-border-token glass-surface p-6 shadow-xl space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border-token pb-4">
             <div>
-              <p className="text-xs uppercase tracking-wider text-indigo-400">
+              <p className="text-xs uppercase tracking-wider text-indigo-700 dark:text-indigo-700 dark:text-indigo-300">
                 Analysis Report ({activeAnalysis.method_used})
               </p>
-              <h3 className="mt-1 text-lg font-semibold text-white">
+              <h3 className="mt-1 text-lg font-semibold text-text-primary">
                 {activeAnalysis.syllabus_title} &mdash;{" "}
                 {activeAnalysis.overall_coverage}% Overall Coverage
               </h3>
             </div>
 
             <div className="flex flex-wrap gap-2 text-xs">
-              <span className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-emerald-300">
+              <span className="rounded-md border border-emerald-300 dark:border-emerald-500/30 bg-emerald-100 dark:bg-emerald-100 dark:bg-emerald-500/15 px-2.5 py-1 text-emerald-800 dark:text-emerald-300">
                 Covered: {activeAnalysis.covered_count}
               </span>
-              <span className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-amber-300">
+              <span className="rounded-md border border-amber-300 dark:border-amber-500/35 bg-amber-100 dark:bg-amber-100 dark:bg-amber-500/15 px-2.5 py-1 text-amber-800 dark:text-amber-300">
                 Partial: {activeAnalysis.partial_count}
               </span>
-              <span className="rounded-md border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-rose-300">
+              <span className="rounded-md border border-rose-300 dark:border-rose-500/35 bg-rose-100 dark:bg-rose-100 dark:bg-rose-500/15 px-2.5 py-1 text-rose-800 dark:text-rose-300">
                 Missing: {activeAnalysis.missing_count}
               </span>
             </div>
@@ -401,27 +401,27 @@ export function SyllabusAnalyzerSection() {
           {/* Unit-wise Coverage Visualization */}
           {activeAnalysis.unit_summary?.length > 0 && (
             <div className="space-y-3">
-              <h4 className="text-sm font-semibold text-slate-200">
+              <h4 className="text-sm font-semibold text-text-primary">
                 Unit-wise Coverage
               </h4>
               <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                 {activeAnalysis.unit_summary.map((u) => (
-                  <div key={u.unit_name} className="rounded-xl border border-slate-800 bg-slate-950/70 p-4">
+                  <div key={u.unit_name} className="rounded-xl border border-border-token bg-[var(--glass-bg-subtle)] p-4">
                     <div className="flex items-center justify-between text-xs mb-2">
-                      <span className="font-medium text-slate-200 truncate pr-2">
+                      <span className="font-medium text-text-primary truncate pr-2">
                         {u.unit_name}
                       </span>
-                      <span className="font-semibold text-indigo-300">
+                      <span className="font-semibold text-indigo-700 dark:text-indigo-300">
                         {u.coverage_percent}%
                       </span>
                     </div>
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-slate-800">
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--glass-bg-subtle)]">
                       <div
                         className="h-full bg-indigo-500"
                         style={{ width: `${Math.min(100, u.coverage_percent)}%` }}
                       />
                     </div>
-                    <p className="mt-2 text-[11px] text-slate-400">
+                    <p className="mt-2 text-[11px] text-text-muted">
                       {u.covered} covered &middot; {u.partial} partial &middot; {u.missing} missing
                     </p>
                   </div>
@@ -433,7 +433,7 @@ export function SyllabusAnalyzerSection() {
           {/* Topic Filter & Breakdown */}
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h4 className="text-sm font-semibold text-slate-200">
+              <h4 className="text-sm font-semibold text-text-primary">
                 Topic-by-Topic Breakdown
               </h4>
               <div className="flex gap-1.5 text-xs">
@@ -445,7 +445,7 @@ export function SyllabusAnalyzerSection() {
                     className={`rounded-md px-2.5 py-1 capitalize cursor-pointer ${
                       topicFilter === f
                         ? "bg-indigo-600 text-white"
-                        : "border border-slate-700 bg-slate-950 text-slate-300"
+                        : "border border-border-token bg-[var(--glass-bg-subtle)] text-text-muted"
                     }`}
                   >
                     {f}
@@ -456,10 +456,10 @@ export function SyllabusAnalyzerSection() {
 
             <div className="space-y-3">
               {filteredTopics.map((t) => (
-                <article key={t.id} className="rounded-xl border border-slate-800 bg-slate-950/70 p-4">
+                <article key={t.id} className="rounded-xl border border-border-token bg-[var(--glass-bg-subtle)] p-4">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
-                      <p className="text-[11px] text-slate-400">{t.unit_name}</p>
+                      <p className="text-[11px] text-text-muted">{t.unit_name}</p>
                       <h5 className="text-sm font-semibold text-white">
                         {t.topic_name}
                       </h5>
@@ -474,7 +474,7 @@ export function SyllabusAnalyzerSection() {
                   </div>
 
                   {t.recommendation && (
-                    <p className="mt-2 text-xs text-slate-300">
+                    <p className="mt-2 text-xs text-text-muted">
                       {t.recommendation}
                     </p>
                   )}
@@ -484,12 +484,12 @@ export function SyllabusAnalyzerSection() {
                       {t.matched_references.map((ref, idx) => (
                         <div
                           key={idx}
-                          className="rounded-lg border border-slate-800/80 bg-slate-900/70 px-3 py-2 text-xs"
+                          className="rounded-lg border border-border-token glass-surface px-3 py-2 text-xs"
                         >
-                          <span className="font-medium text-indigo-300">
+                          <span className="font-medium text-indigo-700 dark:text-indigo-300">
                             {ref.document_title} &middot; Page {ref.page_number}
                           </span>
-                          <p className="mt-1 text-slate-400">{ref.excerpt}</p>
+                          <p className="mt-1 text-text-muted">{ref.excerpt}</p>
                         </div>
                       ))}
                     </div>
@@ -503,21 +503,21 @@ export function SyllabusAnalyzerSection() {
 
       {/* Saved Analyses History */}
       {savedAnalyses.length > 0 && (
-        <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6">
-          <h3 className="text-base font-semibold text-white mb-3">
+        <section className="rounded-2xl border border-border-token glass-surface p-6">
+          <h3 className="text-base font-semibold text-text-primary mb-3">
             Saved Gap Analyses
           </h3>
           <div className="space-y-2">
             {savedAnalyses.map((item) => (
               <div
                 key={item.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/70 px-4 py-3 text-sm"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border-token bg-[var(--glass-bg-subtle)] px-4 py-3 text-sm"
               >
                 <div>
-                  <p className="font-medium text-slate-100">
+                  <p className="font-medium text-text-primary">
                     {item.subject_name}: {item.syllabus_title}
                   </p>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-text-muted">
                     {item.overall_coverage}% coverage &middot; {item.total_topics} topics &middot;{" "}
                     {new Date(item.created_at).toLocaleDateString()}
                   </p>
@@ -529,7 +529,7 @@ export function SyllabusAnalyzerSection() {
                       const res = await getSyllabusAnalysis(item.id);
                       setActiveAnalysis(res.analysis);
                     }}
-                    className="rounded-md border border-indigo-500/40 bg-indigo-500/10 px-3 py-1 text-xs font-medium text-indigo-300 cursor-pointer"
+                    className="rounded-md border border-indigo-300 dark:border-indigo-500/40 bg-indigo-100 dark:bg-indigo-100 dark:bg-indigo-500/15 px-3 py-1 text-xs font-medium text-indigo-700 dark:text-indigo-300 cursor-pointer"
                   >
                     Open Report
                   </button>
@@ -542,7 +542,7 @@ export function SyllabusAnalyzerSection() {
                         prev.filter((a) => a.id !== item.id)
                       );
                     }}
-                    className="rounded-md border border-rose-500/30 bg-rose-500/10 px-3 py-1 text-xs font-medium text-rose-300 cursor-pointer"
+                    className="rounded-md border border-rose-300 dark:border-rose-500/35 bg-rose-100 dark:bg-rose-100 dark:bg-rose-500/15 px-3 py-1 text-xs font-medium text-rose-800 dark:text-rose-300 cursor-pointer"
                   >
                     Delete
                   </button>

@@ -119,22 +119,22 @@ export function PlannerSection() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-2xl border border-slate-800 bg-slate-900/75 p-6 shadow-xl">
-        <h2 className="text-xl font-semibold text-white">
+      <section className="rounded-2xl border border-border-token glass-surface p-6 shadow-xl">
+        <h2 className="text-xl font-semibold text-text-primary">
           Intelligent Study Planner
         </h2>
-        <p className="mt-1 text-sm text-slate-400">
+        <p className="mt-1 text-sm text-text-muted">
           Generate prerequisite-ordered daily schedules from syllabus gaps,
           quiz weaknesses, and historical PYQ importance.
         </p>
 
         {error && (
-          <div role="alert" className="mt-4 rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-300">
+          <div role="alert" className="mt-4 rounded-lg border border-rose-300 dark:border-rose-500/35 bg-rose-100 dark:bg-rose-100 dark:bg-rose-500/15 px-4 py-3 text-sm text-rose-800 dark:text-rose-300">
             {error}
           </div>
         )}
         {notice && (
-          <div role="status" className="mt-4 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300">
+          <div role="status" className="mt-4 rounded-lg border border-emerald-300 dark:border-emerald-500/30 bg-emerald-100 dark:bg-emerald-100 dark:bg-emerald-500/15 px-4 py-3 text-sm text-emerald-800 dark:text-emerald-300">
             {notice}
           </div>
         )}
@@ -211,7 +211,7 @@ export function PlannerSection() {
             </div>
 
             <div className="sm:col-span-2 lg:col-span-4 flex flex-wrap gap-2 items-center">
-              <span className="text-xs text-slate-400 mr-1">Subjects:</span>
+              <span className="text-xs text-text-muted mr-1">Subjects:</span>
               {subjects.map((s) => {
                 const checked = selectedSubjectIds.includes(s.id);
                 return (
@@ -219,8 +219,8 @@ export function PlannerSection() {
                     key={s.id}
                     className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs cursor-pointer ${
                       checked
-                        ? "border-indigo-500/50 bg-indigo-500/15 text-indigo-200"
-                        : "border-slate-800 bg-slate-950 text-slate-400"
+                        ? "border-indigo-300 dark:border-indigo-500/40 bg-indigo-100 dark:bg-indigo-500/15 text-indigo-800 dark:text-indigo-200"
+                        : "border-border-token bg-[var(--glass-bg-subtle)] text-text-muted"
                     }`}
                   >
                     <input
@@ -246,10 +246,10 @@ export function PlannerSection() {
               placeholder="Completed topics (comma-separated, optional)"
               value={completedInput}
               onChange={(e) => setCompletedInput(e.target.value)}
-              className="sm:col-span-2 lg:col-span-3 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+              className="sm:col-span-2 lg:col-span-3 rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-2 text-sm text-white"
             />
 
-            <label className="inline-flex items-center gap-2 text-xs text-amber-300 cursor-pointer">
+            <label className="inline-flex items-center gap-2 text-xs text-amber-800 dark:text-amber-300 cursor-pointer">
               <input
                 type="checkbox"
                 checked={survivalMode}
@@ -273,20 +273,20 @@ export function PlannerSection() {
       </section>
 
       {activePlan && (
-        <section className="rounded-2xl border border-slate-800 bg-slate-900/75 p-6 shadow-xl space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+        <section className="rounded-2xl border border-border-token glass-surface p-6 shadow-xl space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-token pb-4">
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-lg font-semibold text-white">
+                <h3 className="text-lg font-semibold text-text-primary">
                   {activePlan.title}
                 </h3>
                 {activePlan.survival_mode && (
-                  <span className="rounded-md border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-xs font-medium text-amber-300">
+                  <span className="rounded-md border border-amber-300 dark:border-amber-500/35 bg-amber-100 dark:bg-amber-500/15 px-2 py-0.5 text-xs font-medium text-amber-800 dark:text-amber-300">
                     Survival Mode
                   </span>
                 )}
               </div>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-text-muted">
                 Exam: {activePlan.exam_date} &middot; {activePlan.daily_hours}h/day &middot;{" "}
                 {activePlan.completed_tasks}/{activePlan.total_tasks} completed ({activePlan.progress_percent}%)
               </p>
@@ -295,7 +295,7 @@ export function PlannerSection() {
             <button
               type="button"
               onClick={() => handleReschedule(activePlan.id)}
-              className="rounded-lg border border-indigo-500/40 bg-indigo-500/10 px-3.5 py-1.5 text-xs font-medium text-indigo-300 hover:bg-indigo-500/20 cursor-pointer"
+              className="rounded-lg border border-indigo-300 dark:border-indigo-500/40 bg-indigo-100 dark:bg-indigo-100 dark:bg-indigo-500/15 px-3.5 py-1.5 text-xs font-medium text-indigo-700 dark:text-indigo-300 hover:bg-indigo-500/20 cursor-pointer"
             >
               Reschedule Missed Tasks
             </button>
@@ -307,7 +307,7 @@ export function PlannerSection() {
               return (
                 <div
                   key={task.id}
-                  className="flex items-start justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/70 p-4"
+                  className="flex items-start justify-between gap-3 rounded-xl border border-border-token bg-[var(--glass-bg-subtle)] p-4"
                 >
                   <label className="flex items-start gap-3 cursor-pointer">
                     <input
@@ -319,18 +319,18 @@ export function PlannerSection() {
                     <div>
                       <p
                         className={`text-sm font-medium ${
-                          done ? "line-through text-slate-500" : "text-white"
+                          done ? "line-through text-text-muted" : "text-white"
                         }`}
                       >
                         {task.topic_name}
                       </p>
-                      <p className="text-xs text-slate-400">
+                      <p className="text-xs text-text-muted">
                         {task.subject_name} &middot; {task.scheduled_date} &middot;{" "}
                         {task.duration_hours}h &middot; {task.priority_reason}
                       </p>
                     </div>
                   </label>
-                  <span className="shrink-0 rounded border border-slate-700 bg-slate-900 px-2 py-0.5 text-[11px] text-slate-300">
+                  <span className="shrink-0 rounded border border-border-token glass-surface px-2 py-0.5 text-[11px] text-text-muted">
                     P{task.priority_score}
                   </span>
                 </div>
@@ -341,21 +341,21 @@ export function PlannerSection() {
       )}
 
       {plans.length > 0 && (
-        <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6 space-y-2">
-          <h3 className="text-base font-semibold text-white">Saved Study Plans</h3>
+        <section className="rounded-2xl border border-border-token glass-surface p-6 space-y-2">
+          <h3 className="text-base font-semibold text-text-primary">Saved Study Plans</h3>
           {plans.map((p) => (
             <div
               key={p.id}
-              className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/70 px-4 py-2.5 text-xs"
+              className="flex items-center justify-between rounded-xl border border-border-token bg-[var(--glass-bg-subtle)] px-4 py-2.5 text-xs"
             >
-              <span className="text-slate-200 font-medium">
+              <span className="text-text-primary font-medium">
                 {p.title} ({p.progress_percent}%)
               </span>
               <div className="flex gap-2">
                 <button
                   type="button"
                   onClick={() => setActivePlan(p)}
-                  className="rounded border border-indigo-500/40 bg-indigo-500/10 px-2.5 py-1 text-indigo-300 cursor-pointer"
+                  className="rounded border border-indigo-300 dark:border-indigo-500/40 bg-indigo-100 dark:bg-indigo-100 dark:bg-indigo-500/15 px-2.5 py-1 text-indigo-700 dark:text-indigo-300 cursor-pointer"
                 >
                   Open
                 </button>
@@ -366,7 +366,7 @@ export function PlannerSection() {
                     if (activePlan?.id === p.id) setActivePlan(null);
                     setPlans((prev) => prev.filter((x) => x.id !== p.id));
                   }}
-                  className="rounded border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-rose-300 cursor-pointer"
+                  className="rounded border border-rose-300 dark:border-rose-500/35 bg-rose-100 dark:bg-rose-100 dark:bg-rose-500/15 px-2.5 py-1 text-rose-800 dark:text-rose-300 cursor-pointer"
                 >
                   Delete
                 </button>

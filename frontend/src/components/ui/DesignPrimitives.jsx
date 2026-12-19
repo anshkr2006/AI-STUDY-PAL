@@ -9,8 +9,8 @@ export function SurfaceCard({
 }) {
   return (
     <div
-      className={`rounded-2xl border border-slate-800/90 bg-[#111827] shadow-sm transition duration-150 ${
-        interactive ? "hover:-translate-y-0.5 hover:border-indigo-500/40 hover:shadow-md" : ""
+      className={`rounded-2xl border border-border-token/90 bg-[#111827] shadow-sm transition duration-150 ${
+        interactive ? "hover:-translate-y-0.5 hover:border-indigo-300 dark:border-indigo-500/40 hover:shadow-md" : ""
       } ${className}`}
       {...props}
     >
@@ -46,7 +46,7 @@ export function SkeletonBlock({ className = "h-24 w-full" }) {
   return (
     <div
       aria-hidden="true"
-      className={`animate-pulse rounded-2xl border border-slate-800/80 bg-[#111827]/70 ${className}`}
+      className={`animate-pulse rounded-2xl border border-border-token bg-[#111827]/70 ${className}`}
     />
   );
 }
@@ -66,7 +66,7 @@ export function ModalShell({ open, onClose, title, children, maxWidth = "max-w-l
         initial={{ opacity: 0, scale: 0.97, y: 8 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-        className={`w-full ${maxWidth} rounded-2xl border border-slate-800 bg-[#111827] p-6 shadow-2xl`}
+        className={`w-full ${maxWidth} rounded-2xl border border-border-token bg-[#111827] p-6 shadow-2xl`}
         onClick={(e) => e.stopPropagation()}
       >
         {children}

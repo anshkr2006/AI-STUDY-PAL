@@ -117,18 +117,18 @@ export function MaterialsSection() {
   return (
     <div className="space-y-6">
       {/* Header & Filters */}
-      <section className="rounded-2xl border border-slate-800 bg-slate-900/75 p-6 shadow-xl">
+      <section className="rounded-2xl border border-border-token glass-surface p-6 shadow-xl">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-2.5">
-              <h2 className="text-xl font-semibold text-white">
+              <h2 className="text-xl font-semibold text-text-primary">
                 Study Materials
               </h2>
-              <span className="rounded-full border border-indigo-500/30 bg-indigo-500/10 px-2.5 py-0.5 text-xs font-medium text-indigo-300">
+              <span className="rounded-full border border-indigo-300 dark:border-indigo-500/40 bg-indigo-100 dark:bg-indigo-100 dark:bg-indigo-500/15 px-2.5 py-0.5 text-xs font-medium text-indigo-700 dark:text-indigo-300">
                 {totalCount} {totalCount === 1 ? "PDF" : "PDFs"}
               </span>
             </div>
-            <p className="mt-1 text-sm text-slate-400">
+            <p className="mt-1 text-sm text-text-muted">
               Upload syllabus PDFs, lecture notes, and past question papers with
               page-preserved text extraction.
             </p>
@@ -150,14 +150,14 @@ export function MaterialsSection() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search title or filename..."
-            className="sm:col-span-2 rounded-lg border border-slate-700 bg-slate-950/90 px-3.5 py-2 text-sm text-white placeholder-slate-500 outline-none focus:border-indigo-400"
+            className="sm:col-span-2 rounded-lg border border-border-token bg-[var(--glass-bg-subtle)]/90 px-3.5 py-2 text-sm text-white placeholder-slate-500 outline-none focus:border-indigo-400"
           />
 
           <select
             aria-label="Filter by subject"
             value={subjectFilter}
             onChange={(e) => setSubjectFilter(e.target.value)}
-            className="rounded-lg border border-slate-700 bg-slate-950/90 px-3 py-2 text-sm text-slate-200 outline-none focus:border-indigo-400"
+            className="rounded-lg border border-border-token bg-[var(--glass-bg-subtle)]/90 px-3 py-2 text-sm text-text-primary outline-none focus:border-indigo-400"
           >
             <option value="">All Subjects</option>
             {subjects.map((s) => (
@@ -172,7 +172,7 @@ export function MaterialsSection() {
               aria-label="Filter by category"
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
-              className="flex-1 rounded-lg border border-slate-700 bg-slate-950/90 px-3 py-2 text-sm text-slate-200 outline-none focus:border-indigo-400"
+              className="flex-1 rounded-lg border border-border-token bg-[var(--glass-bg-subtle)]/90 px-3 py-2 text-sm text-text-primary outline-none focus:border-indigo-400"
             >
               <option value="">All Types</option>
               <option value="syllabus">Syllabus</option>
@@ -187,7 +187,7 @@ export function MaterialsSection() {
                   setSubjectFilter("");
                   setCategoryFilter("");
                 }}
-                className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-300 hover:bg-slate-800 cursor-pointer"
+                className="rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-2 text-xs text-text-muted hover:bg-[var(--glass-bg-subtle)] cursor-pointer"
               >
                 Clear
               </button>
@@ -201,8 +201,8 @@ export function MaterialsSection() {
           role={notice.type === "error" ? "alert" : "status"}
           className={`flex items-center justify-between rounded-xl border px-4 py-3 text-sm ${
             notice.type === "error"
-              ? "border-rose-500/40 bg-rose-500/10 text-rose-300"
-              : "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+              ? "border-rose-300 dark:border-rose-500/35 bg-rose-100 dark:bg-rose-100 dark:bg-rose-500/15 text-rose-800 dark:text-rose-300"
+              : "border-emerald-300 dark:border-emerald-500/30 bg-emerald-100 dark:bg-emerald-100 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300"
           }`}
         >
           <span>{notice.message}</span>
@@ -228,12 +228,12 @@ export function MaterialsSection() {
       ) : error ? (
         <div
           role="alert"
-          className="rounded-2xl border border-rose-500/40 bg-rose-500/10 p-6 text-center text-sm text-rose-300"
+          className="rounded-2xl border border-rose-300 dark:border-rose-500/35 bg-rose-100 dark:bg-rose-100 dark:bg-rose-500/15 p-6 text-center text-sm text-rose-800 dark:text-rose-300"
         >
           {error}
         </div>
       ) : documents.length === 0 ? (
-        <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6">
+        <section className="rounded-2xl border border-border-token glass-surface p-6">
           <EmptyStateCard
             title={
               hasFilters
@@ -253,18 +253,18 @@ export function MaterialsSection() {
           {documents.map((doc) => (
             <article
               key={doc.id}
-              className="flex flex-col justify-between rounded-2xl border border-slate-800 bg-slate-900/75 p-5 shadow-lg"
+              className="flex flex-col justify-between rounded-2xl border border-border-token glass-surface p-5 shadow-lg"
             >
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-md border border-indigo-500/30 bg-indigo-500/10 px-2 py-0.5 text-xs font-medium text-indigo-300">
+                  <span className="rounded-md border border-indigo-300 dark:border-indigo-500/40 bg-indigo-100 dark:bg-indigo-100 dark:bg-indigo-500/15 px-2 py-0.5 text-xs font-medium text-indigo-700 dark:text-indigo-300">
                     {CATEGORY_LABELS[doc.category] || doc.category}
                   </span>
                   <span
                     className={`rounded-md border px-2 py-0.5 text-xs ${
                       doc.extraction_status === "completed"
-                        ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
-                        : "border-amber-500/30 bg-amber-500/10 text-amber-300"
+                        ? "border-emerald-300 dark:border-emerald-500/30 bg-emerald-100 dark:bg-emerald-100 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300"
+                        : "border-amber-300 dark:border-amber-500/35 bg-amber-100 dark:bg-amber-100 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300"
                     }`}
                   >
                     {doc.extraction_status}
@@ -294,31 +294,31 @@ export function MaterialsSection() {
                   {formatBytes(doc.file_size)}
                 </p>
                 {doc.extraction_error && (
-                  <p className="mt-2 line-clamp-2 text-xs text-amber-300/90">
+                  <p className="mt-2 line-clamp-2 text-xs text-amber-800 dark:text-amber-300">
                     {doc.extraction_error}
                   </p>
                 )}
               </div>
 
-              <div className="mt-5 flex items-center justify-between gap-2 border-t border-slate-800/80 pt-3.5">
+              <div className="mt-5 flex items-center justify-between gap-2 border-t border-border-token pt-3.5">
                 <button
                   type="button"
                   onClick={() => handleOpenPreview(doc)}
-                  className="text-xs font-medium text-indigo-400 hover:text-indigo-300 cursor-pointer"
+                  className="text-xs font-medium text-indigo-700 dark:text-indigo-300 hover:text-indigo-600 dark:hover:text-indigo-200 cursor-pointer"
                 >
                   Preview Text
                 </button>
                 <div className="flex items-center gap-2">
                   <a
                     href={getDocumentDownloadUrl(doc.id)}
-                    className="rounded-md border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs font-medium text-slate-300 hover:text-white"
+                    className="rounded-md border border-border-token bg-[var(--glass-bg-subtle)] px-2.5 py-1 text-xs font-medium text-text-muted hover:text-text-primary"
                   >
                     Download
                   </a>
                   <button
                     type="button"
                     onClick={() => setDeleteTarget(doc)}
-                    className="rounded-md border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-xs font-medium text-rose-300 hover:bg-rose-500/20 cursor-pointer"
+                    className="rounded-md border border-rose-300 dark:border-rose-500/35 bg-rose-100 dark:bg-rose-100 dark:bg-rose-500/15 px-2.5 py-1 text-xs font-medium text-rose-800 dark:text-rose-300 hover:bg-rose-500/20 cursor-pointer"
                   >
                     Delete
                   </button>
@@ -354,25 +354,25 @@ export function MaterialsSection() {
       {deleteTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div
-            className="fixed inset-0 bg-slate-950/80 backdrop-blur-xs"
+            className="fixed inset-0 bg-[var(--glass-bg-subtle)] backdrop-blur-xs"
             onClick={() => !isDeleting && setDeleteTarget(null)}
             aria-hidden="true"
           />
           <div
             role="dialog"
             aria-modal="true"
-            className="relative z-10 w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-2xl"
+            className="relative z-10 w-full max-w-md rounded-2xl border border-border-token glass-surface p-6 shadow-2xl"
           >
-            <h2 className="text-lg font-semibold text-white">Delete Document</h2>
-            <p className="mt-2 text-sm text-slate-400">
-              Delete <span className="font-medium text-slate-200">{deleteTarget.title}</span>? The stored PDF and extracted pages will be permanently removed.
+            <h2 className="text-lg font-semibold text-text-primary">Delete Document</h2>
+            <p className="mt-2 text-sm text-text-muted">
+              Delete <span className="font-medium text-text-primary">{deleteTarget.title}</span>? The stored PDF and extracted pages will be permanently removed.
             </p>
             <div className="mt-6 flex justify-end gap-3">
               <button
                 type="button"
                 onClick={() => setDeleteTarget(null)}
                 disabled={isDeleting}
-                className="rounded-lg border border-slate-700 bg-slate-950 px-4 py-2 text-sm text-slate-300 cursor-pointer"
+                className="rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-4 py-2 text-sm text-text-muted cursor-pointer"
               >
                 Cancel
               </button>

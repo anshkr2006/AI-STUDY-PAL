@@ -46,14 +46,14 @@ export function DocumentPreviewModal({
         aria-labelledby="doc-preview-title"
         className="glass-modal relative z-10 flex max-h-[88vh] w-full max-w-3xl flex-col rounded-3xl p-6"
       >
-        <div className="flex items-start justify-between gap-4 border-b border-slate-800 pb-4">
+        <div className="flex items-start justify-between gap-4 border-b border-border-token pb-4">
           <div className="min-w-0">
-            <p className="text-xs font-medium uppercase tracking-wider text-indigo-400">
+            <p className="text-xs font-medium uppercase tracking-wider text-indigo-700 dark:text-indigo-700 dark:text-indigo-300">
               Document Preview & Extracted Text
             </p>
             <h2
               id="doc-preview-title"
-              className="mt-1 truncate text-lg font-semibold text-white"
+              className="mt-1 truncate text-lg font-semibold text-text-primary"
             >
               {isLoading ? "Loading document..." : doc?.title || "Document"}
             </h2>
@@ -63,7 +63,7 @@ export function DocumentPreviewModal({
             type="button"
             onClick={onClose}
             aria-label="Close document preview"
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white cursor-pointer"
+            className="rounded-lg p-1.5 text-text-muted hover:bg-[var(--glass-bg-subtle)] hover:text-text-primary cursor-pointer"
           >
             <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <line x1="18" y1="6" x2="6" y2="18" />
@@ -73,14 +73,14 @@ export function DocumentPreviewModal({
         </div>
 
         {isLoading ? (
-          <div className="flex items-center gap-3 py-10 text-sm text-slate-300">
+          <div className="flex items-center gap-3 py-10 text-sm text-text-muted">
             <span className="h-4 w-4 animate-spin rounded-full border-2 border-indigo-400 border-t-transparent" />
             <span>Loading extracted pages...</span>
           </div>
         ) : error ? (
           <div
             role="alert"
-            className="mt-4 rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-300"
+            className="mt-4 rounded-lg border border-rose-300 dark:border-rose-500/35 bg-rose-100 dark:bg-rose-100 dark:bg-rose-500/15 px-4 py-3 text-sm text-rose-800 dark:text-rose-300"
           >
             {error}
           </div>
@@ -88,17 +88,17 @@ export function DocumentPreviewModal({
           <div className="mt-4 flex flex-1 flex-col gap-4 overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span className="rounded-md border border-indigo-500/30 bg-indigo-500/10 px-2.5 py-1 font-medium text-indigo-300 uppercase">
+                <span className="rounded-md border border-indigo-300 dark:border-indigo-500/40 bg-indigo-100 dark:bg-indigo-100 dark:bg-indigo-500/15 px-2.5 py-1 font-medium text-indigo-700 dark:text-indigo-300 uppercase">
                   {doc.category}
                 </span>
-                <span className="rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1 text-slate-300">
+                <span className="rounded-md border border-border-token bg-[var(--glass-bg-subtle)] px-2.5 py-1 text-text-muted">
                   {doc.page_count} {doc.page_count === 1 ? "page" : "pages"}
                 </span>
                 <span
                   className={`rounded-md border px-2.5 py-1 font-medium ${
                     doc.extraction_status === "completed"
-                      ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
-                      : "border-amber-500/30 bg-amber-500/10 text-amber-300"
+                      ? "border-emerald-300 dark:border-emerald-500/30 bg-emerald-100 dark:bg-emerald-100 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300"
+                      : "border-amber-300 dark:border-amber-500/35 bg-amber-100 dark:bg-amber-100 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300"
                   }`}
                 >
                   Extraction: {doc.extraction_status}
@@ -110,7 +110,7 @@ export function DocumentPreviewModal({
                   href={getDocumentPreviewUrl(doc.id)}
                   target="_blank"
                   rel="noreferrer"
-                  className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-indigo-500/50 hover:text-white"
+                  className="rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-1.5 text-xs font-medium text-text-primary hover:border-indigo-300 dark:border-indigo-500/40 hover:text-text-primary"
                 >
                   Open PDF
                 </a>
@@ -124,7 +124,7 @@ export function DocumentPreviewModal({
             </div>
 
             {doc.extraction_error && (
-              <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-300">
+              <div className="rounded-lg border border-amber-300 dark:border-amber-500/35 bg-amber-100 dark:bg-amber-100 dark:bg-amber-500/15 px-3.5 py-2.5 text-xs text-amber-800 dark:text-amber-300">
                 {doc.extraction_error}
               </div>
             )}
@@ -140,7 +140,7 @@ export function DocumentPreviewModal({
                       className={`rounded-md px-2.5 py-1 text-xs font-medium transition cursor-pointer ${
                         activePage === p.page_number
                           ? "bg-indigo-600 text-white"
-                          : "border border-slate-700 bg-slate-950 text-slate-300 hover:bg-slate-800"
+                          : "border border-border-token bg-[var(--glass-bg-subtle)] text-text-muted hover:bg-[var(--glass-bg-subtle)]"
                       }`}
                     >
                       Page {p.page_number}
@@ -148,15 +148,15 @@ export function DocumentPreviewModal({
                   ))}
                 </div>
 
-                <div className="flex-1 overflow-y-auto rounded-xl border border-slate-800 bg-slate-950 p-4">
-                  <pre className="whitespace-pre-wrap font-sans text-xs leading-relaxed text-slate-200">
+                <div className="flex-1 overflow-y-auto rounded-xl border border-border-token bg-[var(--glass-bg-subtle)] p-4">
+                  <pre className="whitespace-pre-wrap font-sans text-xs leading-relaxed text-text-primary">
                     {currentPageObj?.text_content ||
                       "No selectable text on this page."}
                   </pre>
                 </div>
               </>
             ) : (
-              <div className="rounded-xl border border-slate-800 bg-slate-950 p-6 text-center text-xs text-slate-400">
+              <div className="rounded-xl border border-border-token bg-[var(--glass-bg-subtle)] p-6 text-center text-xs text-text-muted">
                 No extracted page content available.
               </div>
             )}

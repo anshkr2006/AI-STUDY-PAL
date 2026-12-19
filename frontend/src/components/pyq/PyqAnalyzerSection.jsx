@@ -151,22 +151,22 @@ export function PyqAnalyzerSection() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-2xl border border-slate-800 bg-slate-900/75 p-6 shadow-xl">
-        <h2 className="text-xl font-semibold text-white">
+      <section className="rounded-2xl border border-border-token glass-surface p-6 shadow-xl">
+        <h2 className="text-xl font-semibold text-text-primary">
           Previous Year Question Paper Analyzer
         </h2>
-        <p className="mt-1 text-sm text-slate-400">
+        <p className="mt-1 text-sm text-text-muted">
           Extract questions, detect semantic repeats across years, and inspect
           historical topic & unit marks distribution.
         </p>
 
         {error && (
-          <div role="alert" className="mt-4 rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-300">
+          <div role="alert" className="mt-4 rounded-lg border border-rose-300 dark:border-rose-500/35 bg-rose-100 dark:bg-rose-100 dark:bg-rose-500/15 px-4 py-3 text-sm text-rose-800 dark:text-rose-300">
             {error}
           </div>
         )}
         {notice && (
-          <div role="status" className="mt-4 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300">
+          <div role="status" className="mt-4 rounded-lg border border-emerald-300 dark:border-emerald-500/30 bg-emerald-100 dark:bg-emerald-100 dark:bg-emerald-500/15 px-4 py-3 text-sm text-emerald-800 dark:text-emerald-300">
             {notice}
           </div>
         )}
@@ -182,14 +182,14 @@ export function PyqAnalyzerSection() {
         ) : (
           <div className="mt-5 space-y-4">
             <div className="max-w-sm">
-              <label htmlFor="pyq-subject" className="block text-sm font-medium text-slate-200 mb-1.5">
+              <label htmlFor="pyq-subject" className="block text-sm font-medium text-text-primary mb-1.5">
                 Subject
               </label>
               <select
                 id="pyq-subject"
                 value={subjectId}
                 onChange={(e) => setSubjectId(e.target.value)}
-                className="w-full rounded-lg border border-slate-700 bg-slate-950/90 px-3 py-2.5 text-sm text-white outline-none focus:border-indigo-400"
+                className="w-full rounded-lg border border-border-token bg-[var(--glass-bg-subtle)]/90 px-3 py-2.5 text-sm text-white outline-none focus:border-indigo-400"
               >
                 {subjects.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -200,11 +200,11 @@ export function PyqAnalyzerSection() {
             </div>
 
             <div>
-              <p className="text-sm font-medium text-slate-200 mb-2">
+              <p className="text-sm font-medium text-text-primary mb-2">
                 Select PYQ PDFs
               </p>
               {subjectPyqs.length === 0 ? (
-                <p className="text-xs text-slate-400 rounded-lg border border-dashed border-slate-800 p-3">
+                <p className="text-xs text-text-muted rounded-lg border border-dashed border-border-token p-3">
                   No PYQ PDFs uploaded for this subject yet. Upload them in Study Materials with type &ldquo;Previous Year Paper (PYQ)&rdquo;.
                 </p>
               ) : (
@@ -216,8 +216,8 @@ export function PyqAnalyzerSection() {
                         key={doc.id}
                         className={`inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs cursor-pointer ${
                           checked
-                            ? "border-indigo-500/50 bg-indigo-500/15 text-indigo-200"
-                            : "border-slate-800 bg-slate-950 text-slate-400"
+                            ? "border-indigo-300 dark:border-indigo-500/40 bg-indigo-100 dark:bg-indigo-500/15 text-indigo-800 dark:text-indigo-200"
+                            : "border-border-token bg-[var(--glass-bg-subtle)] text-text-muted"
                         }`}
                       >
                         <input
@@ -255,37 +255,37 @@ export function PyqAnalyzerSection() {
       {activeAnalysis && analytics && (
         <div className="space-y-6">
           {/* Disclaimer & Summary */}
-          <section className="rounded-2xl border border-slate-800 bg-slate-900/75 p-6 shadow-xl space-y-4">
+          <section className="rounded-2xl border border-border-token glass-surface p-6 shadow-xl space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h3 className="text-lg font-semibold text-white">
+              <h3 className="text-lg font-semibold text-text-primary">
                 Historical Exam Analytics ({activeAnalysis.total_questions} Questions)
               </h3>
-              <span className="rounded-md border border-indigo-500/30 bg-indigo-500/10 px-2.5 py-1 text-xs font-medium text-indigo-300">
+              <span className="rounded-md border border-indigo-300 dark:border-indigo-500/40 bg-indigo-100 dark:bg-indigo-100 dark:bg-indigo-500/15 px-2.5 py-1 text-xs font-medium text-indigo-700 dark:text-indigo-300">
                 {activeAnalysis.repeated_groups_count} Repeated Question Clusters
               </span>
             </div>
 
-            <p className="rounded-lg border border-slate-800 bg-slate-950/70 px-3.5 py-2 text-xs text-slate-400">
+            <p className="rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3.5 py-2 text-xs text-text-muted">
               {analytics.disclaimer}
             </p>
 
             {/* Charts */}
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-              <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4 space-y-3">
-                <h4 className="text-sm font-semibold text-slate-200">
+              <div className="rounded-xl border border-border-token bg-[var(--glass-bg-subtle)] p-4 space-y-3">
+                <h4 className="text-sm font-semibold text-text-primary">
                   Topic Occurrence Frequency
                 </h4>
                 {analytics.topic_frequency.slice(0, 8).map((t) => (
                   <div key={t.topic_name} className="space-y-1">
                     <div className="flex justify-between text-xs">
-                      <span className="truncate text-slate-300 pr-2">
+                      <span className="truncate text-text-muted pr-2">
                         {t.topic_name}
                       </span>
-                      <span className="text-indigo-300 font-medium">
+                      <span className="text-indigo-700 dark:text-indigo-300 font-medium">
                         {t.frequency}x
                       </span>
                     </div>
-                    <div className="h-2 w-full rounded-full bg-slate-800 overflow-hidden">
+                    <div className="h-2 w-full rounded-full bg-[var(--glass-bg-subtle)] overflow-hidden">
                       <div
                         className="h-full bg-indigo-500"
                         style={{ width: `${Math.round((t.frequency / maxFreq) * 100)}%` }}
@@ -295,8 +295,8 @@ export function PyqAnalyzerSection() {
                 ))}
               </div>
 
-              <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4 space-y-3">
-                <h4 className="text-sm font-semibold text-slate-200">
+              <div className="rounded-xl border border-border-token bg-[var(--glass-bg-subtle)] p-4 space-y-3">
+                <h4 className="text-sm font-semibold text-text-primary">
                   Unit-wise Marks &amp; Question Distribution
                 </h4>
                 {analytics.unit_distribution.map((u) => {
@@ -304,7 +304,7 @@ export function PyqAnalyzerSection() {
                   return (
                     <div key={u.unit_name} className="space-y-1">
                       <div className="flex justify-between text-xs">
-                        <span className="truncate text-slate-300 pr-2">
+                        <span className="truncate text-text-muted pr-2">
                           {u.unit_name}
                         </span>
                         <span className="text-violet-300 font-medium">
@@ -313,7 +313,7 @@ export function PyqAnalyzerSection() {
                             : `${u.question_count} Qs (marks unknown)`}
                         </span>
                       </div>
-                      <div className="h-2 w-full rounded-full bg-slate-800 overflow-hidden">
+                      <div className="h-2 w-full rounded-full bg-[var(--glass-bg-subtle)] overflow-hidden">
                         <div
                           className="h-full bg-violet-500"
                           style={{ width: `${Math.round((val / maxUnitMarks) * 100)}%` }}
@@ -328,28 +328,28 @@ export function PyqAnalyzerSection() {
 
           {/* Repeated Clusters */}
           {analytics.repeated_clusters?.length > 0 && (
-            <section className="rounded-2xl border border-slate-800 bg-slate-900/75 p-6 space-y-3">
-              <h3 className="text-base font-semibold text-white">
+            <section className="rounded-2xl border border-border-token glass-surface p-6 space-y-3">
+              <h3 className="text-base font-semibold text-text-primary">
                 Frequently Repeated Questions
               </h3>
               {analytics.repeated_clusters.map((cluster) => (
                 <div
                   key={cluster.repeat_group_id}
-                  className="rounded-xl border border-indigo-500/30 bg-indigo-500/5 p-4 space-y-2"
+                  className="rounded-xl border border-indigo-300 dark:border-indigo-500/40 bg-indigo-500/5 p-4 space-y-2"
                 >
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-indigo-300">
+                    <span className="font-semibold text-indigo-700 dark:text-indigo-300">
                       Topic: {cluster.topic_name}
                     </span>
-                    <span className="rounded bg-indigo-500/20 px-2 py-0.5 text-indigo-200">
+                    <span className="rounded bg-indigo-500/20 px-2 py-0.5 text-indigo-800 dark:text-indigo-200">
                       Repeated {cluster.occurrence_count} times
                     </span>
                   </div>
-                  <ul className="space-y-1 text-xs text-slate-300">
+                  <ul className="space-y-1 text-xs text-text-muted">
                     {cluster.questions.map((q) => (
                       <li key={q.id}>
                         &bull; {q.question_text}{" "}
-                        <span className="text-slate-500">
+                        <span className="text-text-muted">
                           ({q.document_title}, p. {q.page_number}
                           {q.exam_year ? `, ${q.exam_year}` : ""})
                         </span>
@@ -362,23 +362,23 @@ export function PyqAnalyzerSection() {
           )}
 
           {/* Extracted Questions with Correction */}
-          <section className="rounded-2xl border border-slate-800 bg-slate-900/75 p-6 space-y-3">
-            <h3 className="text-base font-semibold text-white">
+          <section className="rounded-2xl border border-border-token glass-surface p-6 space-y-3">
+            <h3 className="text-base font-semibold text-text-primary">
               Extracted Questions &amp; Evidence
             </h3>
             <div className="space-y-2.5">
               {activeAnalysis.questions.map((q) => (
                 <div
                   key={q.id}
-                  className="rounded-xl border border-slate-800 bg-slate-950/70 p-4 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between"
+                  className="rounded-xl border border-border-token bg-[var(--glass-bg-subtle)] p-4 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between"
                 >
                   <div className="space-y-1">
-                    <p className="text-sm text-slate-100">{q.question_text}</p>
-                    <p className="text-xs text-slate-400">
+                    <p className="text-sm text-text-primary">{q.question_text}</p>
+                    <p className="text-xs text-text-muted">
                       {q.document_title} &middot; Page {q.page_number} &middot;{" "}
                       {q.exam_year ? `Year ${q.exam_year}` : "Year unknown"} &middot;{" "}
                       {q.marks !== null ? `${q.marks} marks` : "Marks unknown"} &middot;{" "}
-                      <span className="text-indigo-300">
+                      <span className="text-indigo-700 dark:text-indigo-300">
                         {q.unit_name} / {q.topic_name}
                       </span>
                     </p>
@@ -386,7 +386,7 @@ export function PyqAnalyzerSection() {
                   <button
                     type="button"
                     onClick={() => handleStartEdit(q)}
-                    className="self-start shrink-0 rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs text-slate-300 hover:text-white cursor-pointer"
+                    className="self-start shrink-0 rounded-md border border-border-token glass-surface px-2.5 py-1 text-xs text-text-muted hover:text-text-primary cursor-pointer"
                   >
                     Edit
                   </button>
@@ -399,21 +399,21 @@ export function PyqAnalyzerSection() {
 
       {/* Saved Analyses */}
       {savedAnalyses.length > 0 && (
-        <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6">
-          <h3 className="text-base font-semibold text-white mb-3">
+        <section className="rounded-2xl border border-border-token glass-surface p-6">
+          <h3 className="text-base font-semibold text-text-primary mb-3">
             Saved PYQ Analyses
           </h3>
           <div className="space-y-2">
             {savedAnalyses.map((item) => (
               <div
                 key={item.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/70 px-4 py-3 text-sm"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border-token bg-[var(--glass-bg-subtle)] px-4 py-3 text-sm"
               >
                 <div>
-                  <p className="font-medium text-slate-100">
+                  <p className="font-medium text-text-primary">
                     {item.subject_name} &mdash; {item.total_questions} questions
                   </p>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-text-muted">
                     {item.repeated_groups_count} repeated clusters &middot;{" "}
                     {new Date(item.created_at).toLocaleDateString()}
                   </p>
@@ -425,7 +425,7 @@ export function PyqAnalyzerSection() {
                       const res = await getPyqAnalysis(item.id);
                       setActiveAnalysis(res.analysis);
                     }}
-                    className="rounded-md border border-indigo-500/40 bg-indigo-500/10 px-3 py-1 text-xs text-indigo-300 cursor-pointer"
+                    className="rounded-md border border-indigo-300 dark:border-indigo-500/40 bg-indigo-100 dark:bg-indigo-100 dark:bg-indigo-500/15 px-3 py-1 text-xs text-indigo-700 dark:text-indigo-300 cursor-pointer"
                   >
                     Open
                   </button>
@@ -436,7 +436,7 @@ export function PyqAnalyzerSection() {
                       if (activeAnalysis?.id === item.id) setActiveAnalysis(null);
                       setSavedAnalyses((prev) => prev.filter((a) => a.id !== item.id));
                     }}
-                    className="rounded-md border border-rose-500/30 bg-rose-500/10 px-3 py-1 text-xs text-rose-300 cursor-pointer"
+                    className="rounded-md border border-rose-300 dark:border-rose-500/35 bg-rose-100 dark:bg-rose-100 dark:bg-rose-500/15 px-3 py-1 text-xs text-rose-800 dark:text-rose-300 cursor-pointer"
                   >
                     Delete
                   </button>
@@ -451,7 +451,7 @@ export function PyqAnalyzerSection() {
       {editingQuestion && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div
-            className="fixed inset-0 bg-slate-950/80 backdrop-blur-xs"
+            className="fixed inset-0 bg-[var(--glass-bg-subtle)] backdrop-blur-xs"
             onClick={() => setEditingQuestion(null)}
             aria-hidden="true"
           />
@@ -459,9 +459,9 @@ export function PyqAnalyzerSection() {
             onSubmit={handleSaveEdit}
             role="dialog"
             aria-modal="true"
-            className="relative z-10 w-full max-w-lg rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-2xl space-y-4"
+            className="relative z-10 w-full max-w-lg rounded-2xl border border-border-token glass-surface p-6 shadow-2xl space-y-4"
           >
-            <h3 className="text-lg font-semibold text-white">
+            <h3 className="text-lg font-semibold text-text-primary">
               Correct Extracted Question
             </h3>
             <textarea
@@ -471,7 +471,7 @@ export function PyqAnalyzerSection() {
               onChange={(e) =>
                 setEditForm((p) => ({ ...p, question_text: e.target.value }))
               }
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+              className="w-full rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-2 text-sm text-white"
             />
             <div className="grid grid-cols-2 gap-3">
               <input
@@ -481,7 +481,7 @@ export function PyqAnalyzerSection() {
                 onChange={(e) =>
                   setEditForm((p) => ({ ...p, exam_year: e.target.value }))
                 }
-                className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                className="rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-2 text-sm text-white"
               />
               <input
                 type="number"
@@ -491,7 +491,7 @@ export function PyqAnalyzerSection() {
                 onChange={(e) =>
                   setEditForm((p) => ({ ...p, marks: e.target.value }))
                 }
-                className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                className="rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-2 text-sm text-white"
               />
               <input
                 type="text"
@@ -500,7 +500,7 @@ export function PyqAnalyzerSection() {
                 onChange={(e) =>
                   setEditForm((p) => ({ ...p, unit_name: e.target.value }))
                 }
-                className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                className="rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-2 text-sm text-white"
               />
               <input
                 type="text"
@@ -509,14 +509,14 @@ export function PyqAnalyzerSection() {
                 onChange={(e) =>
                   setEditForm((p) => ({ ...p, topic_name: e.target.value }))
                 }
-                className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                className="rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-2 text-sm text-white"
               />
             </div>
             <div className="flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setEditingQuestion(null)}
-                className="rounded-lg border border-slate-700 px-4 py-2 text-sm text-slate-300 cursor-pointer"
+                className="rounded-lg border border-border-token px-4 py-2 text-sm text-text-muted cursor-pointer"
               >
                 Cancel
               </button>

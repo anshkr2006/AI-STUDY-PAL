@@ -129,34 +129,34 @@ export function RevisionSection() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-2xl border border-slate-800 bg-slate-900/75 p-6 shadow-xl space-y-4">
+      <section className="rounded-2xl border border-border-token glass-surface p-6 shadow-xl space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-xl font-semibold text-white">
+            <h2 className="text-xl font-semibold text-text-primary">
               Smart Revision System (SM-2)
             </h2>
-            <p className="mt-1 text-sm text-slate-400">
+            <p className="mt-1 text-sm text-text-muted">
               Spaced-repetition flashcards grounded in your study materials with
               adaptive intervals.
             </p>
           </div>
           <div className="flex gap-2 text-xs">
-            <span className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-amber-300">
+            <span className="rounded-md border border-amber-300 dark:border-amber-500/35 bg-amber-100 dark:bg-amber-100 dark:bg-amber-500/15 px-2.5 py-1 text-amber-800 dark:text-amber-300">
               Due Today: {queue.due_today.length}
             </span>
-            <span className="rounded-md border border-indigo-500/30 bg-indigo-500/10 px-2.5 py-1 text-indigo-300">
+            <span className="rounded-md border border-indigo-300 dark:border-indigo-500/40 bg-indigo-100 dark:bg-indigo-100 dark:bg-indigo-500/15 px-2.5 py-1 text-indigo-700 dark:text-indigo-300">
               Upcoming: {queue.upcoming.length}
             </span>
           </div>
         </div>
 
         {error && (
-          <div role="alert" className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-300">
+          <div role="alert" className="rounded-lg border border-rose-300 dark:border-rose-500/35 bg-rose-100 dark:bg-rose-100 dark:bg-rose-500/15 px-4 py-3 text-sm text-rose-800 dark:text-rose-300">
             {error}
           </div>
         )}
         {notice && (
-          <div role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300">
+          <div role="status" className="rounded-lg border border-emerald-300 dark:border-emerald-500/30 bg-emerald-100 dark:bg-emerald-100 dark:bg-emerald-500/15 px-4 py-3 text-sm text-emerald-800 dark:text-emerald-300">
             {notice}
           </div>
         )}
@@ -173,7 +173,7 @@ export function RevisionSection() {
               value={subjectId}
               onChange={(e) => setSubjectId(e.target.value)}
               aria-label="Revision subject"
-              className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+              className="rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-2 text-sm text-white"
             >
               {subjects.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -187,13 +187,13 @@ export function RevisionSection() {
                 placeholder="Topic (e.g. BCNF)"
                 value={topicName}
                 onChange={(e) => setTopicName(e.target.value)}
-                className="flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                className="flex-1 rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-2 text-sm text-white"
               />
               <button
                 type="button"
                 onClick={handleGenerate}
                 disabled={isBusy}
-                className="rounded-lg border border-indigo-500/40 bg-indigo-500/15 px-3 py-2 text-xs font-medium text-indigo-200 hover:bg-indigo-500/25 cursor-pointer"
+                className="rounded-lg border border-indigo-300 dark:border-indigo-500/40 bg-indigo-100 dark:bg-indigo-500/15 px-3 py-2 text-xs font-medium text-indigo-800 dark:text-indigo-200 hover:bg-indigo-500/25 cursor-pointer"
               >
                 Auto-Generate
               </button>
@@ -203,7 +203,7 @@ export function RevisionSection() {
               placeholder="Front prompt / question"
               value={frontPrompt}
               onChange={(e) => setFrontPrompt(e.target.value)}
-              className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+              className="rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-2 text-sm text-white"
             />
             <div className="flex gap-2">
               <input
@@ -211,7 +211,7 @@ export function RevisionSection() {
                 placeholder="Back answer / key concept"
                 value={backAnswer}
                 onChange={(e) => setBackAnswer(e.target.value)}
-                className="flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                className="flex-1 rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-2 text-sm text-white"
               />
               <button
                 type="submit"
@@ -226,8 +226,8 @@ export function RevisionSection() {
       </section>
 
       {/* Today's Queue */}
-      <section className="rounded-2xl border border-slate-800 bg-slate-900/75 p-6 shadow-xl space-y-4">
-        <h3 className="text-base font-semibold text-white">
+      <section className="rounded-2xl border border-border-token glass-surface p-6 shadow-xl space-y-4">
+        <h3 className="text-base font-semibold text-text-primary">
           Today&apos;s Revision Queue ({queue.due_today.length})
         </h3>
         {queue.due_today.length === 0 ? (
@@ -243,11 +243,11 @@ export function RevisionSection() {
               return (
                 <article
                   key={card.id}
-                  className="rounded-xl border border-slate-800 bg-slate-950/75 p-5 flex flex-col justify-between gap-4"
+                  className="rounded-xl border border-border-token bg-[var(--glass-bg-subtle)] p-5 flex flex-col justify-between gap-4"
                 >
                   <div>
-                    <div className="flex items-center justify-between text-xs text-slate-400">
-                      <span className="text-indigo-300 font-medium">
+                    <div className="flex items-center justify-between text-xs text-text-muted">
+                      <span className="text-indigo-700 dark:text-indigo-300 font-medium">
                         {card.subject_name} &middot; {card.topic_name}
                       </span>
                       <button
@@ -256,16 +256,16 @@ export function RevisionSection() {
                           await deleteRevisionCard(card.id);
                           loadData();
                         }}
-                        className="text-rose-400 hover:text-rose-300 cursor-pointer"
+                        className="text-rose-700 dark:text-rose-300 hover:text-rose-800 dark:hover:text-rose-200 cursor-pointer"
                       >
                         Delete
                       </button>
                     </div>
-                    <p className="mt-3 text-sm font-medium text-white">
+                    <p className="mt-3 text-sm font-medium text-text-primary">
                       {card.front_prompt}
                     </p>
                     {flipped && (
-                      <div className="mt-3 rounded-lg border border-indigo-500/30 bg-indigo-500/10 p-3 text-xs text-indigo-100">
+                      <div className="mt-3 rounded-lg border border-indigo-300 dark:border-indigo-500/40 bg-indigo-100 dark:bg-indigo-100 dark:bg-indigo-500/15 p-3 text-xs text-indigo-100">
                         {card.back_answer}
                       </div>
                     )}
@@ -277,7 +277,7 @@ export function RevisionSection() {
                       onClick={() =>
                         setFlippedMap((p) => ({ ...p, [card.id]: true }))
                       }
-                      className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-medium text-slate-200 hover:border-indigo-500/50 cursor-pointer"
+                      className="rounded-lg border border-border-token glass-surface px-3 py-2 text-xs font-medium text-text-primary hover:border-indigo-300 dark:border-indigo-500/40 cursor-pointer"
                     >
                       Show Answer
                     </button>
@@ -286,28 +286,28 @@ export function RevisionSection() {
                       <button
                         type="button"
                         onClick={() => handleReview(card.id, 1)}
-                        className="rounded bg-rose-500/20 py-1.5 text-rose-300 hover:bg-rose-500/30 cursor-pointer"
+                        className="rounded bg-rose-500/20 py-1.5 text-rose-800 dark:text-rose-300 hover:bg-rose-500/30 cursor-pointer"
                       >
                         Again
                       </button>
                       <button
                         type="button"
                         onClick={() => handleReview(card.id, 3)}
-                        className="rounded bg-amber-500/20 py-1.5 text-amber-300 hover:bg-amber-500/30 cursor-pointer"
+                        className="rounded bg-amber-500/20 py-1.5 text-amber-800 dark:text-amber-300 hover:bg-amber-500/30 cursor-pointer"
                       >
                         Hard
                       </button>
                       <button
                         type="button"
                         onClick={() => handleReview(card.id, 4)}
-                        className="rounded bg-indigo-500/20 py-1.5 text-indigo-300 hover:bg-indigo-500/30 cursor-pointer"
+                        className="rounded bg-indigo-500/20 py-1.5 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-500/30 cursor-pointer"
                       >
                         Good
                       </button>
                       <button
                         type="button"
                         onClick={() => handleReview(card.id, 5)}
-                        className="rounded bg-emerald-500/20 py-1.5 text-emerald-300 hover:bg-emerald-500/30 cursor-pointer"
+                        className="rounded bg-emerald-500/20 py-1.5 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-500/30 cursor-pointer"
                       >
                         Easy
                       </button>
@@ -323,38 +323,38 @@ export function RevisionSection() {
       {/* Upcoming Schedule & History */}
       {(queue.upcoming.length > 0 || queue.history.length > 0) && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6 space-y-2">
-            <h3 className="text-base font-semibold text-white">
+          <section className="rounded-2xl border border-border-token glass-surface p-6 space-y-2">
+            <h3 className="text-base font-semibold text-text-primary">
               Upcoming Revision Schedule
             </h3>
             {queue.upcoming.slice(0, 6).map((c) => (
               <div
                 key={c.id}
-                className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950/70 px-3.5 py-2 text-xs"
+                className="flex items-center justify-between rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3.5 py-2 text-xs"
               >
-                <span className="text-slate-200 truncate pr-2">
+                <span className="text-text-primary truncate pr-2">
                   {c.topic_name}: {c.front_prompt}
                 </span>
-                <span className="shrink-0 text-indigo-300">
+                <span className="shrink-0 text-indigo-700 dark:text-indigo-300">
                   {c.next_review_date} ({c.interval_days}d)
                 </span>
               </div>
             ))}
           </section>
 
-          <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6 space-y-2">
-            <h3 className="text-base font-semibold text-white">
+          <section className="rounded-2xl border border-border-token glass-surface p-6 space-y-2">
+            <h3 className="text-base font-semibold text-text-primary">
               Recent Revision History
             </h3>
             {queue.history.slice(0, 6).map((h) => (
               <div
                 key={h.id}
-                className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950/70 px-3.5 py-2 text-xs"
+                className="flex items-center justify-between rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3.5 py-2 text-xs"
               >
-                <span className="text-slate-200">
+                <span className="text-text-primary">
                   {h.topic_name} &middot; Quality {h.quality}/5
                 </span>
-                <span className="text-slate-400">
+                <span className="text-text-muted">
                   Next: +{h.new_interval_days}d
                 </span>
               </div>

@@ -44,7 +44,7 @@ const PREVIEW_TABS = [
     badge: "Demonstration Data · Sample Course",
     kpis: [
       { label: "Syllabus Coverage", value: "68%", accent: "text-[#6366F1]" },
-      { label: "Quiz Accuracy", value: "74%", accent: "text-[#34D399]" },
+      { label: "Quiz Accuracy", value: "74%", accent: "text-emerald-700 dark:text-[#34D399]" },
       { label: "Weak Concepts", value: "2", accent: "text-amber-300" },
       { label: "Revision Due", value: "6", accent: "text-accent-text" },
     ],
@@ -59,7 +59,7 @@ const PREVIEW_TABS = [
     label: "Gap Analysis",
     badge: "Demonstration Data · Syllabus vs Notes",
     kpis: [
-      { label: "Covered", value: "14", accent: "text-[#34D399]" },
+      { label: "Covered", value: "14", accent: "text-emerald-700 dark:text-[#34D399]" },
       { label: "Partial / Mention", value: "11", accent: "text-amber-300" },
       { label: "Missing", value: "6", accent: "text-rose-300" },
       { label: "Formula", value: "Verified", accent: "text-accent-text" },
@@ -77,7 +77,7 @@ const PREVIEW_TABS = [
     kpis: [
       { label: "Daily Target", value: "2.5h", accent: "text-[#6366F1]" },
       { label: "Mode", value: "Survival", accent: "text-amber-300" },
-      { label: "Tasks Done", value: "5/12", accent: "text-[#34D399]" },
+      { label: "Tasks Done", value: "5/12", accent: "text-emerald-700 dark:text-[#34D399]" },
       { label: "Prereq Order", value: "Active", accent: "text-accent-text" },
     ],
     rows: [
@@ -112,9 +112,9 @@ const STICKY_FEATURES = [
       "Extract multi-line questions, exam years, and marks from past papers. Group questions by syllabus topic and cluster semantically repeated concepts so you know which units carry historical weight.",
     demoTitle: "Repeated Concept Clusters (Demo)",
     demoItems: [
-      { name: "K-Map Simplification (Unit 2)", tag: "4x Repeated · 2022–2025", pct: 90, color: "bg-[#6366F1]" },
+      { name: "K-Map Simplification (Unit 2)", tag: "4x Repeated · 2022–2025", pct: 90, color: "bg-accent" },
       { name: "SRAM vs DRAM & Cache (Unit 5)", tag: "3x Repeated · 5 Marks", pct: 74, color: "bg-[#A78BFA]" },
-      { name: "Race-Around in JK Flip-Flop (Unit 4)", tag: "2x Repeated · 5 Marks", pct: 55, color: "bg-[#6366F1]" },
+      { name: "Race-Around in JK Flip-Flop (Unit 4)", tag: "2x Repeated · 5 Marks", pct: 55, color: "bg-accent" },
     ],
   },
   {
@@ -141,7 +141,7 @@ const STICKY_FEATURES = [
     demoTitle: "Prerequisite-Ordered Schedule (Demo)",
     demoItems: [
       { name: "Day 1 · Boolean Algebra (1.0h)", tag: "Prerequisite · Scheduled", pct: 100, color: "bg-[#34D399]" },
-      { name: "Day 1 · K-Map Reduction (1.0h)", tag: "High PYQ Priority", pct: 72, color: "bg-[#6366F1]" },
+      { name: "Day 1 · K-Map Reduction (1.0h)", tag: "High PYQ Priority", pct: 72, color: "bg-accent" },
       { name: "Day 2 · Mealy FSM Design (1.5h)", tag: "Missing Coverage", pct: 48, color: "bg-[#A78BFA]" },
     ],
   },
@@ -240,7 +240,7 @@ export function LandingPage() {
       >
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
           <Link to="/" className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-accent text-white shadow-[0_6px_18px_-6px_var(--accent-glow)]">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-accent text-text-primary shadow-[0_6px_18px_-6px_var(--accent-glow)]">
               <GraduationCap className="h-4 w-4" aria-hidden="true" />
             </span>
             <span className="font-display text-base font-bold tracking-tight text-text-primary">
@@ -249,9 +249,9 @@ export function LandingPage() {
           </Link>
 
           <nav aria-label="Main navigation" className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-700 dark:text-slate-200">
-            <a href="#features" className="hover:text-indigo-600 dark:hover:text-white transition-colors duration-150">Features</a>
-            <a href="#how-it-works" className="hover:text-indigo-600 dark:hover:text-white transition-colors duration-150">How It Works</a>
-            <a href="#faq" className="hover:text-indigo-600 dark:hover:text-white transition-colors duration-150">FAQ</a>
+            <a href="#features" className="hover:text-indigo-600 dark:hover:text-text-primary transition-colors duration-150">Features</a>
+            <a href="#how-it-works" className="hover:text-indigo-600 dark:hover:text-text-primary transition-colors duration-150">How It Works</a>
+            <a href="#faq" className="hover:text-indigo-600 dark:hover:text-text-primary transition-colors duration-150">FAQ</a>
           </nav>
 
           <div className="hidden md:flex items-center gap-2.5">
@@ -306,32 +306,32 @@ export function LandingPage() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.18 }}
-              className="md:hidden border-t border-slate-800 bg-[#080B14]/95 backdrop-blur-xl px-4 py-4 space-y-3"
+              className="md:hidden border-t border-border-token bg-[var(--glass-bg-subtle)]/95 backdrop-blur-xl px-4 py-4 space-y-3"
             >
-              <div className="flex flex-col gap-2 text-sm text-[#A1A9BC]">
-                <a href="#features" onClick={() => setMobileOpen(false)} className="py-1.5 hover:text-white">Features</a>
-                <a href="#how-it-works" onClick={() => setMobileOpen(false)} className="py-1.5 hover:text-white">How It Works</a>
-                <a href="#faq" onClick={() => setMobileOpen(false)} className="py-1.5 hover:text-white">FAQ</a>
+              <div className="flex flex-col gap-2 text-sm text-text-muted">
+                <a href="#features" onClick={() => setMobileOpen(false)} className="py-1.5 hover:text-text-primary">Features</a>
+                <a href="#how-it-works" onClick={() => setMobileOpen(false)} className="py-1.5 hover:text-text-primary">How It Works</a>
+                <a href="#faq" onClick={() => setMobileOpen(false)} className="py-1.5 hover:text-text-primary">FAQ</a>
               </div>
-              <div className="flex items-center gap-2 pt-2 border-t border-slate-800">
+              <div className="flex items-center gap-2 pt-2 border-t border-border-token">
                 <button
                   type="button"
                   onClick={toggleTheme}
                   aria-label="Toggle theme"
-                  className="rounded-lg border border-slate-800 bg-[#0D1220] p-2 text-[#A1A9BC] cursor-pointer"
+                  className="rounded-lg border border-border-token glass-surface p-2 text-text-muted cursor-pointer"
                 >
                   {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
                 </button>
                 {user ? (
-                  <Link to="/dashboard" className="flex-1 text-center rounded-lg bg-[#6366F1] px-4 py-2 text-sm font-medium text-white">
+                  <Link to="/dashboard" className="flex-1 text-center rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white">
                     Dashboard
                   </Link>
                 ) : (
                   <>
-                    <Link to="/login" className="rounded-lg border border-slate-800 px-4 py-2 text-sm text-white">
+                    <Link to="/login" className="rounded-lg border border-border-token px-4 py-2 text-sm text-text-primary">
                       Login
                     </Link>
-                    <Link to="/signup" className="flex-1 text-center rounded-lg bg-[#6366F1] px-4 py-2 text-sm font-medium text-white">
+                    <Link to="/signup" className="flex-1 text-center rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white">
                       Get Started
                     </Link>
                   </>
@@ -490,7 +490,7 @@ export function LandingPage() {
             <p className="text-xs font-semibold uppercase tracking-widest text-accent-text">
               How It Works
             </p>
-            <h2 className="mt-2 font-display text-3xl font-bold text-white sm:text-4xl">
+            <h2 className="mt-2 font-display text-3xl font-bold text-text-primary sm:text-4xl">
               Four connected engines from syllabus to exam day
             </h2>
           </RevealOnScroll>
@@ -510,31 +510,31 @@ export function LandingPage() {
                     className={`rounded-2xl border p-6 transition duration-150 cursor-pointer ${
                       isActive
                         ? "border-[#6366F1]/60 bg-[#111827] shadow-lg shadow-black/30"
-                        : "border-slate-800/80 bg-[#080B14]/70 hover:border-slate-700"
+                        : "border-border-token bg-[var(--glass-bg-subtle)]/70 hover:border-border-token"
                     }`}
                   >
                     <div className="flex items-center gap-3">
-                      <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#6366F1]/15 text-accent-text">
+                      <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent/15 text-accent-text">
                         <Icon className="h-4 w-4" aria-hidden="true" />
                       </span>
                       <div>
-                        <span className="text-[11px] font-mono text-[#A1A9BC]">STEP {item.step}</span>
-                        <h3 className="font-display text-lg font-bold text-white">{item.title}</h3>
+                        <span className="text-[11px] font-mono text-text-muted">STEP {item.step}</span>
+                        <h3 className="font-display text-lg font-bold text-text-primary">{item.title}</h3>
                       </div>
                     </div>
-                    <p className="mt-3 text-sm leading-relaxed text-[#A1A9BC]">
+                    <p className="mt-3 text-sm leading-relaxed text-text-muted">
                       {item.description}
                     </p>
 
                     {/* Mobile inline preview */}
-                    <div className="mt-4 lg:hidden rounded-xl border border-slate-800 bg-[#0D1220] p-3.5 space-y-2.5">
+                    <div className="mt-4 lg:hidden rounded-xl border border-border-token glass-surface p-3.5 space-y-2.5">
                       {item.demoItems.map((d) => (
                         <div key={d.name} className="text-xs">
                           <div className="flex justify-between gap-2 text-slate-200">
                             <span className="truncate">{d.name}</span>
                             <span className="shrink-0 text-accent-text">{d.tag}</span>
                           </div>
-                          <div className="mt-1.5 h-1.5 w-full rounded-full bg-slate-800 overflow-hidden">
+                          <div className="mt-1.5 h-1.5 w-full rounded-full bg-[var(--glass-bg-subtle)] overflow-hidden">
                             <div className={`h-full rounded-full ${d.color}`} style={{ width: `${d.pct}%` }} />
                           </div>
                         </div>
@@ -547,8 +547,8 @@ export function LandingPage() {
 
             {/* Right Side: Desktop Sticky Visual Demonstration */}
             <div className="hidden lg:block lg:col-span-6 lg:sticky lg:top-24">
-              <div className="rounded-2xl border border-slate-800 bg-[#111827] p-6 shadow-xl">
-                <div className="flex items-center justify-between text-xs text-[#A1A9BC] border-b border-slate-800 pb-3.5">
+              <div className="rounded-2xl border border-border-token bg-[#111827] p-6 shadow-xl">
+                <div className="flex items-center justify-between text-xs text-text-muted border-b border-border-token pb-3.5">
                   <span className="font-semibold text-accent-text">
                     STEP {currentSticky.step} · LIVE PREVIEW
                   </span>
@@ -563,18 +563,18 @@ export function LandingPage() {
                     transition={{ duration: 0.22 }}
                     className="mt-5"
                   >
-                    <h3 className="font-display text-lg font-bold text-white">
+                    <h3 className="font-display text-lg font-bold text-text-primary">
                       {currentSticky.demoTitle}
                     </h3>
                     <div className="mt-4 space-y-3.5">
                       {currentSticky.demoItems.map((d) => (
                         <div
                           key={d.name}
-                          className="rounded-xl border border-slate-800 bg-[#080B14] p-4"
+                          className="rounded-xl border border-border-token bg-[var(--glass-bg-subtle)] p-4"
                         >
                           <div className="flex items-center justify-between gap-3 text-xs">
-                            <span className="font-medium text-white">{d.name}</span>
-                            <span className="shrink-0 rounded-md bg-slate-800 px-2 py-0.5 text-[11px] text-accent-text">
+                            <span className="font-medium text-text-primary">{d.name}</span>
+                            <span className="shrink-0 rounded-md bg-[var(--glass-bg-subtle)] px-2 py-0.5 text-[11px] text-accent-text">
                               {d.tag}
                             </span>
                           </div>
@@ -603,7 +603,7 @@ export function LandingPage() {
             <p className="text-xs font-semibold uppercase tracking-widest text-accent-text">
               Complete Academic Toolkit
             </p>
-            <h2 className="mt-2 font-display text-3xl font-bold text-white sm:text-4xl">
+            <h2 className="mt-2 font-display text-3xl font-bold text-text-primary sm:text-4xl">
               Built for active recall, diagnostics, and exam readiness
             </h2>
           </RevealOnScroll>
@@ -616,18 +616,18 @@ export function LandingPage() {
                   <m.div
                     whileHover={{ y: -3 }}
                     transition={{ duration: 0.16 }}
-                    className="h-full rounded-2xl border border-slate-800 bg-[#111827] p-6 hover:border-[#6366F1]/40 transition"
+                    className="h-full rounded-2xl border border-border-token bg-[#111827] p-6 hover:border-[#6366F1]/40 transition"
                   >
-                    <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#6366F1]/15 text-accent-text">
+                    <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-accent/15 text-accent-text">
                       <Icon className="h-5 w-5" aria-hidden="true" />
                     </span>
-                    <h3 className="mt-4 font-display text-lg font-bold text-white">
+                    <h3 className="mt-4 font-display text-lg font-bold text-text-primary">
                       {card.title}
                     </h3>
-                    <p className="mt-2 text-sm leading-relaxed text-[#A1A9BC]">
+                    <p className="mt-2 text-sm leading-relaxed text-text-muted">
                       {card.description}
                     </p>
-                    <p className="mt-4 border-t border-slate-800 pt-3 text-xs font-medium text-[#34D399]">
+                    <p className="mt-4 border-t border-border-token pt-3 text-xs font-medium text-emerald-700 dark:text-[#34D399]">
                       {card.meta}
                     </p>
                   </m.div>
@@ -645,7 +645,7 @@ export function LandingPage() {
             <p className="text-xs font-semibold uppercase tracking-widest text-accent-text">
               Frequently Asked Questions
             </p>
-            <h2 className="mt-2 font-display text-3xl font-bold text-white">
+            <h2 className="mt-2 font-display text-3xl font-bold text-text-primary">
               Clear answers, no guesswork
             </h2>
           </RevealOnScroll>
@@ -656,17 +656,17 @@ export function LandingPage() {
               return (
                 <div
                   key={item.q}
-                  className="rounded-xl border border-slate-800 bg-[#111827] overflow-hidden"
+                  className="rounded-xl border border-border-token bg-[#111827] overflow-hidden"
                 >
                   <button
                     type="button"
                     aria-expanded={isOpen}
                     onClick={() => setOpenFaq(isOpen ? -1 : idx)}
-                    className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left text-sm font-semibold text-white hover:bg-slate-800/30 transition cursor-pointer"
+                    className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left text-sm font-semibold text-white hover:bg-[var(--glass-bg-subtle)]/30 transition cursor-pointer"
                   >
                     <span>{item.q}</span>
                     <ChevronDown
-                      className={`h-4 w-4 shrink-0 text-[#A1A9BC] transition-transform duration-200 ${
+                      className={`h-4 w-4 shrink-0 text-text-muted transition-transform duration-200 ${
                         isOpen ? "rotate-180" : ""
                       }`}
                       aria-hidden="true"
@@ -681,7 +681,7 @@ export function LandingPage() {
                         transition={{ duration: 0.22 }}
                         className="overflow-hidden"
                       >
-                        <p className="px-5 pb-4 text-sm leading-relaxed text-[#A1A9BC]">
+                        <p className="px-5 pb-4 text-sm leading-relaxed text-text-muted">
                           {item.a}
                         </p>
                       </m.div>
@@ -696,24 +696,24 @@ export function LandingPage() {
         {/* Final Signup CTA */}
         <RevealOnScroll className="mx-auto mt-16 max-w-5xl px-4 sm:px-6">
           <div className="rounded-2xl border border-[#6366F1]/30 bg-gradient-to-r from-[#111827] via-[#0D1220] to-[#111827] p-8 sm:p-12 text-center shadow-xl">
-            <ShieldCheck className="mx-auto h-7 w-7 text-[#34D399]" aria-hidden="true" />
-            <h2 className="mt-4 font-display text-2xl sm:text-3xl font-bold text-white">
+            <ShieldCheck className="mx-auto h-7 w-7 text-emerald-700 dark:text-[#34D399]" aria-hidden="true" />
+            <h2 className="mt-4 font-display text-2xl sm:text-3xl font-bold text-text-primary">
               Start organizing your semester today
             </h2>
-            <p className="mt-2.5 mx-auto max-w-xl text-sm text-[#A1A9BC]">
+            <p className="mt-2.5 mx-auto max-w-xl text-sm text-text-muted">
               Create a free account to upload your syllabi and notes, uncover gaps, and build your personalized exam plan.
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               <Link
                 to={user ? "/dashboard" : "/signup"}
-                className="rounded-xl bg-[#6366F1] px-6 py-3 text-sm font-semibold text-white hover:bg-indigo-500 transition duration-150"
+                className="rounded-xl bg-accent px-6 py-3 text-sm font-semibold text-white hover:bg-indigo-500 transition duration-150"
               >
                 {user ? "Open Dashboard" : "Get Started"}
               </Link>
               {!user && (
                 <Link
                   to="/login"
-                  className="rounded-xl border border-slate-700 bg-[#080B14] px-6 py-3 text-sm font-semibold text-white hover:border-slate-600 transition duration-150"
+                  className="rounded-xl border border-border-token bg-[var(--glass-bg-subtle)] px-6 py-3 text-sm font-semibold text-white hover:border-[var(--border-strong)] transition duration-150"
                 >
                   Login
                 </Link>
@@ -725,20 +725,20 @@ export function LandingPage() {
       </main>
 
       {/* Minimal Footer */}
-      <footer className="border-t border-slate-800/80 bg-[#080B14] py-8">
+      <footer className="border-t border-border-token bg-[var(--glass-bg-subtle)] py-8">
         <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <div className="flex items-center gap-2 text-xs text-[#A1A9BC]">
+          <div className="flex items-center gap-2 text-xs text-text-muted">
             <GraduationCap className="h-4 w-4 text-[#6366F1]" aria-hidden="true" />
-            <span className="font-semibold text-white">AI Study Pal V2</span>
+            <span className="font-semibold text-text-primary">AI Study Pal V2</span>
             <span>&middot;</span>
             <span>Adaptive Academic Intelligence Platform</span>
           </div>
-          <div className="flex flex-wrap items-center gap-5 text-xs text-[#A1A9BC]">
-            <a href="#features" className="hover:text-white transition">Features</a>
-            <a href="#how-it-works" className="hover:text-white transition">How It Works</a>
-            <a href="#faq" className="hover:text-white transition">FAQ</a>
-            <Link to="/login" className="hover:text-white transition">Login</Link>
-            <Link to="/signup" className="hover:text-white transition">Get Started</Link>
+          <div className="flex flex-wrap items-center gap-5 text-xs text-text-muted">
+            <a href="#features" className="hover:text-text-primary transition">Features</a>
+            <a href="#how-it-works" className="hover:text-text-primary transition">How It Works</a>
+            <a href="#faq" className="hover:text-text-primary transition">FAQ</a>
+            <Link to="/login" className="hover:text-text-primary transition">Login</Link>
+            <Link to="/signup" className="hover:text-text-primary transition">Get Started</Link>
           </div>
         </div>
       </footer>

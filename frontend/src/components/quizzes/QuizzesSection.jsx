@@ -190,13 +190,13 @@ export function QuizzesSection() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-2xl border border-slate-800 bg-slate-900/75 p-6 shadow-xl">
+      <section className="rounded-2xl border border-border-token glass-surface p-6 shadow-xl">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h2 className="text-xl font-semibold text-white">
+            <h2 className="text-xl font-semibold text-text-primary">
               Practice &amp; Quizzes
             </h2>
-            <p className="mt-1 text-sm text-slate-400">
+            <p className="mt-1 text-sm text-text-muted">
               Take timed, topic-specific quizzes grounded in your study
               materials or manual question bank.
             </p>
@@ -205,7 +205,7 @@ export function QuizzesSection() {
             <button
               type="button"
               onClick={() => setShowAddQuestion(true)}
-              className="rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2 text-xs font-medium text-slate-200 hover:border-indigo-500/50 cursor-pointer"
+              className="rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3.5 py-2 text-xs font-medium text-text-primary hover:border-indigo-300 dark:border-indigo-500/40 cursor-pointer"
             >
               + Add Bank Question
             </button>
@@ -213,12 +213,12 @@ export function QuizzesSection() {
         </div>
 
         {error && (
-          <div role="alert" className="mt-4 rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-300">
+          <div role="alert" className="mt-4 rounded-lg border border-rose-300 dark:border-rose-500/35 bg-rose-100 dark:bg-rose-100 dark:bg-rose-500/15 px-4 py-3 text-sm text-rose-800 dark:text-rose-300">
             {error}
           </div>
         )}
         {notice && (
-          <div role="status" className="mt-4 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300">
+          <div role="status" className="mt-4 rounded-lg border border-emerald-300 dark:border-emerald-500/30 bg-emerald-100 dark:bg-emerald-100 dark:bg-emerald-500/15 px-4 py-3 text-sm text-emerald-800 dark:text-emerald-300">
             {notice}
           </div>
         )}
@@ -234,14 +234,14 @@ export function QuizzesSection() {
         ) : (
           <form onSubmit={handleStartQuiz} className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
             <div>
-              <label htmlFor="quiz-subject" className="block text-xs font-medium text-slate-300 mb-1">
+              <label htmlFor="quiz-subject" className="block text-xs font-medium text-text-muted mb-1">
                 Subject
               </label>
               <select
                 id="quiz-subject"
                 value={subjectId}
                 onChange={(e) => setSubjectId(e.target.value)}
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                className="w-full rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-2 text-sm text-white"
               >
                 {subjects.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -252,7 +252,7 @@ export function QuizzesSection() {
             </div>
 
             <div>
-              <label htmlFor="quiz-topic" className="block text-xs font-medium text-slate-300 mb-1">
+              <label htmlFor="quiz-topic" className="block text-xs font-medium text-text-muted mb-1">
                 Topic
               </label>
               <input
@@ -262,19 +262,19 @@ export function QuizzesSection() {
                 value={topicName}
                 onChange={(e) => setTopicName(e.target.value)}
                 placeholder="e.g. Normalization"
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                className="w-full rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-2 text-sm text-white"
               />
             </div>
 
             <div>
-              <label htmlFor="quiz-difficulty" className="block text-xs font-medium text-slate-300 mb-1">
+              <label htmlFor="quiz-difficulty" className="block text-xs font-medium text-text-muted mb-1">
                 Difficulty
               </label>
               <select
                 id="quiz-difficulty"
                 value={difficulty}
                 onChange={(e) => setDifficulty(e.target.value)}
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                className="w-full rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-2 text-sm text-white"
               >
                 <option value="easy">Easy</option>
                 <option value="medium">Medium</option>
@@ -283,7 +283,7 @@ export function QuizzesSection() {
             </div>
 
             <div>
-              <label htmlFor="quiz-count" className="block text-xs font-medium text-slate-300 mb-1">
+              <label htmlFor="quiz-count" className="block text-xs font-medium text-text-muted mb-1">
                 Questions / Timer (min)
               </label>
               <div className="flex gap-2">
@@ -294,7 +294,7 @@ export function QuizzesSection() {
                   max={20}
                   value={questionCount}
                   onChange={(e) => setQuestionCount(e.target.value)}
-                  className="w-1/2 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 text-sm text-white"
+                  className="w-1/2 rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-2.5 py-2 text-sm text-white"
                 />
                 <input
                   aria-label="Time limit in minutes"
@@ -303,7 +303,7 @@ export function QuizzesSection() {
                   max={60}
                   value={timeLimitMin}
                   onChange={(e) => setTimeLimitMin(e.target.value)}
-                  className="w-1/2 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 text-sm text-white"
+                  className="w-1/2 rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-2.5 py-2 text-sm text-white"
                 />
               </div>
             </div>
@@ -323,27 +323,27 @@ export function QuizzesSection() {
 
       {/* Active Quiz or Graded Review */}
       {activeAttempt && (
-        <section className="rounded-2xl border border-slate-800 bg-slate-900/75 p-6 shadow-xl space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+        <section className="rounded-2xl border border-border-token glass-surface p-6 shadow-xl space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-token pb-4">
             <div>
-              <p className="text-xs uppercase tracking-wider text-indigo-400">
+              <p className="text-xs uppercase tracking-wider text-indigo-700 dark:text-indigo-700 dark:text-indigo-300">
                 {activeAttempt.subject_name} &middot; {activeAttempt.difficulty}
               </p>
-              <h3 className="text-lg font-semibold text-white">
+              <h3 className="text-lg font-semibold text-text-primary">
                 Quiz: {activeAttempt.topic_name}
               </h3>
             </div>
 
             {activeAttempt.status === "in_progress" ? (
-              <span className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-sm font-mono font-semibold text-amber-300">
+              <span className="rounded-lg border border-amber-300 dark:border-amber-500/35 bg-amber-100 dark:bg-amber-100 dark:bg-amber-500/15 px-3 py-1.5 text-sm font-mono font-semibold text-amber-800 dark:text-amber-300">
                 Time Left: {formatTimer(secondsLeft)}
               </span>
             ) : (
               <div className="flex items-center gap-3">
-                <span className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-sm font-semibold text-emerald-300">
+                <span className="rounded-lg border border-emerald-300 dark:border-emerald-500/30 bg-emerald-100 dark:bg-emerald-100 dark:bg-emerald-500/15 px-3 py-1.5 text-sm font-semibold text-emerald-800 dark:text-emerald-300">
                   Score: {activeAttempt.correct_count}/{activeAttempt.total_questions} ({activeAttempt.score_percent}%)
                 </span>
-                <label className="inline-flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer">
+                <label className="inline-flex items-center gap-1.5 text-xs text-text-muted cursor-pointer">
                   <input
                     type="checkbox"
                     checked={reviewFilterIncorrect}
@@ -370,9 +370,9 @@ export function QuizzesSection() {
                 return (
                   <article
                     key={item.response_id}
-                    className="rounded-xl border border-slate-800 bg-slate-950/70 p-4 space-y-3"
+                    className="rounded-xl border border-border-token bg-[var(--glass-bg-subtle)] p-4 space-y-3"
                   >
-                    <p className="text-sm font-medium text-white">
+                    <p className="text-sm font-medium text-text-primary">
                       {idx + 1}. {q.question_text}
                     </p>
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -394,12 +394,12 @@ export function QuizzesSection() {
                             }
                             className={`rounded-lg border px-3.5 py-2 text-left text-xs transition ${
                               isCorrectOpt
-                                ? "border-emerald-500 bg-emerald-500/15 text-emerald-200"
+                                ? "border-emerald-500 bg-emerald-100 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-200"
                                 : isWrongSelected
-                                ? "border-rose-500 bg-rose-500/15 text-rose-200"
+                                ? "border-rose-500 bg-rose-100 dark:bg-rose-500/15 text-rose-800 dark:text-rose-200"
                                 : selected
                                 ? "border-indigo-500 bg-indigo-500/20 text-white"
-                                : "border-slate-800 bg-slate-900 text-slate-300 hover:border-slate-700"
+                                : "border-border-token glass-surface text-text-muted hover:border-border-token"
                             } ${isSubmitted ? "cursor-default" : "cursor-pointer"}`}
                           >
                             {opt}
@@ -409,8 +409,8 @@ export function QuizzesSection() {
                     </div>
 
                     {isSubmitted && q.explanation && (
-                      <div className="rounded-lg border border-slate-800 bg-slate-900/70 px-3 py-2 text-xs text-slate-300">
-                        <span className="font-semibold text-indigo-300">
+                      <div className="rounded-lg border border-border-token glass-surface px-3 py-2 text-xs text-text-muted">
+                        <span className="font-semibold text-indigo-700 dark:text-indigo-300">
                           Explanation:{" "}
                         </span>
                         {q.explanation}
@@ -449,19 +449,19 @@ export function QuizzesSection() {
       {/* Topic-wise Accuracy & Attempt History */}
       {(topicAccuracy.length > 0 || attempts.length > 0) && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6 space-y-3">
-            <h3 className="text-base font-semibold text-white">
+          <section className="rounded-2xl border border-border-token glass-surface p-6 space-y-3">
+            <h3 className="text-base font-semibold text-text-primary">
               Topic-wise Accuracy
             </h3>
             {topicAccuracy.map((t) => (
               <div key={t.topic_name} className="space-y-1">
                 <div className="flex justify-between text-xs">
-                  <span className="text-slate-200">{t.topic_name}</span>
-                  <span className="text-indigo-300 font-medium">
+                  <span className="text-text-primary">{t.topic_name}</span>
+                  <span className="text-indigo-700 dark:text-indigo-300 font-medium">
                     {t.accuracy_percent}% ({t.attempts} attempts)
                   </span>
                 </div>
-                <div className="h-2 w-full rounded-full bg-slate-800 overflow-hidden">
+                <div className="h-2 w-full rounded-full bg-[var(--glass-bg-subtle)] overflow-hidden">
                   <div
                     className="h-full bg-indigo-500"
                     style={{ width: `${t.accuracy_percent}%` }}
@@ -471,28 +471,28 @@ export function QuizzesSection() {
             ))}
           </section>
 
-          <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6 space-y-3">
-            <h3 className="text-base font-semibold text-white">
+          <section className="rounded-2xl border border-border-token glass-surface p-6 space-y-3">
+            <h3 className="text-base font-semibold text-text-primary">
               Recent Quiz Attempts
             </h3>
             <div className="space-y-2">
               {attempts.slice(0, 6).map((a) => (
                 <div
                   key={a.id}
-                  className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/70 px-4 py-2.5 text-xs"
+                  className="flex items-center justify-between rounded-xl border border-border-token bg-[var(--glass-bg-subtle)] px-4 py-2.5 text-xs"
                 >
                   <div>
-                    <p className="font-medium text-slate-100">
+                    <p className="font-medium text-text-primary">
                       {a.topic_name} ({a.difficulty})
                     </p>
-                    <p className="text-slate-400">
+                    <p className="text-text-muted">
                       {a.subject_name} &middot; {a.correct_count}/{a.total_questions} ({a.score_percent}%)
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => setActiveAttempt(a)}
-                    className="rounded border border-indigo-500/40 bg-indigo-500/10 px-2.5 py-1 text-indigo-300 cursor-pointer"
+                    className="rounded border border-indigo-300 dark:border-indigo-500/40 bg-indigo-100 dark:bg-indigo-100 dark:bg-indigo-500/15 px-2.5 py-1 text-indigo-700 dark:text-indigo-300 cursor-pointer"
                   >
                     Review
                   </button>
@@ -507,7 +507,7 @@ export function QuizzesSection() {
       {showAddQuestion && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div
-            className="fixed inset-0 bg-slate-950/80 backdrop-blur-xs"
+            className="fixed inset-0 bg-[var(--glass-bg-subtle)] backdrop-blur-xs"
             onClick={() => setShowAddQuestion(false)}
             aria-hidden="true"
           />
@@ -515,9 +515,9 @@ export function QuizzesSection() {
             onSubmit={handleAddManualQuestion}
             role="dialog"
             aria-modal="true"
-            className="relative z-10 w-full max-w-lg rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-2xl space-y-3"
+            className="relative z-10 w-full max-w-lg rounded-2xl border border-border-token glass-surface p-6 shadow-2xl space-y-3"
           >
-            <h3 className="text-lg font-semibold text-white">
+            <h3 className="text-lg font-semibold text-text-primary">
               Add Question to Bank
             </h3>
             <div className="grid grid-cols-2 gap-3">
@@ -528,14 +528,14 @@ export function QuizzesSection() {
                 onChange={(e) =>
                   setManualForm((p) => ({ ...p, topic_name: e.target.value }))
                 }
-                className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                className="rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-2 text-sm text-white"
               />
               <select
                 value={manualForm.difficulty}
                 onChange={(e) =>
                   setManualForm((p) => ({ ...p, difficulty: e.target.value }))
                 }
-                className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                className="rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-2 text-sm text-white"
               >
                 <option value="easy">Easy</option>
                 <option value="medium">Medium</option>
@@ -550,7 +550,7 @@ export function QuizzesSection() {
               onChange={(e) =>
                 setManualForm((p) => ({ ...p, question_text: e.target.value }))
               }
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+              className="w-full rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-2 text-sm text-white"
             />
             <div className="grid grid-cols-2 gap-2">
               {["opt0", "opt1", "opt2", "opt3"].map((key, idx) => (
@@ -562,12 +562,12 @@ export function QuizzesSection() {
                   onChange={(e) =>
                     setManualForm((p) => ({ ...p, [key]: e.target.value }))
                   }
-                  className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm text-white"
+                  className="rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-1.5 text-sm text-white"
                 />
               ))}
             </div>
             <div className="grid grid-cols-3 gap-2 items-center">
-              <label className="text-xs text-slate-300">Correct Option:</label>
+              <label className="text-xs text-text-muted">Correct Option:</label>
               <select
                 value={manualForm.correct_index}
                 onChange={(e) =>
@@ -576,7 +576,7 @@ export function QuizzesSection() {
                     correct_index: Number(e.target.value),
                   }))
                 }
-                className="col-span-2 rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm text-white"
+                className="col-span-2 rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-1.5 text-sm text-white"
               >
                 <option value={0}>Option 1</option>
                 <option value={1}>Option 2</option>
@@ -592,13 +592,13 @@ export function QuizzesSection() {
               onChange={(e) =>
                 setManualForm((p) => ({ ...p, explanation: e.target.value }))
               }
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+              className="w-full rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-2 text-sm text-white"
             />
             <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setShowAddQuestion(false)}
-                className="rounded-lg border border-slate-700 px-4 py-2 text-sm text-slate-300 cursor-pointer"
+                className="rounded-lg border border-border-token px-4 py-2 text-sm text-text-muted cursor-pointer"
               >
                 Cancel
               </button>
