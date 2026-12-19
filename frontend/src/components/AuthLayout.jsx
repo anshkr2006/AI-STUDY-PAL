@@ -56,7 +56,7 @@ export function AuthLayout({ title, subtitle, children, footer }) {
             <motion.div
               animate={shouldReduceMotion ? undefined : { y: [0, -6, 0] }}
               transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
-              className="glass-surface flex items-start gap-3.5 rounded-2xl p-4"
+              className="glass-surface flex items-start gap-3.5 rounded-2xl border-indigo-400/30 bg-indigo-500/12 p-4"
             >
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
                 <BookOpenCheck className="h-4 w-4" aria-hidden="true" />
@@ -70,7 +70,7 @@ export function AuthLayout({ title, subtitle, children, footer }) {
             <motion.div
               animate={shouldReduceMotion ? undefined : { y: [0, 6, 0] }}
               transition={{ duration: 7, repeat: Infinity, ease: "easeInOut", delay: 0.6 }}
-              className="glass-surface ml-6 flex items-start gap-3.5 rounded-2xl p-4"
+              className="glass-surface ml-6 flex items-start gap-3.5 rounded-2xl border-violet-400/30 bg-violet-500/12 p-4"
             >
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-500">
                 <Target className="h-4 w-4" aria-hidden="true" />
