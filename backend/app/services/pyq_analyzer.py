@@ -195,16 +195,17 @@ def analyze_pyq_questions(
             q["unit_name"] = "General"
             q["matched_topics"] = []
 
-    # 2. Semantic detection of repeated questions using NetworkX connected components
+    # 2. Semantic detection of repeated questions using direct-evidence clustering
+    # (prevents transitive bridging between unrelated or same-paper sub-questions).
     graph = nx.Graph()
     for i in range(len(questions)):
         graph.add_node(i)
 
+    candidate_edges: list[tuple[float, int, int]] = []
     if len(q_texts) > 1:
         pairwise_sim, _ = compute_similarity_matrix(q_texts, q_texts)
         for i in range(len(q_texts)):
             for j in range(i + 1, len(q_texts)):
-                # Only treat questions from different papers/years as historical repeats
                 if questions[i].get("document_id") == questions[j].get("document_id"):
                     continue
                 vec = float(pairwise_sim[i, j])
@@ -214,18 +215,43 @@ def analyze_pyq_questions(
                     and questions[i].get("topic_name") == questions[j].get("topic_name")
                 )
                 if vec >= 0.50 or (vec >= 0.36 and kw >= 0.45) or (same_topic and vec >= 0.30 and kw >= 0.35):
-                    graph.add_edge(i, j)
+                    weight = 0.55 * vec + 0.45 * kw
+                    graph.add_edge(i, j, weight=weight)
+                    candidate_edges.append((weight, i, j))
+
+    for q in questions:
+        q["repeat_group_id"] = None
+
+    clusters: list[list[int]] = []
+    assigned: dict[int, int] = {}
+    for _, u, v in sorted(candidate_edges, key=lambda item: item[0], reverse=True):
+        cu = assigned.get(u)
+        cv = assigned.get(v)
+        if cu is None and cv is None:
+            idx = len(clusters)
+            clusters.append([u, v])
+            assigned[u] = idx
+            assigned[v] = idx
+        elif cu is not None and cv is None:
+            cluster = clusters[cu]
+            v_doc = questions[v].get("document_id")
+            if all(questions[m].get("document_id") != v_doc and graph.has_edge(v, m) for m in cluster):
+                cluster.append(v)
+                assigned[v] = cu
+        elif cv is not None and cu is None:
+            cluster = clusters[cv]
+            u_doc = questions[u].get("document_id")
+            if all(questions[m].get("document_id") != u_doc and graph.has_edge(u, m) for m in cluster):
+                cluster.append(u)
+                assigned[u] = cv
 
     repeat_groups_count = 0
     group_id = 1
-    for component in nx.connected_components(graph):
-        if len(component) > 1:
-            for node_idx in component:
+    for cluster in clusters:
+        if len(cluster) > 1:
+            for node_idx in cluster:
                 questions[node_idx]["repeat_group_id"] = group_id
             group_id += 1
             repeat_groups_count += 1
-        else:
-            node_idx = next(iter(component))
-            questions[node_idx]["repeat_group_id"] = None
 
     return questions, repeat_groups_count
