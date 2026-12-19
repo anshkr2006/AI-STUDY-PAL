@@ -43,7 +43,7 @@ def validate_mcq_payload(data: dict[str, object]) -> dict[str, str]:
 
 
 _HEADER_NOISE_RE = re.compile(
-    r"(?:unit\s*\d+|section\s*[a-z]|tutorial\s*sheet|assignment|faculty|school\s*of|review\s*date|subject\s*code|subject\s*name|name\s*of\s*faculty|hncu-frm|department\s*:|semester\s*:|class\s*:|course\s*:|date\s*:|\b(?:dr|prof)\.\s*[a-z])",
+    r"(?:unit\s*\d+|section\s*[a-z]|tutorial\s*sheet|assignment|faculty|school\s*of|review\s*date|subject\s*code|subject\s*name|name\s*of\s*faculty|hncu-frm|department\s*:|semester\s*:|class\s*:|course\s*:|date\s*:|\b(?:dr|prof)\.\s*[a-z]|synthetic\s+(?:test|practice)\s+material|ai\s+study\s+pal|\bpage\s+\d+\b|^[A-Z]{2,5}\d{2,4}\s*/)",
     re.IGNORECASE,
 )
 _IMPERATIVE_PROMPT_RE = re.compile(
@@ -55,6 +55,12 @@ _GENERIC_CLOZE_WORDS = frozenset(
         "following", "between", "compare", "contrast", "explain", "define",
         "differentiate", "describe", "discuss", "write", "short", "notes",
         "basis", "using", "given", "below", "above", "various", "different",
+        "each", "group", "result", "results", "power", "powers", "separately",
+        "exactly", "significant", "both", "only", "many", "also", "commonly",
+        "typically", "called", "makes", "needs", "holds", "shows", "gives",
+        "takes", "helps", "cause", "causes", "while", "where", "which", "their",
+        "these", "those", "other", "first", "second", "value", "values", "form",
+        "number", "numbers", "single", "three", "greater", "requires", "because",
     }
 )
 
@@ -148,11 +154,11 @@ def generate_grounded_mcqs(
         reverse=True,
     )
 
-    # Gather a pool of domain terms from the subject's materials for distractors
+    # Gather a pool of technical domain terms from the subject's materials for distractors
     corpus_terms: list[str] = []
     for _, idx in ranked[:8]:
         for kw in tokenize_keywords(chunks[idx].text):
-            if len(kw) >= 4 and kw not in corpus_terms:
+            if len(kw) >= 4 and kw not in _GENERIC_CLOZE_WORDS and not kw.isdigit() and kw not in corpus_terms:
                 corpus_terms.append(kw)
 
     generated: list[dict[str, object]] = []
@@ -209,7 +215,9 @@ def generate_grounded_mcqs(
             if not candidates:
                 continue
 
-            target = candidates[0] if diff_norm == "easy" else candidates[-1]
+            # Prefer technical acronyms or longer domain nouns over generic modifiers
+            candidates.sort(key=lambda w: (not w.isupper(), -len(w)))
+            target = candidates[0]
             blanked = re.sub(rf"\b{re.escape(target)}\b", "______", sent, count=1)
             if blanked == sent or blanked in used_questions:
                 continue
@@ -219,20 +227,13 @@ def generate_grounded_mcqs(
                 for t in corpus_terms
                 if t.lower() != target.lower()
                 and t.lower() not in sent.lower()
+                and t.lower() not in _GENERIC_CLOZE_WORDS
                 and target.lower() not in t.lower()
+                and not t.isdigit()
             ]
+            # Prefer fewer high-quality questions over filling distractors with unrelated terms
             if len(distractor_pool) < 3:
-                fallback_pool = [
-                    "Normalization",
-                    "Encapsulation",
-                    "Concurrency",
-                    "Polymorphism",
-                    "Indexing",
-                    "Abstraction",
-                ]
-                for fb in fallback_pool:
-                    if fb.lower() != target.lower() and fb not in distractor_pool:
-                        distractor_pool.append(fb)
+                continue
 
             distractors = [d.capitalize() if target[0].isupper() else d for d in distractor_pool[:3]]
             options = [target, *distractors]
