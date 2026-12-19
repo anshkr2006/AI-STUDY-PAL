@@ -220,7 +220,7 @@ export function LandingPage() {
 
   const { scrollY } = useScroll();
   useMotionValueEvent(scrollY, "change", (y) => {
-    setScrolled(y > 20);
+    setScrolled(y > 24);
   });
 
   const currentTab = PREVIEW_TABS.find((t) => t.id === activeTab) || PREVIEW_TABS[0];
@@ -234,7 +234,7 @@ export function LandingPage() {
       <header
         className={`sticky top-0 z-40 transition-all duration-200 ${
           scrolled
-            ? "border-b border-slate-800/80 bg-[#080B14]/85 backdrop-blur-xl shadow-lg shadow-black/20"
+            ? "glass-surface rounded-none border-x-0 border-t-0 border-b border-border-token"
             : "border-b border-transparent bg-transparent"
         }`}
       >
@@ -343,24 +343,24 @@ export function LandingPage() {
       </header>
 
       {/* SECTION B — Hero with Subtle Aurora & Split-Text Reveal */}
-      <section className="relative pt-16 pb-14 sm:pt-24 sm:pb-20 overflow-hidden">
+      <section className="relative pt-20 pb-16 sm:pt-28 sm:pb-24 overflow-hidden">
         {/* Subtle low-intensity Aurora lighting */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-          <div className="aurora-layer absolute -top-32 left-1/2 h-[28rem] w-[54rem] -translate-x-1/2 rounded-full bg-gradient-to-r from-[#6366F1]/20 via-[#A78BFA]/15 to-[#6366F1]/10 blur-3xl" />
+          <div className="aurora-layer absolute -top-36 left-1/2 h-[32rem] w-[60rem] -translate-x-1/2 rounded-full bg-gradient-to-r from-[#6366F1]/18 via-[#A78BFA]/14 to-[#22D3EE]/10 blur-[110px]" />
         </div>
 
-        <div className="relative mx-auto max-w-4xl px-4 text-center sm:px-6">
+        <div className="relative mx-auto max-w-5xl px-4 text-center sm:px-6">
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4 }}
-            className="inline-flex items-center gap-2 rounded-full border border-slate-800 bg-[#0D1220] px-3.5 py-1.5 text-xs font-medium text-[#A78BFA]"
+            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+            className="glass-surface inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-medium text-accent"
           >
-            <Sparkles className="h-3.5 w-3.5 text-[#6366F1]" aria-hidden="true" />
+            <Sparkles className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             Adaptive Academic Intelligence
           </motion.div>
 
-          <h1 className="mt-6 font-display text-4xl font-bold tracking-tight text-white sm:text-6xl leading-[1.08]">
+          <h1 className="mt-7 font-display text-[clamp(2.75rem,7vw,5.5rem)] font-bold tracking-[-0.03em] text-text-primary leading-[1.04]">
             <SplitTextReveal
               text="Know what to study next."
               highlightWords={["study", "next."]}
@@ -370,8 +370,8 @@ export function LandingPage() {
           <motion.p
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, delay: 0.28 }}
-            className="mt-5 mx-auto max-w-2xl text-base sm:text-lg leading-relaxed text-[#A1A9BC]"
+            transition={{ duration: 0.45, delay: 0.28, ease: [0.22, 1, 0.36, 1] }}
+            className="mt-6 mx-auto max-w-2xl text-base sm:text-lg leading-relaxed text-text-muted"
           >
             Turn your syllabus, notes and past papers into a personalized exam preparation plan.
           </motion.p>
@@ -379,8 +379,8 @@ export function LandingPage() {
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, delay: 0.38 }}
-            className="mt-8 flex flex-wrap items-center justify-center gap-3.5"
+            transition={{ duration: 0.45, delay: 0.36, ease: [0.22, 1, 0.36, 1] }}
+            className="mt-9 flex flex-wrap items-center justify-center gap-3.5"
           >
             <Link
               to={user ? "/dashboard" : "/signup"}
@@ -483,7 +483,7 @@ export function LandingPage() {
       </section>
 
       {/* SECTION D — Interactive Feature Showcase (Sticky Scroll Reveal) */}
-      <section id="how-it-works" className="py-20 border-t border-slate-800/70 bg-[#0D1220]/50">
+      <section id="how-it-works" className="py-24 sm:py-28 border-t border-border-token bg-[var(--glass-bg-subtle)]">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <RevealOnScroll className="max-w-2xl mb-14">
             <p className="text-xs font-semibold uppercase tracking-widest text-[#A78BFA]">
@@ -595,7 +595,7 @@ export function LandingPage() {
       </section>
 
       {/* SECTION E — Bento Feature Grid */}
-      <section id="features" className="py-20 border-t border-slate-800/70">
+      <section id="features" className="py-24 sm:py-28 border-t border-border-token">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <RevealOnScroll className="max-w-2xl">
             <p className="text-xs font-semibold uppercase tracking-widest text-[#A78BFA]">
@@ -637,7 +637,7 @@ export function LandingPage() {
       </section>
 
       {/* SECTION F — Accessible FAQ Accordion & Final CTA */}
-      <section id="faq" className="py-20 border-t border-slate-800/70 bg-[#0D1220]/40">
+      <section id="faq" className="py-24 sm:py-28 border-t border-border-token bg-[var(--glass-bg-subtle)]">
         <div className="mx-auto max-w-3xl px-4 sm:px-6">
           <RevealOnScroll className="text-center mb-10">
             <p className="text-xs font-semibold uppercase tracking-widest text-[#A78BFA]">

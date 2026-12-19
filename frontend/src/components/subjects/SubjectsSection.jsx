@@ -282,7 +282,7 @@ export function SubjectsSection({
           </button>
         </div>
       ) : subjects.length === 0 ? (
-        <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6">
+        <section className="glass-surface rounded-2xl p-6">
           <EmptyStateCard
             title={
               hasFilters
@@ -295,6 +295,12 @@ export function SubjectsSection({
                 : "Add your first university course to start organizing your academic workspace."
             }
             icon={<NavIcon id="subjects" />}
+            actionLabel={hasFilters ? undefined : "Add your first subject"}
+            onAction={
+              hasFilters
+                ? undefined
+                : () => setFormState({ isOpen: true, mode: "create", subject: null })
+            }
           />
         </section>
       ) : (

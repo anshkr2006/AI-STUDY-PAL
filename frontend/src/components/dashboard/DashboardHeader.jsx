@@ -67,7 +67,8 @@ export function DashboardHeader({
 
         <div className="min-w-0">
           <p className="text-[11px] font-medium uppercase tracking-wider text-accent truncate">
-            Academic Workspace &middot; <span className="text-text-muted">{todayLabel}</span>
+            Academic Workspace
+            <span className="hidden sm:inline text-text-muted"> &middot; {todayLabel}</span>
           </p>
           <h1 className="truncate font-display text-base sm:text-lg font-bold text-text-primary">
             {title}

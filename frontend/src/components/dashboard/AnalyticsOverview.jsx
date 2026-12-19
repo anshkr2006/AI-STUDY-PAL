@@ -92,23 +92,23 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
         </div>
       </GlassCard>
 
-      {/* Top KPI Cards (real metrics or meaningful N/A) */}
+      {/* Top KPI Cards (equal-height grid) */}
       <motion.div
         variants={staggerContainer}
         initial="hidden"
         animate="visible"
-        className="grid grid-cols-2 gap-4 lg:grid-cols-4"
+        className="grid grid-cols-2 items-stretch gap-4 lg:grid-cols-4"
       >
-        <motion.div variants={listItem}>
-          <GlassCard hover className="p-4">
+        <motion.div variants={listItem} className="h-full">
+          <GlassCard hover className="flex h-full min-h-[108px] flex-col justify-between p-4">
             <p className="text-xs text-text-muted">Registered Subjects</p>
             <p className="mt-1 font-display text-2xl font-bold text-text-primary">
               <AnimatedNumber value={totals.subjects} />
             </p>
           </GlassCard>
         </motion.div>
-        <motion.div variants={listItem}>
-          <GlassCard hover className="p-4">
+        <motion.div variants={listItem} className="h-full">
+          <GlassCard hover className="flex h-full min-h-[108px] flex-col justify-between p-4">
             <p className="text-xs text-text-muted">Avg. Syllabus Coverage</p>
             <p className="mt-1 font-display text-2xl font-bold text-accent">
               {syllabus_coverage_avg !== null ? (
@@ -119,8 +119,8 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
             </p>
           </GlassCard>
         </motion.div>
-        <motion.div variants={listItem}>
-          <GlassCard hover className="p-4">
+        <motion.div variants={listItem} className="h-full">
+          <GlassCard hover className="flex h-full min-h-[108px] flex-col justify-between p-4">
             <p className="text-xs text-text-muted">Study Plan Completion</p>
             <p className="mt-1 font-display text-2xl font-bold text-emerald-500">
               {plan_completion.percent !== null ? (
@@ -131,15 +131,17 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
             </p>
           </GlassCard>
         </motion.div>
-        <motion.div variants={listItem}>
-          <GlassCard hover className="p-4">
+        <motion.div variants={listItem} className="h-full">
+          <GlassCard hover className="flex h-full min-h-[108px] flex-col justify-between p-4">
             <p className="text-xs text-text-muted">Revision Due Today</p>
-            <p className="mt-1 font-display text-2xl font-bold text-amber-500">
-              <AnimatedNumber value={revision_summary.due_today} />
-            </p>
-            <p className="text-[11px] text-text-muted">
-              {revision_summary.total_cards} total cards
-            </p>
+            <div>
+              <p className="mt-1 font-display text-2xl font-bold text-amber-500">
+                <AnimatedNumber value={revision_summary.due_today} />
+              </p>
+              <p className="text-[11px] text-text-muted">
+                {revision_summary.total_cards} total cards
+              </p>
+            </div>
           </GlassCard>
         </motion.div>
       </motion.div>
@@ -165,6 +167,8 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
               title="No subjects enrolled"
               description="Add your university courses in My Subjects to track syllabus coverage and quiz accuracy."
               icon={<NavIcon id="subjects" />}
+              actionLabel="Add your first subject"
+              onAction={() => navigate("/dashboard/subjects")}
             />
           ) : (
             <div className="space-y-3">
@@ -228,6 +232,8 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
               title="No quiz attempts yet"
               description="Complete topic quizzes in Practice & Quizzes to see your real accuracy trend."
               icon={<NavIcon id="quizzes" />}
+              actionLabel="Go to Practice & Quizzes"
+              onAction={() => navigate("/dashboard/quizzes")}
             />
           ) : (
             <div className="space-y-2.5">

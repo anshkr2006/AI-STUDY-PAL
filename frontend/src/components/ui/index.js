@@ -3,7 +3,7 @@ export { AnimatedNumber } from "./AnimatedNumber";
 export { Badge } from "./Badge";
 export { GlassButton } from "./GlassButton";
 export { GlassCard } from "./GlassCard";
-export { GlassInput, GlassSelect, GlassTextarea } from "./GlassInput";
+export { GlassCheckbox, GlassInput, GlassSelect, GlassTextarea } from "./GlassInput";
 export { GlassModal } from "./GlassModal";
 export { PageTransition } from "./PageTransition";
 export { ProgressBar } from "./ProgressBar";
