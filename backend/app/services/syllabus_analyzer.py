@@ -51,6 +51,32 @@ SCORING_FORMULA_DOC = (
 )
 
 
+_OUTLINE_PREFIX_RE = re.compile(
+    r"\b(?:course\s+outline|topics\s+to\s+read|syllabus\s+topics?|module\s+\d+\s+overview|agenda|will\s+be\s+discussed|table\s+of\s+contents)\b",
+    re.IGNORECASE,
+)
+_EXPLANATORY_CUE_RE = re.compile(
+    r"\b(?:is\s+a|is\s+an|are\s+|refers?\s+to|means|defined\s+as|ensures?|guarantees?|allows?|requires?|maintains?|selects?|establishes?|stores?|eliminates?|prevents?|causes?|because|therefore|whereas|while|when|using|via|for\s+example)\b",
+    re.IGNORECASE,
+)
+
+
+def is_outline_or_mention_only_chunk(text: str) -> bool:
+    """Detect syllabus outlines or topic-list chunks that mention terms without explaining them."""
+    stripped = text.strip()
+    if not stripped:
+        return True
+    has_outline_cue = bool(_OUTLINE_PREFIX_RE.search(stripped))
+    has_explanation = bool(_EXPLANATORY_CUE_RE.search(stripped))
+    comma_count = stripped.count(",")
+    sentence_count = len([s for s in re.split(r"[.!?]+", stripped) if len(s.strip()) >= 12])
+    if has_outline_cue and not has_explanation:
+        return True
+    if comma_count >= 3 and not has_explanation and sentence_count <= 2 and len(stripped.split()) <= 35:
+        return True
+    return False
+
+
 def is_assignment_or_question_chunk(
     title: str,
     text: str,
@@ -146,6 +172,7 @@ def analyze_topics_against_notes(
         )
         for c in chunks
     ]
+    chunk_is_outline = [is_outline_or_mention_only_chunk(c.text) for c in chunks]
 
     queries = [t["topic_name"] for t in flat_topics]
     corpus = [c.text for c in chunks]
@@ -162,15 +189,19 @@ def analyze_topics_against_notes(
         topic_name = topic["topic_name"]
         scored_chunks: list[tuple[float, int]] = []
         best_explanatory = 0.0
+        best_mention_only = 0.0
         best_assignment = 0.0
         for c_idx, chunk in enumerate(chunks):
             vec_sim = float(sim_matrix[idx, c_idx])
             kw_sim = keyword_overlap_score(topic_name, chunk.text)
-            combined = min(1.0, 0.55 * vec_sim + 0.45 * kw_sim)
+            combined = min(1.0, 0.50 * vec_sim + 0.50 * kw_sim)
             scored_chunks.append((combined, c_idx))
             if chunk_is_assignment[c_idx]:
                 if combined > best_assignment:
                     best_assignment = combined
+            elif chunk_is_outline[c_idx]:
+                if combined > best_mention_only:
+                    best_mention_only = combined
             else:
                 if combined > best_explanatory:
                     best_explanatory = combined
@@ -201,32 +232,45 @@ def analyze_topics_against_notes(
                 }
             )
 
-        if best_explanatory >= 0.45:
+        if best_explanatory >= 0.42:
             best_score = round(best_explanatory, 3)
             status = "covered"
             coverage_type = "explanatory"
+            explanation_depth = "explanatory"
             covered_count += 1
             ref_label = (
                 f"{refs[0]['document_title']} (p. {refs[0]['page_number']})"
                 if refs
                 else "selected notes"
             )
+            coverage_reason = f"Explanatory lecture prose matched '{topic_name}' with score {best_score}."
             recommendation = f"Covered in {ref_label}. Review key definitions and practice problems."
         elif best_explanatory >= 0.20:
             best_score = round(best_explanatory, 3)
             status = "partial"
             coverage_type = "explanatory"
+            explanation_depth = "insufficient_explanation"
             partial_count += 1
             ref_hint = (
                 f" (see {refs[0]['document_title']}, p. {refs[0]['page_number']})"
                 if refs
                 else ""
             )
+            coverage_reason = f"Found partial or brief coverage (score {best_score}) without full topic depth."
             recommendation = f"Partially covered{ref_hint}. Expand your notes with deeper explanations and worked examples for '{topic_name}'."
+        elif best_mention_only >= 0.20:
+            best_score = round(min(0.34, best_mention_only), 3)
+            status = "partial"
+            coverage_type = "mention_only"
+            explanation_depth = "mention_only"
+            partial_count += 1
+            coverage_reason = f"'{topic_name}' is only mentioned in an outline or topic list without explanatory prose."
+            recommendation = f"Only listed as a topic mention in notes. Add definitions and explanations for '{topic_name}'."
         elif best_assignment >= 0.20:
             best_score = round(min(0.39, best_assignment), 3)
             status = "partial"
             coverage_type = "assignment_mention"
+            explanation_depth = "assignment_mention"
             partial_count += 1
             assignment_only_count += 1
             ref_label = (
@@ -234,15 +278,18 @@ def analyze_topics_against_notes(
                 if refs
                 else "assignment sheet"
             )
+            coverage_reason = f"'{topic_name}' appears only in an assignment or question sheet ({ref_label})."
             recommendation = (
                 f"Mentioned only in assignment/problem sheet ({ref_label}), not explained in lecture notes. "
                 f"Upload explanatory notes for '{topic_name}'."
             )
         else:
-            best_score = round(max(best_explanatory, best_assignment), 3)
+            best_score = round(max(best_explanatory, best_mention_only, best_assignment), 3)
             status = "missing"
             coverage_type = "none"
+            explanation_depth = "none"
             missing_count += 1
+            coverage_reason = f"No relevant explanatory or assignment match met the 0.20 evidence threshold."
             recommendation = f"Not found in selected notes. Study '{topic_name}' from your textbook or upload dedicated lecture notes."
 
         total_score += best_score
@@ -251,7 +298,9 @@ def analyze_topics_against_notes(
                 **topic,
                 "status": status,
                 "coverage_type": coverage_type,
+                "explanation_depth": explanation_depth,
                 "coverage_score": best_score,
+                "coverage_reason": coverage_reason,
                 "matched_references": refs,
                 "recommendation": recommendation,
             }

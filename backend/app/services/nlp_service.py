@@ -196,8 +196,72 @@ class TextChunk:
     text: str
 
 
+_ACADEMIC_ALIAS_PAIRS: tuple[tuple[str, str], ...] = (
+    ("bcnf", "boyce-codd normal form boyce codd"),
+    ("3nf", "third normal form"),
+    ("2nf", "second normal form"),
+    ("1nf", "first normal form"),
+    ("2pl", "two-phase locking two phase locking"),
+    ("acid", "atomicity consistency isolation durability"),
+    ("os", "operating system"),
+    ("cpu", "central processing unit"),
+    ("sjf", "shortest job first"),
+    ("fcfs", "first come first served"),
+    ("tlb", "translation lookaside buffer"),
+    ("lru", "least recently used"),
+    ("fifo", "first in first out"),
+    ("pcb", "process control block"),
+    ("tcp", "transmission control protocol"),
+    ("udp", "user datagram protocol"),
+    ("ip", "internet protocol"),
+    ("dns", "domain name system"),
+    ("arp", "address resolution protocol"),
+    ("http", "hypertext transfer protocol"),
+    ("k-map", "karnaugh map kmap"),
+    ("kmap", "karnaugh map k-map"),
+    ("mux", "multiplexer"),
+    ("alu", "arithmetic logic unit"),
+    ("uv-eprom", "ultraviolet erasable programmable read-only memory eprom"),
+    ("eprom", "erasable programmable read-only memory uv-eprom"),
+    ("eeprom", "electrically erasable programmable read-only memory"),
+    ("sram", "static random access memory"),
+    ("dram", "dynamic random access memory"),
+    ("bfs", "breadth-first search breadth first search"),
+    ("dfs", "depth-first search depth first search"),
+    ("avl", "adelson-velsky landis balanced binary search tree"),
+    ("lps", "longest prefix suffix"),
+    ("dag", "directed acyclic graph"),
+)
+
+
+def expand_academic_text(text: str) -> str:
+    """Append canonical academic alias expansions when abbreviations or full terms appear."""
+    lower = text.lower()
+    expansions: list[str] = []
+    for abbr, full_form in _ACADEMIC_ALIAS_PAIRS:
+        abbr_pat = rf"\b{re.escape(abbr)}\b"
+        if re.search(abbr_pat, lower):
+            expansions.append(full_form)
+        elif any(phrase in lower for phrase in [full_form.split()[0] + " " + full_form.split()[1]] if len(full_form.split()) >= 2):
+            if full_form in lower or all(w in lower for w in full_form.split()[:2]):
+                expansions.append(abbr)
+    if not expansions:
+        return text
+    return f"{text} {' '.join(expansions)}"
+
+
 def _stem_token(token: str) -> str:
     """Apply lightweight plural/suffix normalization for offline matching."""
+    if len(token) >= 8 and token.endswith("ization"):
+        return token[:-7] + "ize"
+    if len(token) >= 7 and token.endswith("izing"):
+        return token[:-3] + "e"
+    if len(token) >= 7 and token.endswith("ation"):
+        return token[:-5]
+    if len(token) >= 6 and token.endswith("ing"):
+        return token[:-3]
+    if len(token) >= 6 and token.endswith("ed"):
+        return token[:-2]
     if len(token) >= 5 and token.endswith("ies"):
         return token[:-3] + "y"
     if len(token) >= 5 and token.endswith("es") and not token.endswith("ses"):
@@ -214,14 +278,15 @@ def tokenize_keywords(text: str) -> set[str]:
 
 
 def keyword_overlap_score(query: str, target: str) -> float:
-    """Compute fraction of query keywords present in target text (with compound-term support)."""
+    """Compute fraction of query keywords present in target text (with alias & compound support)."""
     q_tokens = tokenize_keywords(query)
     if not q_tokens:
         return 0.0
-    t_tokens = tokenize_keywords(target)
+    t_tokens = tokenize_keywords(expand_academic_text(target))
     if not t_tokens:
         return 0.0
 
+    q_expanded_tokens = tokenize_keywords(expand_academic_text(query))
     matched = 0.0
     for qt in q_tokens:
         if qt in t_tokens:
@@ -234,7 +299,12 @@ def keyword_overlap_score(query: str, target: str) -> float:
             ]
             if sub_parts and any(sp in t_tokens for sp in sub_parts):
                 matched += 0.7
-    return min(1.0, matched / len(q_tokens))
+    base_score = matched / len(q_tokens)
+    if q_expanded_tokens != q_tokens:
+        exp_hits = sum(1 for t in q_expanded_tokens if t in t_tokens)
+        exp_score = exp_hits / len(q_expanded_tokens)
+        base_score = max(base_score, min(1.0, exp_score * 1.15))
+    return min(1.0, base_score)
 
 
 def chunk_document_pages(
@@ -329,7 +399,9 @@ def compute_similarity_matrix(
             ngram_range=(1, 2),
             min_df=1,
         )
-        all_texts = queries + corpus
+        expanded_queries = [expand_academic_text(q) for q in queries]
+        expanded_corpus = [expand_academic_text(c) for c in corpus]
+        all_texts = expanded_queries + expanded_corpus
         matrix = vectorizer.fit_transform(all_texts)
         q_mat = matrix[: len(queries)]
         c_mat = matrix[len(queries) :]
