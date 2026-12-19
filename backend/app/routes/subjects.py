@@ -7,6 +7,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.extensions import db
 from app.models.subject import Subject
+from app.services.document_storage import delete_with_documents
 
 subjects_bp = Blueprint("subjects", __name__)
 
@@ -223,14 +224,18 @@ def update_subject(subject_id: int):
 @login_required
 def delete_subject(subject_id: int):
     """Delete a subject owned by the authenticated user."""
-    subject = _get_owned_subject(subject_id)
+    subject = Subject.query.filter_by(
+        id=subject_id, user_id=current_user.id
+    ).with_for_update().first()
     if subject is None:
         return jsonify({"error": "Subject not found."}), 404
 
     try:
-        db.session.delete(subject)
-        db.session.commit()
-        return jsonify({"message": "Subject deleted successfully."}), 200
+        cleanup_pending = delete_with_documents(subject, subject.documents, current_user.id)
+        return jsonify({"message": "Subject deleted successfully.",
+                        "cleanup_pending": cleanup_pending}), 200
+    except (ValueError, OSError):
+        return jsonify({"error": "Could not safely delete the subject documents."}), 500
     except SQLAlchemyError:
         db.session.rollback()
         return jsonify({"error": "Database error occurred while deleting subject."}), 500

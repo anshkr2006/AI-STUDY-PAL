@@ -217,3 +217,90 @@ def test_document_user_isolation(client):
         ).status_code
         == 404
     )
+
+
+def _upload_notes(client):
+    result = client.post("/api/documents", data={
+        "file": (io.BytesIO(_build_pdf_bytes(["Database notes"])), "notes.pdf"),
+        "subject_id": str(client.alice_subject_id), "category": "notes",
+    }, headers=_csrf_headers(client))
+    assert result.status_code == 201
+    return result.get_json()["document"]["id"]
+
+
+def test_subject_delete_removes_only_owned_pdfs(client):
+    from pathlib import Path
+    from app.models.document import StudyDocument
+    _login_as(client, "alice@example.com")
+    ids = [_upload_notes(client), _upload_notes(client)]
+    paths = [Path(client.upload_dir) / str(d.user_id) / d.stored_filename
+             for d in (db.session.get(StudyDocument, i) for i in ids)]
+    unrelated = paths[0].parent / "unrelated.pdf"
+    unrelated.write_bytes(b"unrelated")
+    response = client.delete(f"/api/subjects/{client.alice_subject_id}", headers=_csrf_headers(client))
+    assert response.status_code == 200
+    assert all(not p.exists() for p in paths)
+    assert unrelated.read_bytes() == b"unrelated"
+
+
+def test_document_delete_rolls_back_file_when_commit_fails(client, monkeypatch):
+    from pathlib import Path
+    from sqlalchemy.exc import SQLAlchemyError
+    from app.models.document import StudyDocument
+    _login_as(client, "alice@example.com")
+    ident = _upload_notes(client)
+    doc = db.session.get(StudyDocument, ident)
+    path = Path(client.upload_dir) / str(doc.user_id) / doc.stored_filename
+    original = path.read_bytes()
+    with monkeypatch.context() as patch:
+        def fail():
+            raise SQLAlchemyError("commit failed")
+        patch.setattr(db.session, "commit", fail)
+        assert client.delete(f"/api/documents/{ident}", headers=_csrf_headers(client)).status_code == 500
+    assert path.read_bytes() == original
+    assert client.get(f"/api/documents/{ident}").status_code == 200
+
+
+def test_delete_rejects_unsafe_path_and_handles_rename_failure(client, monkeypatch):
+    from pathlib import Path
+    from app.models.document import StudyDocument
+    _login_as(client, "alice@example.com")
+    ident = _upload_notes(client)
+    doc = db.session.get(StudyDocument, ident)
+    filename = doc.stored_filename
+    outside = Path(client.upload_dir) / "outside.pdf"
+    outside.write_bytes(b"unrelated")
+    doc.stored_filename = "../outside.pdf"
+    db.session.commit()
+    assert client.delete(f"/api/documents/{ident}", headers=_csrf_headers(client)).status_code == 500
+    assert outside.read_bytes() == b"unrelated"
+    doc.stored_filename = filename
+    db.session.commit()
+    with monkeypatch.context() as patch:
+        def fail(*args):
+            raise PermissionError("locked")
+        patch.setattr(Path, "rename", fail)
+        assert client.delete(f"/api/documents/{ident}", headers=_csrf_headers(client)).status_code == 500
+    assert client.get(f"/api/documents/{ident}").status_code == 200
+    assert (Path(client.upload_dir) / str(doc.user_id) / filename).exists()
+
+
+def test_failed_final_unlink_reports_retained_private_file(client, monkeypatch):
+    from pathlib import Path
+    from app.models.document import StudyDocument
+    _login_as(client, "alice@example.com")
+    ident = _upload_notes(client)
+    doc = db.session.get(StudyDocument, ident)
+    path = Path(client.upload_dir) / str(doc.user_id) / doc.stored_filename
+    original = path.read_bytes()
+    with monkeypatch.context() as patch:
+        def fail(*args):
+            raise PermissionError("locked")
+        patch.setattr(Path, "unlink", fail)
+        response = client.delete(f"/api/documents/{ident}", headers=_csrf_headers(client))
+    assert response.status_code == 200
+    assert response.get_json()["cleanup_pending"] is True
+    assert not path.exists()
+    staged = list(path.parent.glob(f".{path.name}.*.pending-delete"))
+    assert len(staged) == 1 and staged[0].read_bytes() == original
+    assert client.get(f"/api/documents/{ident}").status_code == 404

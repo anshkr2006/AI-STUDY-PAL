@@ -13,6 +13,7 @@ from app.extensions import db
 from app.models.document import DOCUMENT_CATEGORIES, DocumentPage, StudyDocument
 from app.models.subject import Subject
 from app.services.pdf_extractor import extract_pdf_pages
+from app.services.document_storage import delete_with_documents, document_path
 
 documents_bp = Blueprint("documents", __name__)
 
@@ -28,12 +29,7 @@ def _get_owned_document(document_id: int) -> StudyDocument | None:
 
 def _document_disk_path(doc: StudyDocument) -> str:
     """Resolve the absolute on-disk path inside the private upload directory."""
-    upload_root = os.path.abspath(current_app.config["UPLOAD_FOLDER"])
-    user_dir = os.path.abspath(os.path.join(upload_root, str(doc.user_id)))
-    candidate = os.path.abspath(os.path.join(user_dir, doc.stored_filename))
-    if not candidate.startswith(user_dir + os.sep):
-        raise ValueError("Invalid stored document path.")
-    return candidate
+    return str(document_path(doc.user_id, doc.stored_filename))
 
 
 @documents_bp.route("", methods=["GET"])
@@ -108,7 +104,7 @@ def upload_document():
 
     subject = Subject.query.filter_by(
         id=subject_id, user_id=current_user.id
-    ).first()
+    ).with_for_update().first()
     if subject is None:
         return jsonify({"error": "Subject not found."}), 404
 
@@ -142,12 +138,12 @@ def upload_document():
             400,
         )
 
-    upload_root = os.path.abspath(current_app.config["UPLOAD_FOLDER"])
-    user_dir = os.path.join(upload_root, str(current_user.id))
-    os.makedirs(user_dir, exist_ok=True)
-
     stored_filename = f"{uuid.uuid4().hex}.pdf"
-    disk_path = os.path.join(user_dir, stored_filename)
+    try:
+        disk_path = str(document_path(current_user.id, stored_filename))
+        os.makedirs(os.path.dirname(disk_path), exist_ok=True)
+    except (ValueError, OSError):
+        return jsonify({"error": "Could not safely prepare upload storage."}), 500
 
     try:
         uploaded_file.save(disk_path)
@@ -279,18 +275,18 @@ def delete_document(document_id: int):
     if document is None:
         return jsonify({"error": "Document not found."}), 404
 
-    disk_path = None
-    try:
-        disk_path = _document_disk_path(document)
-    except ValueError:
-        disk_path = None
+    subject = Subject.query.filter_by(
+        id=document.subject_id, user_id=current_user.id
+    ).with_for_update().first()
+    document = _get_owned_document(document_id)
+    if subject is None or document is None:
+        return jsonify({"error": "Document not found."}), 404
 
     try:
-        db.session.delete(document)
-        db.session.commit()
-        if disk_path and os.path.exists(disk_path):
-            os.remove(disk_path)
-        return jsonify({"message": "Document deleted successfully."}), 200
+        cleanup_pending = delete_with_documents(document, [document], current_user.id)
+        return jsonify({"message": "Document deleted successfully.",
+                        "cleanup_pending": cleanup_pending}), 200
+    except (ValueError, OSError):
+        return jsonify({"error": "Could not safely delete the stored document."}), 500
     except SQLAlchemyError:
-        db.session.rollback()
         return jsonify({"error": "Database error occurred while deleting document."}), 500
