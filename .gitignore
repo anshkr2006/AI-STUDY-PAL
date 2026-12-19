@@ -10,6 +10,8 @@ backend/uploads/
 .venv/
 venv/
 .pytest_cache/
+backend/instance/models/
+*.onnx
 .coverage
 htmlcov/
 
