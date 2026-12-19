@@ -80,7 +80,7 @@ def postgres_app(tmp_path_factory):
 def test_migration_preserves_records_and_planner_api(postgres_app):
     user_id, subject_id, plan_id = postgres_app.test_ids
     with postgres_app.app_context():
-        assert db.session.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "15a7c9e2b401"
+        assert db.session.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "2b8e4c7a9103"
         existing = db.session.get(StudyPlan, plan_id)
         assert existing.user_id == user_id
         assert existing.tasks[0].topic_name == "Existing task"
