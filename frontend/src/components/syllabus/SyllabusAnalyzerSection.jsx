@@ -1,5 +1,6 @@
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { NewtonCradleLoader } from "../ui/NewtonCradleLoader";
 import { Skeleton } from "../ui";
 import { listDocuments } from "../../api/documents";
 import { listSubjects } from "../../api/subjects";
@@ -319,6 +320,19 @@ export function SyllabusAnalyzerSection() {
           </div>
         )}
       </section>
+
+      {(isExtracting || isAnalyzing) && (
+        <section className="rounded-2xl border border-border-token glass-surface p-8 shadow-xl">
+          <NewtonCradleLoader
+            label={isExtracting ? "Extracting syllabus topics..." : "Analyzing syllabus coverage..."}
+            description={
+              isExtracting
+                ? "Parsing units, headings, and canonical topics from your PDF."
+                : "Comparing lecture notes and references against your syllabus."
+            }
+          />
+        </section>
+      )}
 
       {/* Editable Extracted Topics */}
       {editableUnits.length > 0 && (

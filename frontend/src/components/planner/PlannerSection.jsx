@@ -1,5 +1,6 @@
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { NewtonCradleLoader } from "../ui/NewtonCradleLoader";
 
 function priorityBadgeInfo(task) {
   const label =
@@ -291,6 +292,15 @@ export function PlannerSection() {
           </form>
         )}
       </section>
+
+      {isCreating && (
+        <section className="rounded-2xl border border-border-token glass-surface p-8 shadow-xl">
+          <NewtonCradleLoader
+            label="Generating your study plan..."
+            description="Ordering prerequisites, balancing daily capacity, and reserving revision time."
+          />
+        </section>
+      )}
 
       {activePlan && (
         <section className="rounded-2xl border border-border-token glass-surface p-6 shadow-xl space-y-4">

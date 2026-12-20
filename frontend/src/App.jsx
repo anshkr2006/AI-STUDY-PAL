@@ -3,7 +3,7 @@ import { Suspense, lazy } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { AmbientMesh } from "./components/ui/AmbientMesh";
-import { Skeleton } from "./components/ui/Skeleton";
+import { NewtonCradleLoader } from "./components/ui/NewtonCradleLoader";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { ThemeProvider } from "./context/ThemeContext";
 
@@ -23,10 +23,12 @@ const DashboardPage = lazy(() =>
 function PageFallback() {
   return (
     <main className="min-h-screen flex items-center justify-center p-6 text-text-muted">
-      <div className="glass-surface w-full max-w-sm rounded-3xl p-6 space-y-3">
-        <Skeleton className="h-5 w-1/2 rounded-lg" />
-        <Skeleton className="h-10 w-full rounded-xl" />
-        <Skeleton className="h-10 w-4/5 rounded-xl" />
+      <div className="glass-surface w-full max-w-sm rounded-3xl p-8">
+        <NewtonCradleLoader
+          size="md"
+          label="Loading AI Study Pal..."
+          description="Preparing your adaptive workspace."
+        />
       </div>
     </main>
   );

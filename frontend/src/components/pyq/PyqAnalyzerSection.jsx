@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { NewtonCradleLoader } from "../ui/NewtonCradleLoader";
 import { Skeleton } from "../ui";
 import { listDocuments } from "../../api/documents";
 import {
@@ -251,6 +252,15 @@ export function PyqAnalyzerSection() {
           </div>
         )}
       </section>
+
+      {isAnalyzing && (
+        <section className="rounded-2xl border border-border-token glass-surface p-8 shadow-xl">
+          <NewtonCradleLoader
+            label="Analyzing previous year papers..."
+            description="Extracting questions, detecting repeated concept clusters, and balancing topic marks."
+          />
+        </section>
+      )}
 
       {activeAnalysis && analytics && (
         <div className="space-y-6">

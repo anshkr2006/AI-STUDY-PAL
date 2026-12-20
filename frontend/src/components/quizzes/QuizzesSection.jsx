@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { NewtonCradleLoader } from "../ui/NewtonCradleLoader";
 import { Skeleton } from "../ui";
 import { AiOptInBar } from "../ui/AiOptInBar";
 import { useAuth } from "../../context/AuthContext";
@@ -330,6 +331,15 @@ export function QuizzesSection() {
               </button>
             </div>
           </form>
+        )}
+        {isStarting && (
+          <div className="mt-4 pt-4 border-t border-border-token">
+            <NewtonCradleLoader
+              size="sm"
+              label="Generating practice quiz..."
+              description="Building grounded questions and plausible distractors."
+            />
+          </div>
         )}
         {subjects.length > 0 && (
           <div className="mt-4">

@@ -259,6 +259,50 @@ html[data-theme="light"] {
   }
 }
 
+/* Newton's Cradle realistic pendulum momentum transfer */
+@keyframes newton-swing-left {
+  0% {
+    transform: rotate(0deg);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  25% {
+    transform: rotate(30deg);
+    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
+  }
+  50% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes newton-swing-right {
+  0% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(0deg);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  75% {
+    transform: rotate(-30deg);
+    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .newton-arm-left {
+    animation: newton-swing-left 1.45s infinite;
+  }
+  .newton-arm-right {
+    animation: newton-swing-right 1.45s infinite;
+  }
+}
+
 /* Transitional theme helpers for unrefactored legacy modules (zero !important) */
 html[data-theme="light"] .text-white:where(:not(.bg-accent):not(.bg-indigo-600):not(.bg-indigo-500):not(.bg-rose-600)) {
   color: var(--text);
