@@ -7,7 +7,7 @@
 ## Checklist
 
 - [x] **Step 0 — Safety & checkpoints**: Verified branch/HEAD (`9b21915`), created `feature/academic-quality`, initialized `PHASE_6_PROGRESS.md`.
-- [ ] **Step 1 — Centralized Topic Matching**: Canonical syllabus topic resolution with abbreviations, aliases, semantic similarity, ambiguous-match confirmation, autocomplete API, and duplicate-topic prevention.
+- [x] **Step 1 — Centralized Topic Matching**: Implemented `backend/app/services/topic_matcher.py` with abbreviation expansion (`sram`, `dram`, `kmap`, `fsm`, `bcnf`, etc.), canonical resolution (`exact`/`matched`/`ambiguous`/`custom`), autocomplete suggestions, and duplicate prevention. Verified with `tests/test_topic_matcher.py` (`5/5 passed`).
 - [ ] **Step 2 — AI Viva Grading**: Filter out syllabus metadata / assignment prompts / question-only PYQs from grading references; prioritize explanatory notes; prevent duplicate session questions; optional consented Gemini rubric evaluation + actionable feedback + ideal answer; abstain on insufficient evidence.
 - [ ] **Step 3 — Intelligent Quiz Generation**: Filter document metadata & generic word blanks; reject meaningless distractors (e.g. course codes like `ecl255`); optional consented Gemini batch MCQ generation with strict server-side validation; preserve answer confidentiality before submission.
 - [ ] **Step 4 — Smart Revision**: Unique, specific active-recall questions with concise answers from explanatory notes; deduplication against batch & existing user cards; optional consented Gemini batch generation; preserve SM-2 scheduling and history.
