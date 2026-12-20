@@ -6,9 +6,15 @@ import os
 from datetime import date, datetime, timedelta, timezone
 from typing import Iterator, Sequence
 
-from app.extensions import db
-from app.models.mentor import MentorUsage
 from app.services import gemini_provider
+from app.services.ai_quota import (
+    DEFAULT_DAILY_GLOBAL_LIMIT,
+    DEFAULT_DAILY_USER_LIMIT,
+    get_daily_global_limit,
+    get_daily_user_limit,
+    get_quota_status,
+    record_usage,
+)
 from app.services.mentor_context import build_mentor_context, format_history_for_prompt
 
 DEFAULT_DAILY_USER_LIMIT = 50
