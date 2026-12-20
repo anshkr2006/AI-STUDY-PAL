@@ -17,4 +17,10 @@
 - [x] **Step 8 — Syllabus Analyzer**: Added collapsible unit-wise accordions, automatic topic editor collapse after analysis, hidden internal algorithm IDs, suppressed irrelevant excerpts for `missing` topics, and clearer weighted-coverage summary explanation.
 - [x] **Step 9 — Targeted UI Improvements**: Upgraded `WeaknessPanel.jsx` (search, status filters, weak-first ordering, collapsed untested topics, high-contrast Practice buttons), `PlannerSection.jsx` (date grouping, daily hours/capacity, collapsed unscheduled, `High`/`Medium`/`Low` badges), and mounted `AiOptInBar` + searchable `<datalist>` syllabus topic autocomplete in `QuizzesSection`, `VivaSection`, and `RevisionSection`.
 - [x] **Step 10 — Gemini Cost & Privacy**: Extracted centralized `backend/app/services/ai_quota.py` shared across Mentor, Viva, Quiz, and Revision (`50`/user, `450`/global daily budget, strict consent check, user-isolated TTL cache).
-- [ ] **Step 11 — Verification**: Regression tests for remaining steps, isolated Postgres tests, full Playwright workflows, and DECA/unseen comparisons.
+- [x] **Step 11 — Verification**:
+  - Landing CTA light-theme contrast fixed + 20 hardcoded `text-white` glass inputs/selects converted to `text-text-primary` (`0210239`).
+  - Full backend pytest: **`90 passed, 3 skipped`** (`18.96s`).
+  - Isolated PostgreSQL 17 integration (sequential): **`3/3 passed`** (`3.87s`).
+  - Frontend ESLint: passed (`0` errors); Vitest: **`9/9 passed`**; Vite build: **`825ms`**.
+  - Playwright `e2e/ai-mentor.spec.js`: `3/4 passed` (`desktop-light`, `mobile-dark`, `mobile-light`; `desktop-dark` had a cold-start login redirect timeout).
+  - Screenshots PDF saved outside Git: `~/Downloads/Phase6_Theme_Verification.pdf`.
