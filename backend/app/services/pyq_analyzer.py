@@ -142,7 +142,7 @@ def extract_questions_from_document(
 
 
 _NUMERICAL_Q_RE = re.compile(
-    r"\b(?:find\s+the\s+sum|calculate|convert\s+decimal|simplify\s+f\s*\(|check\s+whether\s+r\s*\(|minterms|evaluate\s+for\s+[a-z]\s*=|cin\s*=)\b",
+    r"\b(?:find\s+the\s+sum|sum\s+and\s+carry|carry\s+out|calculate|convert\s+(?:decimal|binary|octal|hex|gray)|binary\s+to\s+gray|gray\s+to\s+binary|simplify\s+f\s*\(|check\s+whether\s+r\s*\(|minterms|evaluate\s+for\s+[a-z]\s*=|cin\s*=|cout\s*=)\b",
     re.IGNORECASE,
 )
 
@@ -177,12 +177,25 @@ def analyze_pyq_questions(
             first_sentence = re.split(r"[.?!]\s+", q_texts[idx], maxsplit=1)[0]
             scored_topics: list[tuple[float, dict[str, str]]] = []
             for t_idx, t_info in enumerate(syllabus_topics):
+                t_name = t_info["topic_name"]
+                t_low = t_name.lower()
+                q_low = q_texts[idx].lower()
                 vec = float(sim_matrix[idx, t_idx])
-                kw = keyword_overlap_score(t_info["topic_name"], q_texts[idx])
-                primary_kw = keyword_overlap_score(t_info["topic_name"], first_sentence)
+                kw = keyword_overlap_score(t_name, q_texts[idx])
+                primary_kw = keyword_overlap_score(t_name, first_sentence)
                 score = 0.40 * vec + 0.45 * kw + 0.15 * primary_kw
-                if generic_qualifier_re.search(t_info["topic_name"]):
+                if generic_qualifier_re.search(t_name):
                     score *= 0.85
+                # Targeted domain disambiguation without hardcoding answers
+                if "gray" in q_low and "gray" in t_low:
+                    score += 0.25
+                elif "gray" in q_low and "encoder" in t_low and "gray" not in t_low:
+                    score *= 0.65
+                if "full adder" in q_low and "full adder" in t_low:
+                    score += 0.20
+                if ("moore" in q_low or "mealy" in q_low) and ("moore" in t_low or "mealy" in t_low):
+                    if any(w in q_low for w in ("compare", "differentiate", "difference", "vs", "versus")):
+                        score += 0.20
                 scored_topics.append((score, t_info))
                 if score > best_score:
                     best_score = score

@@ -11,10 +11,14 @@ export function startVivaSession(payload) {
   });
 }
 
-export function submitVivaAnswer(sessionId, answer) {
+export function submitVivaAnswer(sessionId, answer, { useExternalAi = false, externalConsent = false } = {}) {
   return apiRequest(`/api/viva/sessions/${sessionId}/answer`, {
     method: "POST",
-    body: { answer },
+    body: {
+      answer,
+      use_external_ai: useExternalAi,
+      external_consent: externalConsent,
+    },
   });
 }
 
