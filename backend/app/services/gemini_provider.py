@@ -10,6 +10,9 @@ from __future__ import annotations
 
 import logging
 import os
+import queue
+import threading
+import time
 from dataclasses import dataclass
 from typing import Iterator
 
@@ -17,6 +20,8 @@ logger = logging.getLogger(__name__)
 
 DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
 DEFAULT_TIMEOUT_SECONDS = 25
+DEFAULT_FIRST_TOKEN_TIMEOUT_SECONDS = 12
+DEFAULT_OVERALL_TIMEOUT_SECONDS = 45
 DEFAULT_MAX_OUTPUT_TOKENS = 1200
 
 
@@ -36,6 +41,22 @@ def get_gemini_timeout_seconds() -> int:
         return max(5, min(val, 60))
     except ValueError:
         return DEFAULT_TIMEOUT_SECONDS
+
+
+def get_first_token_timeout_seconds() -> float:
+    try:
+        val = float(os.getenv("GEMINI_FIRST_TOKEN_TIMEOUT_SECONDS", str(DEFAULT_FIRST_TOKEN_TIMEOUT_SECONDS)))
+        return max(3.0, min(val, 45.0))
+    except ValueError:
+        return float(DEFAULT_FIRST_TOKEN_TIMEOUT_SECONDS)
+
+
+def get_overall_timeout_seconds() -> float:
+    try:
+        val = float(os.getenv("GEMINI_OVERALL_TIMEOUT_SECONDS", str(DEFAULT_OVERALL_TIMEOUT_SECONDS)))
+        return max(8.0, min(val, 120.0))
+    except ValueError:
+        return float(DEFAULT_OVERALL_TIMEOUT_SECONDS)
 
 
 def get_gemini_max_output_tokens() -> int:
@@ -152,6 +173,72 @@ def stream_text(
         text = getattr(chunk, "text", None)
         if text:
             yield text
+
+
+def stream_text_with_timeouts(
+    *,
+    system_instruction: str,
+    prompt: str,
+    model: str | None = None,
+    max_output_tokens: int | None = None,
+    temperature: float = 0.35,
+    first_token_timeout: float | None = None,
+    overall_timeout: float | None = None,
+) -> Iterator[str]:
+    """Stream Gemini text chunks with strict first-token and overall deadlines.
+
+    Prevents hung network sockets or stalled SDK streams from leaving the UI
+    stuck on "Thinking..." indefinitely.
+    """
+    ft_timeout = first_token_timeout if first_token_timeout is not None else get_first_token_timeout_seconds()
+    total_timeout = overall_timeout if overall_timeout is not None else get_overall_timeout_seconds()
+    deadline = time.monotonic() + total_timeout
+
+    q: queue.Queue[tuple[str, object]] = queue.Queue()
+    stop_event = threading.Event()
+
+    def _producer() -> None:
+        try:
+            for chunk in stream_text(
+                system_instruction=system_instruction,
+                prompt=prompt,
+                model=model,
+                max_output_tokens=max_output_tokens,
+                temperature=temperature,
+            ):
+                if stop_event.is_set():
+                    break
+                q.put(("chunk", chunk))
+            q.put(("done", None))
+        except Exception as exc:
+            q.put(("error", exc))
+
+    worker = threading.Thread(target=_producer, daemon=True)
+    worker.start()
+
+    got_first = False
+    try:
+        while True:
+            remaining_total = deadline - time.monotonic()
+            if remaining_total <= 0:
+                raise TimeoutError("Overall request timeout exceeded while waiting for Gemini.")
+            wait_s = min(ft_timeout, remaining_total) if not got_first else min(15.0, remaining_total)
+            try:
+                kind, payload = q.get(timeout=wait_s)
+            except queue.Empty as exc:
+                if not got_first:
+                    raise TimeoutError("First response timeout exceeded while waiting for Gemini.") from exc
+                raise TimeoutError("Stream stalled while waiting for Gemini.") from exc
+
+            if kind == "chunk":
+                got_first = True
+                yield str(payload)
+            elif kind == "done":
+                break
+            elif kind == "error":
+                raise payload  # type: ignore[misc]
+    finally:
+        stop_event.set()
 
 
 def verify_connectivity() -> dict[str, object]:

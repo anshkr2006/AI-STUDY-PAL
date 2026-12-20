@@ -252,76 +252,103 @@ def _stream_turn_response(
     conv_title = conv.title
 
     def event_stream():
-        yield _sse(
-            "start",
-            {
-                "conversation_id": conv_id,
-                "conversation_title": conv_title,
-                "user_message": user_msg_dict,
-                "assistant_message_id": assistant_msg_id,
-            },
-        )
         citations = []
         disclosure = None
-        for evt in stream_mentor_reply(
-            user_id=user_id,
-            query=query,
-            subject_id=conv_subject_id,
-            history_messages=prior_messages,
-            language_preference=conv_lang,
-            use_external_ai=use_external_ai,
-            external_consent=external_consent,
-            user_saved_consent=user_saved_consent,
-        ):
-            name = evt["event"]
-            data = evt["data"]
-            if name == "meta":
-                citations = data.get("citations") or []
-                disclosure = data.get("context_disclosure")
-                yield _sse("meta", data)
-            elif name == "token":
-                yield _sse("token", data)
-            elif name == "done":
-                msg = db.session.get(MentorMessage, assistant_msg_id)
-                if msg is not None and msg.status != "stopped":
-                    msg.content = str(data.get("content") or "")
-                    msg.status = str(data.get("status") or "completed")
-                    msg.provider_used = data.get("provider_used")
-                    msg.model_name = data.get("model_name")
-                    msg.ai_generated = bool(data.get("ai_generated"))
-                    msg.citations_json = citations
-                    msg.context_disclosure_json = disclosure
-                    msg.error_code = data.get("error_code")
-                    msg.error_message = data.get("error_message")
-                    msg.input_tokens_est = int(data.get("input_tokens_est") or 0)
-                    msg.output_tokens_est = int(data.get("output_tokens_est") or 0)
-                    conv_row = db.session.get(MentorConversation, conv_id)
-                    if conv_row is not None:
-                        conv_row.updated_at = datetime.now(timezone.utc)
-                    db.session.commit()
-                    yield _sse(
-                        "done",
-                        {
-                            "message": msg.to_dict(),
-                            "quota": data.get("quota"),
-                            "conversation_title": conv_title,
-                        },
-                    )
-                elif msg is not None:
-                    yield _sse(
-                        "done",
-                        {
-                            "message": msg.to_dict(),
-                            "quota": data.get("quota"),
-                            "conversation_title": conv_title,
-                        },
-                    )
+        try:
+            yield _sse(
+                "start",
+                {
+                    "conversation_id": conv_id,
+                    "conversation_title": conv_title,
+                    "user_message": user_msg_dict,
+                    "assistant_message_id": assistant_msg_id,
+                },
+            )
+            for evt in stream_mentor_reply(
+                user_id=user_id,
+                query=query,
+                subject_id=conv_subject_id,
+                history_messages=prior_messages,
+                language_preference=conv_lang,
+                use_external_ai=use_external_ai,
+                external_consent=external_consent,
+                user_saved_consent=user_saved_consent,
+            ):
+                name = evt["event"]
+                data = evt["data"]
+                if name == "meta":
+                    citations = data.get("citations") or []
+                    disclosure = data.get("context_disclosure")
+                    yield _sse("meta", data)
+                elif name == "status":
+                    yield _sse("status", data)
+                elif name == "token":
+                    yield _sse("token", data)
+                elif name == "done":
+                    msg = db.session.get(MentorMessage, assistant_msg_id)
+                    if msg is not None and msg.status != "stopped":
+                        msg.content = str(data.get("content") or "")
+                        msg.status = str(data.get("status") or "completed")
+                        msg.provider_used = data.get("provider_used")
+                        msg.model_name = data.get("model_name")
+                        msg.ai_generated = bool(data.get("ai_generated"))
+                        msg.citations_json = citations
+                        msg.context_disclosure_json = disclosure
+                        msg.error_code = data.get("error_code")
+                        msg.error_message = data.get("error_message")
+                        msg.input_tokens_est = int(data.get("input_tokens_est") or 0)
+                        msg.output_tokens_est = int(data.get("output_tokens_est") or 0)
+                        conv_row = db.session.get(MentorConversation, conv_id)
+                        if conv_row is not None:
+                            conv_row.updated_at = datetime.now(timezone.utc)
+                        db.session.commit()
+                        yield _sse(
+                            "done",
+                            {
+                                "message": msg.to_dict(),
+                                "quota": data.get("quota"),
+                                "conversation_title": conv_title,
+                            },
+                        )
+                    elif msg is not None:
+                        yield _sse(
+                            "done",
+                            {
+                                "message": msg.to_dict(),
+                                "quota": data.get("quota"),
+                                "conversation_title": conv_title,
+                            },
+                        )
+        except Exception:
+            db.session.rollback()
+            msg = db.session.get(MentorMessage, assistant_msg_id)
+            if msg is not None and msg.status == "streaming":
+                msg.status = "failed"
+                msg.error_code = "stream_error"
+                msg.error_message = "Mentor stream interrupted unexpectedly. Please click Retry."
+                if not msg.content:
+                    msg.content = "Sorry, I hit an unexpected error while generating this reply. Please click Retry."
+                db.session.commit()
+                yield _sse(
+                    "done",
+                    {
+                        "message": msg.to_dict(),
+                        "quota": get_quota_status(user_id),
+                        "conversation_title": conv_title,
+                    },
+                )
+            else:
+                yield _sse(
+                    "error",
+                    {"error": "Mentor stream interrupted unexpectedly. Please click Retry."},
+                )
 
     return Response(
         stream_with_context(event_stream()),
         mimetype="text/event-stream",
         headers={
             "Cache-Control": "no-cache, no-transform",
+            "Connection": "keep-alive",
             "X-Accel-Buffering": "no",
         },
     )

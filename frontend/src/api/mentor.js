@@ -92,35 +92,48 @@ async function consumeSseStream(path, body, { signal, onEvent }) {
 
   const decoder = new TextDecoder();
   let buffer = "";
+  let receivedDone = false;
+
+  const dispatchBlock = (rawBlock) => {
+    let eventName = "message";
+    const dataLines = [];
+    for (const line of rawBlock.split("\n")) {
+      if (line.startsWith("event:")) {
+        eventName = line.slice(6).trim();
+      } else if (line.startsWith("data:")) {
+        dataLines.push(line.slice(5).trim());
+      }
+    }
+    if (!dataLines.length) return;
+    try {
+      const parsed = JSON.parse(dataLines.join("\n"));
+      if (eventName === "done") receivedDone = true;
+      onEvent(eventName, parsed);
+    } catch {
+      // ignore malformed chunk
+    }
+  };
 
   while (true) {
     const { done, value } = await reader.read();
     if (done) break;
-    buffer += decoder.decode(value, { stream: true });
+    buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, "\n");
 
     let sepIndex;
     while ((sepIndex = buffer.indexOf("\n\n")) !== -1) {
       const rawBlock = buffer.slice(0, sepIndex);
       buffer = buffer.slice(sepIndex + 2);
-
-      let eventName = "message";
-      const dataLines = [];
-      for (const line of rawBlock.split("\n")) {
-        if (line.startsWith("event:")) {
-          eventName = line.slice(6).trim();
-        } else if (line.startsWith("data:")) {
-          dataLines.push(line.slice(5).trim());
-        }
-      }
-      if (!dataLines.length) continue;
-      try {
-        const parsed = JSON.parse(dataLines.join("\n"));
-        onEvent(eventName, parsed);
-      } catch {
-        // ignore malformed chunk
-      }
+      dispatchBlock(rawBlock);
     }
   }
+
+  // Flush any trailing buffered event at EOF
+  const tail = buffer.trim();
+  if (tail) {
+    dispatchBlock(tail);
+  }
+
+  return { receivedDone };
 }
 
 export function streamMentorMessage(

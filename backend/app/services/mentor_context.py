@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from collections import Counter
 from datetime import date
+import re
 from typing import Sequence
 
 from app.models.document import StudyDocument
@@ -32,6 +33,17 @@ MAX_PYQ_ITEMS = 8
 MAX_WEAK_CONCEPTS = 8
 MAX_PLAN_TASKS = 8
 MAX_REVISION_ITEMS = 6
+
+_GREETING_RE = re.compile(
+    r"^\s*(hi+|hello+|hey+|hlo|namaste|namaskar|yo+|sup|ok+|okay|thanks|thank\s+you|thx|bye|good\s+(morning|afternoon|evening|night))[!.\s,?]*$",
+    re.IGNORECASE,
+)
+
+
+def is_lightweight_message(query: str) -> bool:
+    """Return True for brief greetings/acknowledgements that don't need RAG/DB scans."""
+    cleaned = (query or "").strip()
+    return bool(cleaned and len(cleaned) <= 32 and _GREETING_RE.match(cleaned))
 
 
 def _estimate_tokens(text: str) -> int:
@@ -154,6 +166,42 @@ def build_mentor_context(
     subjects = subjects_q.order_by(Subject.name.asc()).all()
     subject_ids = [s.id for s in subjects]
     subject_map = {s.id: s for s in subjects}
+
+    if is_lightweight_message(query):
+        system_instruction = (
+            "You are AI Study Pal V2's friendly Personalized Academic Mentor. "
+            "Reply briefly and warmly in the student's language (English, Hindi, or Hinglish), "
+            "and offer to help with their notes, syllabus gaps, PYQs, or exam prep. "
+            f"Preferred language setting: {language_preference}."
+        )
+        return {
+            "system_instruction": system_instruction,
+            "context_text": "No document excerpts were retrieved for this greeting.",
+            "citations": [],
+            "context_disclosure": {
+                "subject_scope": subject_map[subject_id].name if subject_id in subject_map else "All subjects",
+                "subjects_included": [s.name for s in subjects[:8]],
+                "note_chunks": 0,
+                "retrieval_backend": "skipped_greeting",
+                "syllabus_missing_topics": 0,
+                "pyq_questions": 0,
+                "quiz_attempts_summarized": 0,
+                "weak_concepts": 0,
+                "pending_study_tasks": 0,
+                "revision_due_cards": 0,
+                "embedding_runtime": "skipped",
+            },
+            "structured": {
+                "subjects": [],
+                "missing_topics": [],
+                "pyq_items": [],
+                "quiz_summary": {"attempts": 0, "avg_accuracy_pct": None},
+                "weak_concepts": [],
+                "plan_tasks": [],
+                "revision_summary": {"total_cards": 0, "due_now": 0, "recent_reviews": 0, "due_topics": []},
+            },
+            "input_tokens_est": _estimate_tokens(system_instruction + query),
+        }
 
     # 1. Retrieved lecture-note chunks (ONNX MiniLM-L6-v2 with fallback)
     citations, retrieval_backend = _retrieve_note_chunks(query, user_id, subject_ids)

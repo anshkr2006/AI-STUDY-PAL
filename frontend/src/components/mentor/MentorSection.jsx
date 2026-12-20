@@ -78,6 +78,7 @@ export function MentorSection() {
   const [draft, setDraft] = useState("");
   const [isStreaming, setIsStreaming] = useState(false);
   const [streamingMsgId, setStreamingMsgId] = useState(null);
+  const [streamStage, setStreamStage] = useState("Thinking…");
   const [copiedId, setCopiedId] = useState(null);
 
   const [editingConvId, setEditingConvId] = useState(null);
@@ -314,6 +315,7 @@ export function MentorSection() {
       if (eventName === "start") {
         currentAssistantId = data.assistant_message_id;
         setStreamingMsgId(currentAssistantId);
+        setStreamStage("Checking your study notes…");
         setConversations((prev) =>
           prev.map((c) =>
             c.id === convId ? { ...c, title: data.conversation_title || c.title } : c
@@ -357,6 +359,10 @@ export function MentorSection() {
               : m
           )
         );
+      } else if (eventName === "status") {
+        if (data.stage === "generating") {
+          setStreamStage("Waiting for Gemini…");
+        }
       } else if (eventName === "token") {
         partialRef.current += data.delta || "";
         const snapshot = partialRef.current;
@@ -399,10 +405,13 @@ export function MentorSection() {
 
     const controller = new AbortController();
     abortRef.current = controller;
+    setStreamStage("Starting…");
+    let latestMsgId = null;
 
     try {
       const convId = await ensureConversation();
-      await streamMentorMessage(
+      const baseHandler = runStreamHandlers(convId);
+      const result = await streamMentorMessage(
         convId,
         {
           content,
@@ -411,12 +420,41 @@ export function MentorSection() {
         },
         {
           signal: controller.signal,
-          onEvent: runStreamHandlers(convId),
+          onEvent: (eventName, data) => {
+            if (eventName === "start" && data?.assistant_message_id) {
+              latestMsgId = data.assistant_message_id;
+            }
+            baseHandler(eventName, data);
+          },
         }
       );
+      if (!result?.receivedDone && latestMsgId) {
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === latestMsgId && m.status === "streaming"
+              ? {
+                  ...m,
+                  status: "failed",
+                  error_message:
+                    "Connection closed before the response finished. Please click Retry.",
+                }
+              : m
+          )
+        );
+      }
     } catch (err) {
       if (err?.name !== "AbortError") {
-        setError(err instanceof Error ? err.message : "Failed to get mentor response.");
+        const msg = err instanceof Error ? err.message : "Failed to get mentor response.";
+        setError(msg);
+        if (latestMsgId) {
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === latestMsgId && m.status === "streaming"
+                ? { ...m, status: "failed", error_message: msg }
+                : m
+            )
+          );
+        }
       }
     } finally {
       setIsStreaming(false);
@@ -454,7 +492,7 @@ export function MentorSection() {
     const controller = new AbortController();
     abortRef.current = controller;
     try {
-      await retryMentorMessage(
+      const result = await retryMentorMessage(
         activeConvId,
         messageId,
         { useExternalAi, externalConsent: requestConsent },
@@ -463,9 +501,31 @@ export function MentorSection() {
           onEvent: runStreamHandlers(activeConvId, messageId),
         }
       );
+      if (!result?.receivedDone) {
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === messageId && m.status === "streaming"
+              ? {
+                  ...m,
+                  status: "failed",
+                  error_message:
+                    "Connection closed before the retry finished. Please try again.",
+                }
+              : m
+          )
+        );
+      }
     } catch (err) {
       if (err?.name !== "AbortError") {
-        setError(err instanceof Error ? err.message : "Retry failed.");
+        const msg = err instanceof Error ? err.message : "Retry failed.";
+        setError(msg);
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === messageId && m.status === "streaming"
+              ? { ...m, status: "failed", error_message: msg }
+              : m
+          )
+        );
       }
     } finally {
       setIsStreaming(false);
@@ -927,7 +987,7 @@ export function MentorSection() {
                         ) : msg.status === "streaming" ? (
                           <div className="flex items-center gap-2 text-xs text-text-muted">
                             <Loader2 className="h-3.5 w-3.5 animate-spin text-accent" />
-                            Thinking…
+                            <span>{streamStage}</span>
                           </div>
                         ) : null}
 

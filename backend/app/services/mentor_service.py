@@ -250,7 +250,8 @@ def stream_mentor_reply(
 
     accumulated: list[str] = []
     try:
-        for chunk in gemini_provider.stream_text(
+        yield {"event": "status", "data": {"stage": "generating"}}
+        for chunk in gemini_provider.stream_text_with_timeouts(
             system_instruction=str(context_bundle["system_instruction"]),
             prompt=full_prompt,
             model=model_name,
