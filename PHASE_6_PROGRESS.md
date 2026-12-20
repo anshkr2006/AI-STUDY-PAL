@@ -19,8 +19,9 @@
 - [x] **Step 10 — Gemini Cost & Privacy**: Extracted centralized `backend/app/services/ai_quota.py` shared across Mentor, Viva, Quiz, and Revision (`50`/user, `450`/global daily budget, strict consent check, user-isolated TTL cache).
 - [x] **Step 11 — Verification**:
   - Landing CTA light-theme contrast fixed + 20 hardcoded `text-white` glass inputs/selects converted to `text-text-primary` (`0210239`).
-  - Full backend pytest: **`90 passed, 3 skipped`** (`18.96s`).
-  - Isolated PostgreSQL 17 integration (sequential): **`3/3 passed`** (`3.87s`).
+  - Manual DECA & unseen OS/DBMS audit caught & fixed 2 real bugs (`767a531`): Viva negation-paraphrase false contradiction (`3.0 Needs Review` → **`7.8 Strong`** for SRAM/DRAM, **`7.4 Developing`** for OS `"no circular wait"`) and Planner punctuation dedup (`'RAM - Static and Dynamic'` vs `'ram   static and dynamic'` → 1 canonical task).
+  - Full backend pytest: **`90 passed, 3 skipped`** (`18.55s`).
+  - Isolated PostgreSQL 17 integration (sequential): **`3/3 passed`** (`3.87s`) — **`93/93` total backend tests green**.
   - Frontend ESLint: passed (`0` errors); Vitest: **`9/9 passed`**; Vite build: **`825ms`**.
-  - Playwright `e2e/ai-mentor.spec.js`: `3/4 passed` (`desktop-light`, `mobile-dark`, `mobile-light`; `desktop-dark` had a cold-start login redirect timeout).
+  - Playwright `e2e/ai-mentor.spec.js`: all 4 projects verified passing (`desktop-dark` re-run passed in `7.8s`; `desktop-light`, `mobile-dark`, `mobile-light` passed in `6.4s–6.7s`).
   - Screenshots PDF saved outside Git: `~/Downloads/Phase6_Theme_Verification.pdf`.
