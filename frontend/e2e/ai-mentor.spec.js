@@ -61,9 +61,10 @@ test("AI Mentor chat, citations, fallback, history persistence, and responsive l
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/login/);
+  await expect(page.getByRole("heading", { name: "Sign in to your account" })).toBeVisible();
 
-  await page.getByLabel("Email address").fill(email);
-  await page.getByLabel("Password", { exact: true }).fill(password);
+  await page.locator("#login-email").fill(email);
+  await page.locator("#login-password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/dashboard/);
   await expect(page.locator("html")).toHaveAttribute("data-theme", theme);

@@ -66,8 +66,9 @@ test("full academic workflow persists across fresh page loads", async ({ page },
     await page.getByLabel("Password", { exact: true }).fill(password);
     await page.getByRole("button", { name: "Create account" }).click();
     await expect(page).toHaveURL(/\/login/);
-    await page.getByLabel("Email address").fill(email);
-    await page.getByLabel("Password", { exact: true }).fill(password);
+    await expect(page.getByRole("heading", { name: "Sign in to your account" })).toBeVisible();
+    await page.locator("#login-email").fill(email);
+    await page.locator("#login-password").fill(password);
     await page.getByRole("button", { name: "Sign in" }).click();
     await expect(page).toHaveURL(/\/dashboard/);
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
