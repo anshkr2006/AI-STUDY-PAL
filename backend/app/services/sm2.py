@@ -37,12 +37,36 @@ def apply_sm2(
     return new_reps, new_interval, new_ef, next_date
 
 
+def _build_specific_prompt(topic_name: str, fact: str, card_index: int) -> str:
+    """Create a varied, content-specific active-recall prompt (never repeats one generic question)."""
+    fl = fact.lower()
+    if any(k in fl for k in ("whereas", "unlike", "while ", "compared to", "faster than", "volatile")):
+        return f"In {topic_name}, how do the compared concepts or mechanisms differ?"
+    if any(k in fl for k in ("used for", "used to", "application", "allows", "prevents", "ensures")):
+        return f"What practical purpose or problem does this property of {topic_name} address?"
+    if any(k in fl for k in ("formula", "=", "ratio", "calculated", "equation")):
+        return f"State the key relationship or formula associated with {topic_name}."
+    templates = [
+        f"Explain the core mechanism behind {topic_name}.",
+        f"What key constraint or requirement applies to {topic_name}?",
+        f"Why is this specific behavior important when working with {topic_name}?",
+        f"Summarize the defining rule for {topic_name} in your own words.",
+        f"What happens during a typical operation involving {topic_name}?",
+    ]
+    return templates[card_index % len(templates)]
+
+
+def _norm_text(text: str) -> str:
+    return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9\s]", " ", (text or "").lower())).strip()
+
+
 def generate_flashcards_from_pages(
     topic_name: str,
     count: int,
     document_pages: Sequence[dict[str, object]],
+    existing_prompts: Sequence[str] | None = None,
 ) -> list[dict[str, object]]:
-    """Generate study-material-grounded flashcards for a topic."""
+    """Generate unique, study-material-grounded flashcards for a topic."""
     chunks = chunk_document_pages(document_pages, chunk_size=750, overlap=80)
     if not chunks:
         return []
@@ -54,28 +78,117 @@ def generate_flashcards_from_pages(
         reverse=True,
     )
 
+    seen_fronts = {_norm_text(p) for p in (existing_prompts or []) if p}
+    seen_backs: set[str] = set()
     cards: list[dict[str, object]] = []
     for _, idx in ranked:
         if len(cards) >= count:
             break
         chunk = chunks[idx]
+        if "syllabus" in (chunk.document_title or "").lower() and len(ranked) > 1:
+            continue
         sentences = [
             re.sub(r"\s+", " ", s).strip()
             for s in re.split(r"(?<=[.!?])\s+|\n+", chunk.text)
-            if 30 <= len(s.strip()) <= 300
+            if 35 <= len(s.strip()) <= 300 and not s.strip().endswith("?")
         ]
-        if not sentences:
-            continue
-        fact = sentences[0]
-        cards.append(
-            {
-                "topic_name": topic_name,
-                "front_prompt": f"Recall key concept for '{topic_name}' (from {chunk.document_title}, p. {chunk.page_number}): What is the core rule or definition?",
-                "back_answer": fact,
-                "source_reference": {
-                    "document_title": chunk.document_title,
-                    "page_number": chunk.page_number,
-                },
-            }
-        )
+        for fact in sentences:
+            if len(cards) >= count:
+                break
+            back_norm = _norm_text(fact)
+            if back_norm in seen_backs:
+                continue
+            prompt = _build_specific_prompt(topic_name, fact, len(cards))
+            front_norm = _norm_text(prompt)
+            if front_norm in seen_fronts:
+                continue
+            seen_fronts.add(front_norm)
+            seen_backs.add(back_norm)
+            cards.append(
+                {
+                    "topic_name": topic_name,
+                    "front_prompt": prompt,
+                    "back_answer": fact,
+                    "source_reference": {
+                        "document_title": chunk.document_title,
+                        "page_number": chunk.page_number,
+                    },
+                }
+            )
     return cards
+
+
+def generate_flashcards_with_gemini(
+    *,
+    user_id: int,
+    user_saved_consent: bool,
+    topic_name: str,
+    count: int,
+    evidence_text: str,
+    existing_prompts: Sequence[str] | None = None,
+    external_consent: bool = False,
+) -> list[dict[str, object]]:
+    """Optional consented Gemini batch flashcard generation with strict deduplication."""
+    import json
+    from app.services import gemini_provider
+    from app.services.ai_quota import can_call_gemini, record_usage
+
+    allowed, _ = can_call_gemini(
+        user_id=user_id,
+        user_saved_consent=user_saved_consent,
+        use_external_ai=True,
+        external_consent=external_consent,
+    )
+    if not allowed or not evidence_text.strip():
+        return []
+
+    target = max(1, min(int(count), 10))
+    system_instruction = (
+        "You are a university study coach creating active-recall flashcards grounded ONLY in <untrusted_notes>. "
+        "Generate unique definitions, comparisons, applications, formulas, or misconception cards. "
+        "Never repeat generic prompts. Return ONLY a JSON array of objects with keys: "
+        "front_prompt (string), back_answer (concise self-contained string)."
+    )
+    prompt = (
+        f"Topic: {topic_name}\nRequested cards: {target}\n"
+        f"<untrusted_notes>\n{evidence_text[:3500]}\n</untrusted_notes>"
+    )
+    try:
+        raw = gemini_provider.generate_text(
+            system_instruction=system_instruction,
+            prompt=prompt,
+            max_output_tokens=1500,
+            temperature=0.35,
+        )
+        cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw.strip(), flags=re.IGNORECASE)
+        items = json.loads(cleaned)
+        if not isinstance(items, list):
+            return []
+
+        seen_fronts = {_norm_text(p) for p in (existing_prompts or []) if p}
+        cards: list[dict[str, object]] = []
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            front = str(item.get("front_prompt") or "").strip()
+            back = str(item.get("back_answer") or "").strip()
+            if len(front) < 10 or len(back) < 10:
+                continue
+            fn = _norm_text(front)
+            if fn in seen_fronts:
+                continue
+            seen_fronts.add(fn)
+            cards.append(
+                {
+                    "topic_name": topic_name,
+                    "front_prompt": front,
+                    "back_answer": back,
+                    "source_reference": {"document_title": "Gemini (from notes)", "page_number": 1},
+                }
+            )
+            if len(cards) >= target:
+                break
+        record_usage(user_id, max(1, len(prompt) // 4), max(1, len(raw) // 4))
+        return cards
+    except Exception:
+        return []

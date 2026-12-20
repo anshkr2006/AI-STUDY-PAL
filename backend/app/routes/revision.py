@@ -9,7 +9,13 @@ from app.extensions import db
 from app.models.document import StudyDocument
 from app.models.revision import RevisionCard, RevisionLog
 from app.models.subject import Subject
-from app.services.sm2 import apply_sm2, generate_flashcards_from_pages
+from app.models.syllabus_analysis import SyllabusAnalysis, SyllabusTopic
+from app.services.sm2 import (
+    apply_sm2,
+    generate_flashcards_from_pages,
+    generate_flashcards_with_gemini,
+)
+from app.services.topic_matcher import resolve_topic_name
 
 revision_bp = Blueprint("revision", __name__)
 
@@ -107,6 +113,22 @@ def generate_cards():
     if subject is None:
         return jsonify({"error": "Subject not found."}), 404
 
+    latest_syl = (
+        SyllabusAnalysis.query.filter_by(user_id=current_user.id, subject_id=subject.id)
+        .order_by(SyllabusAnalysis.created_at.desc())
+        .first()
+    )
+    if latest_syl is not None:
+        canon = [{"id": t.id, "topic_name": t.topic_name} for t in SyllabusTopic.query.filter_by(analysis_id=latest_syl.id).all()]
+        match = resolve_topic_name(topic_name, canon)
+        if match["status"] in ("exact", "matched") and match["canonical_name"]:
+            topic_name = str(match["canonical_name"])
+
+    existing_prompts = [
+        c.front_prompt
+        for c in RevisionCard.query.filter_by(user_id=current_user.id, subject_id=subject.id).all()
+    ]
+
     docs = StudyDocument.query.filter_by(
         user_id=current_user.id, subject_id=subject.id
     ).all()
@@ -121,7 +143,24 @@ def generate_cards():
         for p in d.pages
     ]
 
-    generated = generate_flashcards_from_pages(topic_name, count, pages)
+    use_external_ai = bool(payload.get("use_external_ai", False))
+    external_consent = bool(payload.get("external_consent", False))
+    generated = []
+    if use_external_ai and pages:
+        evidence_text = "\n\n".join(str(p.get("text_content") or "")[:900] for p in pages[:5])
+        generated = generate_flashcards_with_gemini(
+            user_id=current_user.id,
+            user_saved_consent=bool(current_user.external_ai_consent),
+            topic_name=topic_name,
+            count=count,
+            evidence_text=evidence_text,
+            existing_prompts=existing_prompts,
+            external_consent=external_consent,
+        )
+    if not generated:
+        generated = generate_flashcards_from_pages(
+            topic_name, count, pages, existing_prompts=existing_prompts
+        )
     if not generated:
         return (
             jsonify(
