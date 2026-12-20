@@ -24,6 +24,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
+  continueMentorMessage,
   createMentorConversation,
   deleteMentorConversation,
   getMentorConversation,
@@ -534,6 +535,82 @@ export function MentorSection() {
     }
   };
 
+  const handleContinue = async (msg) => {
+    if (!activeConvId || isStreaming || !msg?.id) return;
+    setError("");
+    setIsStreaming(true);
+    setStreamingMsgId(msg.id);
+    setStreamStage("Continuing response…");
+    const controller = new AbortController();
+    abortRef.current = controller;
+    partialRef.current = msg.content || "";
+
+    setMessages((prev) =>
+      prev.map((m) =>
+        m.id === msg.id ? { ...m, status: "streaming", error_message: null } : m
+      )
+    );
+
+    try {
+      const result = await continueMentorMessage(
+        activeConvId,
+        msg.id,
+        { externalConsent: requestConsent },
+        {
+          signal: controller.signal,
+          onEvent: (eventName, data) => {
+            if (eventName === "token") {
+              partialRef.current += data.delta || "";
+              const snapshot = partialRef.current;
+              setMessages((prev) =>
+                prev.map((m) => (m.id === msg.id ? { ...m, content: snapshot } : m))
+              );
+            } else if (eventName === "done") {
+              if (data.quota) {
+                setStatus((prev) => (prev ? { ...prev, quota: data.quota } : prev));
+              }
+              if (data.message) {
+                setMessages((prev) =>
+                  prev.map((m) => (m.id === msg.id ? data.message : m))
+                );
+              }
+            }
+          },
+        }
+      );
+      if (!result?.receivedDone) {
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === msg.id && m.status === "streaming"
+              ? {
+                  ...m,
+                  status: "completed",
+                  error_code: "truncated",
+                  error_message: "Continuation closed early. Click Continue Generating again.",
+                }
+              : m
+          )
+        );
+      }
+    } catch (err) {
+      if (err?.name !== "AbortError") {
+        const errText = err instanceof Error ? err.message : "Could not continue response.";
+        setError(errText);
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === msg.id && m.status === "streaming"
+              ? { ...m, status: "completed", error_code: "truncated", error_message: errText }
+              : m
+          )
+        );
+      }
+    } finally {
+      setIsStreaming(false);
+      setStreamingMsgId(null);
+      abortRef.current = null;
+    }
+  };
+
   const handleCopyMessage = async (msg) => {
     try {
       await navigator.clipboard.writeText(msg.content || "");
@@ -671,7 +748,7 @@ export function MentorSection() {
   return (
     <section
       aria-label="AI Academic Mentor"
-      className="glass-surface rounded-3xl border border-border-token overflow-hidden flex h-[calc(100vh-8.5rem)] min-h-[540px] max-h-[880px] relative"
+      className="glass-surface rounded-3xl border border-border-token overflow-hidden flex h-[calc(100vh-7.5rem)] min-h-[560px] max-h-[960px] relative"
     >
       {/* Desktop collapsible history sidebar */}
       <AnimatePresence initial={false}>
@@ -948,7 +1025,7 @@ export function MentorSection() {
                   className={`flex ${isUser ? "justify-end" : "justify-start"}`}
                 >
                   <div
-                    className={`max-w-[90%] sm:max-w-[82%] rounded-2xl px-4 py-3 ${
+                    className={`max-w-[94%] sm:max-w-[86%] rounded-2xl px-4 py-3 ${
                       isUser
                         ? "bg-accent text-white shadow-[0_8px_24px_-10px_var(--accent-glow)]"
                         : "border border-border-token bg-[var(--glass-bg-subtle)] text-text-primary"
@@ -1043,6 +1120,19 @@ export function MentorSection() {
                               <RotateCcw className="h-3 w-3" />
                               Retry
                             </button>
+                            {(msg.error_code === "truncated" ||
+                              (msg.status === "stopped" && msg.ai_generated)) && (
+                              <button
+                                type="button"
+                                onClick={() => handleContinue(msg)}
+                                disabled={isStreaming || !canUseGemini || !requestConsent}
+                                aria-label="Continue generating response"
+                                className="inline-flex items-center gap-1 rounded-lg border border-accent/40 bg-accent-soft px-2.5 py-1 text-[11px] font-medium text-accent hover:bg-accent/20 transition cursor-pointer disabled:opacity-50"
+                              >
+                                <Sparkles className="h-3 w-3" />
+                                Continue Generating
+                              </button>
+                            )}
                           </div>
                         )}
                       </div>

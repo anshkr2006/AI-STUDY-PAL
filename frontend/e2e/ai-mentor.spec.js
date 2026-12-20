@@ -99,7 +99,7 @@ test("AI Mentor chat, citations, fallback, history persistence, and responsive l
   await page.goto("/dashboard/mentor");
   await expect(page.getByRole("region", { name: "AI Academic Mentor" })).toBeVisible();
   await expect(page.getByText("Explain a topic from my notes.")).toBeVisible();
-  await expect(page.getByText(/\d+\/10 left/)).toBeVisible();
+  await expect(page.getByText(/\d+\/50 left/)).toBeVisible();
 
   // Select subject and preview shared context
   const subjectOption = await page

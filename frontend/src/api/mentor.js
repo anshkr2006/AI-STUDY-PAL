@@ -167,3 +167,18 @@ export function retryMentorMessage(
     { signal, onEvent }
   );
 }
+
+export function continueMentorMessage(
+  conversationId,
+  messageId,
+  { externalConsent = false },
+  { signal, onEvent }
+) {
+  return consumeSseStream(
+    `/api/mentor/conversations/${conversationId}/messages/${messageId}/continue`,
+    {
+      external_consent: externalConsent,
+    },
+    { signal, onEvent }
+  );
+}
