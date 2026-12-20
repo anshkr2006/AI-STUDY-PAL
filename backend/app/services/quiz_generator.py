@@ -42,6 +42,82 @@ def validate_mcq_payload(data: dict[str, object]) -> dict[str, str]:
     return errors
 
 
+def generate_mcqs_with_gemini(
+    *,
+    user_id: int,
+    user_saved_consent: bool,
+    topic_name: str,
+    evidence_text: str,
+    difficulty: str = "medium",
+    count: int = 5,
+    external_consent: bool = False,
+) -> list[dict[str, object]]:
+    """Optional consented batch MCQ generation via Gemini with strict server-side validation."""
+    import json
+    from app.services import gemini_provider
+    from app.services.ai_quota import can_call_gemini, record_usage
+
+    allowed, _ = can_call_gemini(
+        user_id=user_id,
+        user_saved_consent=user_saved_consent,
+        use_external_ai=True,
+        external_consent=external_consent,
+    )
+    if not allowed or not evidence_text.strip():
+        return []
+
+    target = max(1, min(int(count), 10))
+    system_instruction = (
+        "You are a university exam question writer. Generate conceptual, application, comparison, "
+        "or reasoning MCQs grounded ONLY in <untrusted_notes>. Never use metadata, course codes, "
+        "or generic word blanks. Return ONLY a JSON array of objects with keys: "
+        "question_text, options (4 distinct strings), correct_index (0-3), explanation, difficulty."
+    )
+    prompt = (
+        f"Topic: {topic_name}\nDifficulty: {difficulty}\nRequested count: {target}\n"
+        f"<untrusted_notes>\n{evidence_text[:3500]}\n</untrusted_notes>"
+    )
+    try:
+        raw = gemini_provider.generate_text(
+            system_instruction=system_instruction,
+            prompt=prompt,
+            max_output_tokens=1800,
+            temperature=0.3,
+        )
+        cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw.strip(), flags=re.IGNORECASE)
+        items = json.loads(cleaned)
+        if not isinstance(items, list):
+            return []
+        validated: list[dict[str, object]] = []
+        seen_q: set[str] = set()
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            if validate_mcq_payload(item):
+                continue
+            opts = [str(o).strip() for o in item["options"]]  # type: ignore[index]
+            if any(is_junk_distractor(o) for o in opts):
+                continue
+            q_norm = " ".join(str(item["question_text"]).lower().split())
+            if q_norm in seen_q:
+                continue
+            seen_q.add(q_norm)
+            validated.append(
+                {
+                    "question_text": str(item["question_text"]).strip(),
+                    "options": opts,
+                    "correct_index": int(item["correct_index"]),  # type: ignore[arg-type]
+                    "explanation": str(item.get("explanation") or "").strip(),
+                    "difficulty": str(item.get("difficulty") or difficulty),
+                    "ai_generated": True,
+                }
+            )
+        record_usage(user_id, max(1, len(prompt) // 4), max(1, len(raw) // 4))
+        return validated[:target]
+    except Exception:
+        return []
+
+
 _HEADER_NOISE_RE = re.compile(
     r"(?:unit\s*\d+|section\s*[a-z]|tutorial\s*sheet|assignment|faculty|school\s*of|review\s*date|subject\s*code|subject\s*name|name\s*of\s*faculty|hncu-frm|department\s*:|semester\s*:|class\s*:|course\s*:|date\s*:|\b(?:dr|prof)\.\s*[a-z]|synthetic\s+(?:test|practice)\s+material|ai\s+study\s+pal|\bpage\s+\d+\b|^[A-Z]{2,5}\d{2,4}\s*/)",
     re.IGNORECASE,
@@ -50,6 +126,7 @@ _IMPERATIVE_PROMPT_RE = re.compile(
     r"^(?:explain|differentiate|compare|contrast|define|describe|discuss|write|draw|list|state|design|simplify|convert|derive|show|prove|find|calculate|solve|determine|what|why|how|which)\b",
     re.IGNORECASE,
 )
+_COURSE_CODE_RE = re.compile(r"^[a-z]{2,5}\d{2,4}[a-z]?$", re.IGNORECASE)
 _GENERIC_CLOZE_WORDS = frozenset(
     {
         "following", "between", "compare", "contrast", "explain", "define",
@@ -61,8 +138,22 @@ _GENERIC_CLOZE_WORDS = frozenset(
         "takes", "helps", "cause", "causes", "while", "where", "which", "their",
         "these", "those", "other", "first", "second", "value", "values", "form",
         "number", "numbers", "single", "three", "greater", "requires", "because",
+        "provides", "provide", "frequently", "generally", "usually", "often",
+        "sometimes", "always", "never", "main", "major", "important", "essential",
+        "basic", "simple", "complex", "large", "small", "high", "low", "fast",
+        "slow", "good", "better", "best", "used", "uses", "make", "allows",
     }
 )
+
+
+def is_junk_distractor(term: str) -> bool:
+    """Reject course codes (e.g., ecl255), pure numbers, and generic words as distractors."""
+    t = (term or "").strip()
+    if len(t) < 2:
+        return True
+    if _COURSE_CODE_RE.match(t) or t.lower() in _GENERIC_CLOZE_WORDS:
+        return True
+    return False
 
 
 def _is_metadata_line(line: str) -> bool:

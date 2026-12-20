@@ -57,8 +57,9 @@ def generate_viva_question(
     turn_number: int,
     document_pages: Sequence[dict[str, object]],
     is_prerequisite_check: bool = False,
+    previous_questions: Sequence[str] | None = None,
 ) -> dict[str, object]:
-    """Generate a single grounded viva question and reference answer."""
+    """Generate a single grounded, non-repetitive viva question and reference answer."""
     chunks = chunk_document_pages(document_pages, chunk_size=750, overlap=100)
     reference_answer = None
     source_ref = None
@@ -66,12 +67,28 @@ def generate_viva_question(
     if chunks:
         sim_matrix, _ = compute_similarity_matrix([topic_name], [c.text for c in chunks])
         ranked = sorted(
-            [(float(sim_matrix[0, i]), i) for i, chunk in enumerate(chunks)
-             if 0.55 * float(sim_matrix[0, i]) + 0.45 * keyword_overlap_score(topic_name, chunk.text) >= MIN_RELEVANCE
-             and not is_assignment_or_question_chunk(chunk.document_title, chunk.text)],
+            [
+                (float(sim_matrix[0, i]), i)
+                for i, chunk in enumerate(chunks)
+                if 0.55 * float(sim_matrix[0, i]) + 0.45 * keyword_overlap_score(topic_name, chunk.text) >= MIN_RELEVANCE
+                and not is_assignment_or_question_chunk(chunk.document_title, chunk.text)
+                and "syllabus" not in (chunk.document_title or "").lower()
+            ],
             key=lambda x: x[0],
             reverse=True,
         )
+        # Fall back to non-question chunks only if no pure lecture-note chunk matched
+        if not ranked:
+            ranked = sorted(
+                [
+                    (float(sim_matrix[0, i]), i)
+                    for i, chunk in enumerate(chunks)
+                    if 0.55 * float(sim_matrix[0, i]) + 0.45 * keyword_overlap_score(topic_name, chunk.text) >= MIN_RELEVANCE
+                    and not is_assignment_or_question_chunk(chunk.document_title, chunk.text)
+                ],
+                key=lambda x: x[0],
+                reverse=True,
+            )
         if ranked:
             pick_idx = ranked[min(turn_number - 1, len(ranked) - 1)][1]
             chosen = chunks[pick_idx]
@@ -86,14 +103,23 @@ def generate_viva_question(
                 "error": "Insufficient relevant evidence in the uploaded study materials."}
 
     prefix = "[Prerequisite Check] " if is_prerequisite_check else ""
-    if turn_number == 1:
-        q_text = f"{prefix}Explain the core concept of '{topic_name}' and why it matters."
+    candidates = [
+        f"{prefix}Explain the core concept of '{topic_name}' and why it matters.",
+        f"{prefix}Walk through a concrete example or application of '{topic_name}'.",
+        f"{prefix}Compare '{topic_name}' with related approaches, including edge cases or limitations.",
+        f"{prefix}What common misconception or mistake do students make with '{topic_name}'?",
+        f"{prefix}If a key assumption behind '{topic_name}' fails, what happens and why?",
+    ]
+    if is_prerequisite_check:
+        candidates.insert(0, f"{prefix}Before continuing, define '{topic_name}' and explain how it supports the main topic.")
     elif difficulty == "hard":
-        q_text = f"{prefix}Compare '{topic_name}' with related approaches, including edge cases or limitations."
-    elif is_prerequisite_check:
-        q_text = f"{prefix}Before continuing, define '{topic_name}' and explain how it supports the main topic."
-    else:
-        q_text = f"{prefix}Walk through a concrete example or application of '{topic_name}'."
+        candidates.insert(0, candidates.pop(2))
+
+    seen = {" ".join((q or "").lower().split()) for q in (previous_questions or [])}
+    q_text = next(
+        (c for c in candidates if " ".join(c.lower().split()) not in seen),
+        candidates[(turn_number - 1) % len(candidates)],
+    )
 
     return {
         "question_text": q_text,
@@ -101,6 +127,68 @@ def generate_viva_question(
         "source_reference": source_ref,
         "is_prerequisite_check": is_prerequisite_check,
     }
+
+
+def evaluate_viva_with_gemini(
+    *,
+    user_id: int,
+    user_saved_consent: bool,
+    topic_name: str,
+    question_text: str,
+    student_answer: str,
+    reference_answer: str,
+    external_consent: bool = False,
+) -> dict[str, object] | None:
+    """Optional consented Gemini rubric evaluation returning scores, feedback, and ideal answer."""
+    import json
+    from app.services import gemini_provider
+    from app.services.ai_quota import can_call_gemini, record_usage
+
+    allowed, _ = can_call_gemini(
+        user_id=user_id,
+        user_saved_consent=user_saved_consent,
+        use_external_ai=True,
+        external_consent=external_consent,
+    )
+    if not allowed or not reference_answer or not student_answer.strip():
+        return None
+
+    system_instruction = (
+        "You are a strict yet fair university oral-exam (Viva) evaluator. "
+        "Accept valid paraphrases and alternative terminology. Never penalize generic words or numbers. "
+        "Return ONLY valid JSON with keys: conceptual_score (0-10), completeness_score (0-10), "
+        "application_score (0-10), contradiction_detected (boolean), overall_score (0-10), "
+        "feedback (string), ideal_answer (string), next_question (string)."
+    )
+    prompt = (
+        f"Topic: {topic_name}\nQuestion: {question_text}\n"
+        f"<untrusted_reference_notes>{reference_answer[:1200]}</untrusted_reference_notes>\n"
+        f"Student Answer: {student_answer[:1500]}"
+    )
+    try:
+        raw = gemini_provider.generate_text(
+            system_instruction=system_instruction,
+            prompt=prompt,
+            max_output_tokens=600,
+            temperature=0.2,
+        )
+        cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw.strip(), flags=re.IGNORECASE)
+        parsed = json.loads(cleaned)
+        record_usage(user_id, max(1, len(prompt) // 4), max(1, len(raw) // 4))
+        return {
+            "conceptual_score": float(max(0, min(10, parsed.get("conceptual_score", 0)))),
+            "completeness_score": float(max(0, min(10, parsed.get("completeness_score", 0)))),
+            "application_score": float(max(0, min(10, parsed.get("application_score", 0)))),
+            "contradiction_detected": bool(parsed.get("contradiction_detected", False)),
+            "overall_score": float(max(0, min(10, parsed.get("overall_score", 0)))),
+            "feedback": str(parsed.get("feedback") or "").strip(),
+            "ideal_answer": str(parsed.get("ideal_answer") or "").strip(),
+            "next_question": str(parsed.get("next_question") or "").strip(),
+            "provider_used": "gemini",
+            "ai_generated": True,
+        }
+    except Exception:
+        return None
 
 
 _PARAPHRASE_MAP: tuple[tuple[str, str], ...] = (
