@@ -7,6 +7,8 @@ from typing import Sequence
 
 import networkx as nx
 
+from app.services.topic_matcher import normalize_topic_text
+
 
 def _priority_label(score: float) -> str:
     if score >= 5.0:
@@ -40,8 +42,8 @@ def generate_study_schedule(
     seen_keys: set[tuple[int, str]] = set()
     for t in topics_metadata:
         raw_name = str(t["topic_name"]).strip()
-        norm = " ".join(raw_name.lower().split())
-        if norm in completed_topics:
+        norm = normalize_topic_text(raw_name)
+        if norm in completed_topics or raw_name.lower() in completed_topics:
             continue
         key = (int(t["subject_id"]), norm)
         if key in seen_keys:

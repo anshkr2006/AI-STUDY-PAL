@@ -211,7 +211,7 @@ _EXPLANATORY_VERB_RE = re.compile(
     re.IGNORECASE,
 )
 _STRONG_NEGATION_RE = re.compile(
-    r"\b(?:not|never|cannot|can't|doesn't|does\s+not|do\s+not|don't|is\s+not|are\s+not|unnecessary)\b",
+    r"\b(?:not|never|cannot|can't|doesn't|does\s+not|do\s+not|don't|is\s+not|are\s+not|unnecessary|no\s+(?:need|refresh|periodic|transitive|partial|circular|deadlock|loss))\b",
     re.IGNORECASE,
 )
 _EXCLUSIVE_CONTRADICTION_PAIRS: tuple[tuple[str, str], ...] = (
