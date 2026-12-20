@@ -37,21 +37,31 @@ def apply_sm2(
     return new_reps, new_interval, new_ef, next_date
 
 
+_FORMULA_RE = re.compile(r"\b[a-zA-Z]\s*=\s*[a-zA-Z0-9(][\w\s+\-*/^()]{2,}")
+
+
 def _build_specific_prompt(topic_name: str, fact: str, card_index: int) -> str:
-    """Create a varied, content-specific active-recall prompt (never repeats one generic question)."""
+    """Create a specific, answerable active-recall prompt matched to the actual fact content."""
     fl = fact.lower()
-    if any(k in fl for k in ("whereas", "unlike", "while ", "compared to", "faster than", "volatile")):
-        return f"In {topic_name}, how do the compared concepts or mechanisms differ?"
-    if any(k in fl for k in ("used for", "used to", "application", "allows", "prevents", "ensures")):
-        return f"What practical purpose or problem does this property of {topic_name} address?"
-    if any(k in fl for k in ("formula", "=", "ratio", "calculated", "equation")):
-        return f"State the key relationship or formula associated with {topic_name}."
+    if any(k in fl for k in ("whereas", "unlike", "while ", "compared to", "faster than")):
+        if "sram" in fl and "dram" in fl:
+            return f"How do SRAM and DRAM differ in storage mechanism and refresh requirement ({topic_name})?"
+        return f"What key contrast is described for {topic_name} in this concept?"
+    if any(k in fl for k in ("capacitor", "leak", "refresh")):
+        return f"Why does refreshing become necessary in this memory technology ({topic_name})?"
+    if any(k in fl for k in ("sum", "carry")) and "adder" in fl:
+        return f"Which outputs does a {topic_name} circuit compute from its input bits?"
+    if any(k in fl for k in ("used for", "used to", "application", "allows", "prevents", "ensures", "simplif")):
+        return f"What problem does {topic_name} solve, and how does it work?"
+    if _FORMULA_RE.search(fact):
+        return f"Write the mathematical expression or relationship used in {topic_name}."
+    if " is a " in fl or " is an " in fl or " refers to " in fl or " defined as " in fl:
+        return f"Define {topic_name} and state its primary role."
     templates = [
         f"Explain the core mechanism behind {topic_name}.",
-        f"What key constraint or requirement applies to {topic_name}?",
-        f"Why is this specific behavior important when working with {topic_name}?",
-        f"Summarize the defining rule for {topic_name} in your own words.",
-        f"What happens during a typical operation involving {topic_name}?",
+        f"What specific property or behavior characterizes {topic_name}?",
+        f"Why is this behavior important when designing or analyzing {topic_name}?",
+        f"Summarize the key operational detail of {topic_name}.",
     ]
     return templates[card_index % len(templates)]
 

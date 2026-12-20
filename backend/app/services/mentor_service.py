@@ -130,9 +130,29 @@ def build_local_extractive_answer(
             lines.append("")
 
     if citations:
-        lines.append("### Relevant Excerpts From Your Notes")
-        for c in citations[:4]:
-            lines.append(f"- **[{c['document_title']}, p. {c['page_number']}]**: {c['excerpt']}")
+        note_cites = [c for c in citations if (c.get("category") or "notes") == "notes"]
+        syl_cites = [c for c in citations if c.get("category") == "syllabus"]
+        pyq_cites = [c for c in citations if c.get("category") == "pyq"]
+        other_cites = [c for c in citations if c.get("category") not in ("notes", "syllabus", "pyq")]
+        if note_cites:
+            lines.append("### Relevant Excerpts From Your Notes")
+            for c in note_cites[:4]:
+                lines.append(f"- **[{c['document_title']}, p. {c['page_number']}]**: {c['excerpt']}")
+            lines.append("")
+        if syl_cites:
+            lines.append("### Relevant Syllabus References")
+            for c in syl_cites[:3]:
+                lines.append(f"- **[{c['document_title']}, p. {c['page_number']}]**: {c['excerpt']}")
+            lines.append("")
+        if pyq_cites:
+            lines.append("### Relevant Previous Year Questions")
+            for c in pyq_cites[:3]:
+                lines.append(f"- **[{c['document_title']}, p. {c['page_number']}]**: {c['excerpt']}")
+            lines.append("")
+        if other_cites:
+            lines.append("### Other Uploaded References")
+            for c in other_cites[:3]:
+                lines.append(f"- **[{c['document_title']}, p. {c['page_number']}]**: {c['excerpt']}")
     else:
         lines.append("No matching excerpts were found in your uploaded notes for this query.")
 

@@ -71,6 +71,7 @@ def _retrieve_note_chunks(
         {
             "document_id": d.id,
             "document_title": d.title,
+            "document_category": (d.category or "notes").strip().lower(),
             "subject_id": d.subject_id,
             "user_id": user_id,
             "page_number": p.page_number,
@@ -87,12 +88,16 @@ def _retrieve_note_chunks(
     if not raw_chunks:
         return [], "none"
 
-    page_subject_map = {(p["document_id"], p["page_number"]): p["subject_id"] for p in pages}
+    page_meta_map = {
+        (p["document_id"], p["page_number"]): (p["subject_id"], p["document_category"])
+        for p in pages
+    }
     chunk_dicts = [
         {
             "document_id": ch.document_id,
             "document_title": ch.document_title,
-            "subject_id": page_subject_map.get((ch.document_id, ch.page_number)),
+            "subject_id": page_meta_map.get((ch.document_id, ch.page_number), (None, "notes"))[0],
+            "category": page_meta_map.get((ch.document_id, ch.page_number), (None, "notes"))[1],
             "user_id": user_id,
             "page_number": ch.page_number,
             "text_content": ch.text,
@@ -115,6 +120,7 @@ def _retrieve_note_chunks(
                 {
                     "document_id": h["document_id"],
                     "document_title": h["document_title"],
+                    "category": h.get("category") or "notes",
                     "subject_id": h["subject_id"],
                     "page_number": h["page_number"],
                     "score": round(float(h["similarity_score"]), 3),
@@ -142,6 +148,7 @@ def _retrieve_note_chunks(
             {
                 "document_id": ch["document_id"],
                 "document_title": ch["document_title"],
+                "category": ch.get("category") or "notes",
                 "subject_id": ch["subject_id"],
                 "page_number": ch["page_number"],
                 "score": round(score, 3),

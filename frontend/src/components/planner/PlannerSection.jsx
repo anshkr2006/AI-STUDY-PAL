@@ -262,10 +262,11 @@ export function PlannerSection() {
 
             <input
               type="text"
-              placeholder="Completed topics (comma-separated, optional)"
+              placeholder="Completed topics (optional)"
+              aria-label="Completed topics"
               value={completedInput}
               onChange={(e) => setCompletedInput(e.target.value)}
-              className="sm:col-span-2 lg:col-span-3 rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-2 text-sm text-text-primary"
+              className="glass-input w-full min-w-0 sm:col-span-2 lg:col-span-3 rounded-xl px-3.5 py-2 text-sm"
             />
 
             <label className="inline-flex items-center gap-2 text-xs text-amber-800 dark:text-amber-300 cursor-pointer">

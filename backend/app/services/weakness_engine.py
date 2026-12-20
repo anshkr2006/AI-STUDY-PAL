@@ -6,6 +6,8 @@ from typing import Sequence
 
 import networkx as nx
 
+from app.services.topic_matcher import resolve_topic_name
+
 
 def build_prerequisite_graph(edges: Sequence[dict[str, str]]) -> nx.DiGraph:
     """Build a directed graph where edge (prereq -> topic) means prereq is required for topic."""
@@ -40,12 +42,17 @@ def compute_topic_mastery_and_weaknesses(
                 },
             )
 
+    canon_list = [{"id": i, "topic_name": k} for i, k in enumerate(stats.keys())]
     for attempt in sorted(
         submitted_attempts, key=lambda a: str(a.get("submitted_at") or a.get("created_at") or "")
     ):
         t_name = str(attempt.get("topic_name") or "").strip()
         if not t_name:
             continue
+        if t_name not in stats and canon_list:
+            match = resolve_topic_name(t_name, canon_list)
+            if match["status"] in ("exact", "matched") and match["canonical_name"]:
+                t_name = str(match["canonical_name"])
         bucket = stats.setdefault(
             t_name,
             {

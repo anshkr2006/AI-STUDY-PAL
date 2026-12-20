@@ -59,10 +59,13 @@ def extract_syllabus_units_and_topics(
         # Rejoin hyphenated line breaks (e.g., UV-\nEPROM -> UV-EPROM)
         normalized = re.sub(r"-\s*\n\s*", "-", block_text)
         normalized = re.sub(r"\s+", " ", normalized).strip()
-        cleaned = re.sub(r"^[\s•●▪◦\-*\d.)]+", "", normalized).strip()
+        cleaned = re.sub(r"^(?:[\s•●▪◦\-*]+|\d+[.)]\s+)+", "", normalized).strip()
         if not cleaned or len(cleaned) < 3:
             return
-        clauses = re.split(r"[;•|]+|\.\s+", cleaned)
+        # Split on list-item boundaries (e.g. " 2. ", " 3) ") BEFORE sentence-period splitting
+        # so trailing list numbers never leak onto the previous topic while preserving terms
+        # like "RAID 5", "8085", "Excess-3", "IPv4", "3NF", "4-bit adder".
+        clauses = re.split(r"(?:[;•|]+|\s+\d+[.)]\s+|\.\s+)", cleaned)
         for clause in clauses:
             active_category: str | None = None
             for part in re.split(r",\s+", clause):

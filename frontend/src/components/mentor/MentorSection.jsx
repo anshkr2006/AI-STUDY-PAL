@@ -1154,9 +1154,9 @@ export function MentorSection() {
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="Ask in English, Hindi, or Hinglish… (Enter to send, Shift+Enter for new line)"
+              placeholder="Ask in English, Hindi, or Hinglish…"
               aria-label="Message AI Mentor"
-              className="flex-1 resize-none rounded-2xl border border-border-token bg-surface px-4 py-2.5 text-sm text-text-primary placeholder:text-text-muted focus:border-accent focus:outline-none max-h-44"
+              className="flex-1 min-w-0 resize-none rounded-2xl border border-border-token bg-surface px-3.5 py-2.5 text-sm text-text-primary placeholder:text-text-muted focus:border-accent focus:outline-none max-h-44"
             />
             {isStreaming ? (
               <button
