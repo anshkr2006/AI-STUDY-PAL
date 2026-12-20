@@ -150,7 +150,7 @@ export function MaterialsSection() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search title or filename..."
-            className="sm:col-span-2 rounded-lg border border-border-token bg-[var(--glass-bg-subtle)]/90 px-3.5 py-2 text-sm text-white placeholder-slate-500 outline-none focus:border-indigo-400"
+            className="sm:col-span-2 rounded-lg border border-border-token bg-[var(--glass-bg-subtle)]/90 px-3.5 py-2 text-sm text-text-primary placeholder-slate-500 outline-none focus:border-indigo-400"
           />
 
           <select

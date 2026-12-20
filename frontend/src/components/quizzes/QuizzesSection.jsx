@@ -247,7 +247,7 @@ export function QuizzesSection() {
                 id="quiz-subject"
                 value={subjectId}
                 onChange={(e) => setSubjectId(e.target.value)}
-                className="w-full rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-2 text-sm text-white"
+                className="w-full rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-2 text-sm text-text-primary"
               >
                 {subjects.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -269,7 +269,7 @@ export function QuizzesSection() {
                 value={topicName}
                 onChange={(e) => setTopicName(e.target.value)}
                 placeholder="e.g. Normalization"
-                className="w-full rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-2 text-sm text-white"
+                className="w-full rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-2 text-sm text-text-primary"
               />
               <datalist id="quiz-topic-suggestions">
                 {topicOptions.map((t) => (
@@ -286,7 +286,7 @@ export function QuizzesSection() {
                 id="quiz-difficulty"
                 value={difficulty}
                 onChange={(e) => setDifficulty(e.target.value)}
-                className="w-full rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-2 text-sm text-white"
+                className="w-full rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-2 text-sm text-text-primary"
               >
                 <option value="easy">Easy</option>
                 <option value="medium">Medium</option>
@@ -306,7 +306,7 @@ export function QuizzesSection() {
                   max={20}
                   value={questionCount}
                   onChange={(e) => setQuestionCount(e.target.value)}
-                  className="w-1/2 rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-2.5 py-2 text-sm text-white"
+                  className="w-1/2 rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-2.5 py-2 text-sm text-text-primary"
                 />
                 <input
                   aria-label="Time limit in minutes"
@@ -315,7 +315,7 @@ export function QuizzesSection() {
                   max={60}
                   value={timeLimitMin}
                   onChange={(e) => setTimeLimitMin(e.target.value)}
-                  className="w-1/2 rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-2.5 py-2 text-sm text-white"
+                  className="w-1/2 rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-2.5 py-2 text-sm text-text-primary"
                 />
               </div>
             </div>
@@ -549,14 +549,14 @@ export function QuizzesSection() {
                 onChange={(e) =>
                   setManualForm((p) => ({ ...p, topic_name: e.target.value }))
                 }
-                className="rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-2 text-sm text-white"
+                className="rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-2 text-sm text-text-primary"
               />
               <select
                 value={manualForm.difficulty}
                 onChange={(e) =>
                   setManualForm((p) => ({ ...p, difficulty: e.target.value }))
                 }
-                className="rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-2 text-sm text-white"
+                className="rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-2 text-sm text-text-primary"
               >
                 <option value="easy">Easy</option>
                 <option value="medium">Medium</option>
@@ -571,7 +571,7 @@ export function QuizzesSection() {
               onChange={(e) =>
                 setManualForm((p) => ({ ...p, question_text: e.target.value }))
               }
-              className="w-full rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-2 text-sm text-white"
+              className="w-full rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-2 text-sm text-text-primary"
             />
             <div className="grid grid-cols-2 gap-2">
               {["opt0", "opt1", "opt2", "opt3"].map((key, idx) => (
@@ -583,7 +583,7 @@ export function QuizzesSection() {
                   onChange={(e) =>
                     setManualForm((p) => ({ ...p, [key]: e.target.value }))
                   }
-                  className="rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-1.5 text-sm text-white"
+                  className="rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-1.5 text-sm text-text-primary"
                 />
               ))}
             </div>
@@ -597,7 +597,7 @@ export function QuizzesSection() {
                     correct_index: Number(e.target.value),
                   }))
                 }
-                className="col-span-2 rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-1.5 text-sm text-white"
+                className="col-span-2 rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-1.5 text-sm text-text-primary"
               >
                 <option value={0}>Option 1</option>
                 <option value={1}>Option 2</option>
@@ -613,7 +613,7 @@ export function QuizzesSection() {
               onChange={(e) =>
                 setManualForm((p) => ({ ...p, explanation: e.target.value }))
               }
-              className="w-full rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-2 text-sm text-white"
+              className="w-full rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-2 text-sm text-text-primary"
             />
             <div className="flex justify-end gap-2 pt-2">
               <button

@@ -189,7 +189,7 @@ export function PyqAnalyzerSection() {
                 id="pyq-subject"
                 value={subjectId}
                 onChange={(e) => setSubjectId(e.target.value)}
-                className="w-full rounded-lg border border-border-token bg-[var(--glass-bg-subtle)]/90 px-3 py-2.5 text-sm text-white outline-none focus:border-indigo-400"
+                className="w-full rounded-lg border border-border-token bg-[var(--glass-bg-subtle)]/90 px-3 py-2.5 text-sm text-text-primary outline-none focus:border-indigo-400"
               >
                 {subjects.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -471,7 +471,7 @@ export function PyqAnalyzerSection() {
               onChange={(e) =>
                 setEditForm((p) => ({ ...p, question_text: e.target.value }))
               }
-              className="w-full rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-2 text-sm text-white"
+              className="w-full rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-2 text-sm text-text-primary"
             />
             <div className="grid grid-cols-2 gap-3">
               <input
@@ -481,7 +481,7 @@ export function PyqAnalyzerSection() {
                 onChange={(e) =>
                   setEditForm((p) => ({ ...p, exam_year: e.target.value }))
                 }
-                className="rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-2 text-sm text-white"
+                className="rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-2 text-sm text-text-primary"
               />
               <input
                 type="number"
@@ -491,7 +491,7 @@ export function PyqAnalyzerSection() {
                 onChange={(e) =>
                   setEditForm((p) => ({ ...p, marks: e.target.value }))
                 }
-                className="rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-2 text-sm text-white"
+                className="rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-2 text-sm text-text-primary"
               />
               <input
                 type="text"
@@ -500,7 +500,7 @@ export function PyqAnalyzerSection() {
                 onChange={(e) =>
                   setEditForm((p) => ({ ...p, unit_name: e.target.value }))
                 }
-                className="rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-2 text-sm text-white"
+                className="rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-2 text-sm text-text-primary"
               />
               <input
                 type="text"
@@ -509,7 +509,7 @@ export function PyqAnalyzerSection() {
                 onChange={(e) =>
                   setEditForm((p) => ({ ...p, topic_name: e.target.value }))
                 }
-                className="rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-2 text-sm text-white"
+                className="rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-2 text-sm text-text-primary"
               />
             </div>
             <div className="flex justify-end gap-2">

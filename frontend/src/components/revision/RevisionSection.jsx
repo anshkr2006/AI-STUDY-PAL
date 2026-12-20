@@ -179,7 +179,7 @@ export function RevisionSection() {
               value={subjectId}
               onChange={(e) => setSubjectId(e.target.value)}
               aria-label="Revision subject"
-              className="rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-2 text-sm text-white"
+              className="rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-2 text-sm text-text-primary"
             >
               {subjects.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -194,7 +194,7 @@ export function RevisionSection() {
                 placeholder="Topic (e.g. BCNF)"
                 value={topicName}
                 onChange={(e) => setTopicName(e.target.value)}
-                className="flex-1 rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-2 text-sm text-white"
+                className="flex-1 rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-2 text-sm text-text-primary"
               />
               <datalist id="revision-topic-suggestions">
                 {topicOptions.map((t) => (
@@ -215,7 +215,7 @@ export function RevisionSection() {
               placeholder="Front prompt / question"
               value={frontPrompt}
               onChange={(e) => setFrontPrompt(e.target.value)}
-              className="rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-2 text-sm text-white"
+              className="rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-2 text-sm text-text-primary"
             />
             <div className="flex gap-2">
               <input
@@ -223,7 +223,7 @@ export function RevisionSection() {
                 placeholder="Back answer / key concept"
                 value={backAnswer}
                 onChange={(e) => setBackAnswer(e.target.value)}
-                className="flex-1 rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-2 text-sm text-white"
+                className="flex-1 rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-2 text-sm text-text-primary"
               />
               <button
                 type="submit"

@@ -189,7 +189,7 @@ export function SubjectsSection({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search by subject name or code..."
-              className="w-full rounded-lg border border-border-token bg-[var(--glass-bg-subtle)]/90 py-2 pl-9 pr-3.5 text-sm text-white placeholder-slate-500 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/25"
+              className="w-full rounded-lg border border-border-token bg-[var(--glass-bg-subtle)]/90 py-2 pl-9 pr-3.5 text-sm text-text-primary placeholder-slate-500 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/25"
             />
             <svg
               className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-text-muted"

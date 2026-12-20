@@ -695,8 +695,8 @@ export function LandingPage() {
 
         {/* Final Signup CTA */}
         <RevealOnScroll className="mx-auto mt-16 max-w-5xl px-4 sm:px-6">
-          <div className="rounded-2xl border border-[#6366F1]/30 bg-gradient-to-r from-[#111827] via-[#0D1220] to-[#111827] p-8 sm:p-12 text-center shadow-xl">
-            <ShieldCheck className="mx-auto h-7 w-7 text-emerald-700 dark:text-[#34D399]" aria-hidden="true" />
+          <div className="glass-surface rounded-2xl border border-accent/25 dark:border-[#6366F1]/30 bg-gradient-to-br from-white/85 via-indigo-50/75 to-sky-50/75 dark:from-[#111827] dark:via-[#0D1220] dark:to-[#111827] p-8 sm:p-12 text-center shadow-xl">
+            <ShieldCheck className="mx-auto h-7 w-7 text-emerald-600 dark:text-[#34D399]" aria-hidden="true" />
             <h2 className="mt-4 font-display text-2xl sm:text-3xl font-bold text-text-primary">
               Start organizing your semester today
             </h2>
@@ -706,14 +706,14 @@ export function LandingPage() {
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               <Link
                 to={user ? "/dashboard" : "/signup"}
-                className="rounded-xl bg-accent px-6 py-3 text-sm font-semibold text-white hover:bg-indigo-500 transition duration-150"
+                className="rounded-xl bg-accent px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface transition duration-150"
               >
                 {user ? "Open Dashboard" : "Get Started"}
               </Link>
               {!user && (
                 <Link
                   to="/login"
-                  className="rounded-xl border border-border-token bg-[var(--glass-bg-subtle)] px-6 py-3 text-sm font-semibold text-white hover:border-[var(--border-strong)] transition duration-150"
+                  className="rounded-xl border border-border-token bg-white/80 dark:bg-[var(--glass-bg-subtle)] px-6 py-3 text-sm font-semibold text-text-primary hover:border-accent/45 hover:bg-white dark:hover:border-[var(--border-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface transition duration-150"
                 >
                   Login
                 </Link>

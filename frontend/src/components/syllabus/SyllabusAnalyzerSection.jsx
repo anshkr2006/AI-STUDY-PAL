@@ -231,7 +231,7 @@ export function SyllabusAnalyzerSection() {
                 id="gap-subject"
                 value={subjectId}
                 onChange={(e) => setSubjectId(e.target.value)}
-                className="w-full rounded-lg border border-border-token bg-[var(--glass-bg-subtle)]/90 px-3 py-2.5 text-sm text-white outline-none focus:border-indigo-400"
+                className="w-full rounded-lg border border-border-token bg-[var(--glass-bg-subtle)]/90 px-3 py-2.5 text-sm text-text-primary outline-none focus:border-indigo-400"
               >
                 {subjects.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -249,7 +249,7 @@ export function SyllabusAnalyzerSection() {
                 id="gap-syllabus"
                 value={syllabusDocId}
                 onChange={(e) => setSyllabusDocId(e.target.value)}
-                className="w-full rounded-lg border border-border-token bg-[var(--glass-bg-subtle)]/90 px-3 py-2.5 text-sm text-white outline-none focus:border-indigo-400"
+                className="w-full rounded-lg border border-border-token bg-[var(--glass-bg-subtle)]/90 px-3 py-2.5 text-sm text-text-primary outline-none focus:border-indigo-400"
               >
                 {syllabusDocs.length === 0 ? (
                   <option value="">No syllabus PDFs uploaded for this subject</option>

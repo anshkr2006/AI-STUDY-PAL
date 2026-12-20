@@ -265,7 +265,7 @@ export function PlannerSection() {
               placeholder="Completed topics (comma-separated, optional)"
               value={completedInput}
               onChange={(e) => setCompletedInput(e.target.value)}
-              className="sm:col-span-2 lg:col-span-3 rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-2 text-sm text-white"
+              className="sm:col-span-2 lg:col-span-3 rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-2 text-sm text-text-primary"
             />
 
             <label className="inline-flex items-center gap-2 text-xs text-amber-800 dark:text-amber-300 cursor-pointer">

@@ -141,7 +141,7 @@ export function UploadDocumentModal({ isOpen, subjects, onClose, onUploaded }) {
                 value={subjectId}
                 onChange={(e) => setSubjectId(e.target.value)}
                 required
-                className="w-full rounded-lg border border-border-token bg-[var(--glass-bg-subtle)]/90 px-3 py-2.5 text-sm text-white outline-none focus:border-indigo-400"
+                className="w-full rounded-lg border border-border-token bg-[var(--glass-bg-subtle)]/90 px-3 py-2.5 text-sm text-text-primary outline-none focus:border-indigo-400"
               >
                 {subjects.length === 0 ? (
                   <option value="">No subjects available</option>
@@ -166,7 +166,7 @@ export function UploadDocumentModal({ isOpen, subjects, onClose, onUploaded }) {
                 id="doc-category"
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="w-full rounded-lg border border-border-token bg-[var(--glass-bg-subtle)]/90 px-3 py-2.5 text-sm text-white outline-none focus:border-indigo-400"
+                className="w-full rounded-lg border border-border-token bg-[var(--glass-bg-subtle)]/90 px-3 py-2.5 text-sm text-text-primary outline-none focus:border-indigo-400"
               >
                 <option value="syllabus">Syllabus PDF</option>
                 <option value="notes">Notes / Study Material</option>
@@ -188,7 +188,7 @@ export function UploadDocumentModal({ isOpen, subjects, onClose, onUploaded }) {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Defaults to file name if left blank"
-              className="w-full rounded-lg border border-border-token bg-[var(--glass-bg-subtle)]/90 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none focus:border-indigo-400"
+              className="w-full rounded-lg border border-border-token bg-[var(--glass-bg-subtle)]/90 px-3.5 py-2.5 text-sm text-text-primary placeholder-slate-500 outline-none focus:border-indigo-400"
             />
           </div>
 
