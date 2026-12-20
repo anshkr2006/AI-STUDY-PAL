@@ -10,8 +10,8 @@ const ISLAND_ITEMS = [
 
 const ISLAND_SPRING = {
   type: "spring",
-  stiffness: 380,
-  damping: 32,
+  stiffness: 420,
+  damping: 30,
   mass: 0.72,
 };
 
@@ -74,55 +74,77 @@ export function DynamicIslandNav({ className = "" }) {
   };
 
   const pillTargetId = hoveredId ?? activeId;
+  const isHoveringAny = hoveredId !== null;
 
   return (
-    <nav
-      aria-label="Main navigation"
-      onMouseLeave={() => setHoveredId(null)}
-      className={`hidden md:inline-flex items-center gap-0.5 rounded-full border border-border-token bg-[var(--glass-bg-strong)]/90 px-1.5 py-1 shadow-[var(--glass-shadow-sm)] backdrop-blur-xl ${className}`}
-    >
-      {ISLAND_ITEMS.map((item) => {
-        const { Icon } = item;
-        const isActive = activeId === item.id;
-        const isHighlighted = pillTargetId === item.id;
+    <div className={`hidden md:flex md:min-w-[340px] items-center justify-center ${className}`}>
+      <m.nav
+        layout
+        transition={ISLAND_SPRING}
+        aria-label="Main navigation"
+        onMouseLeave={() => setHoveredId(null)}
+        className="inline-flex items-center gap-0.5 rounded-full border border-border-token bg-[var(--glass-bg-strong)]/92 px-1.5 py-1 shadow-[var(--glass-shadow-sm)] backdrop-blur-xl"
+      >
+        {ISLAND_ITEMS.map((item) => {
+          const { Icon } = item;
+          const isActive = activeId === item.id;
+          const isHighlighted = pillTargetId === item.id;
+          const isDimmed = isHoveringAny && !isHighlighted;
 
-        return (
-          <a
-            key={item.id}
-            href={item.href}
-            aria-current={isActive ? "location" : undefined}
-            onMouseEnter={() => setHoveredId(item.id)}
-            onFocus={() => setHoveredId(item.id)}
-            onBlur={() => setHoveredId((prev) => (prev === item.id ? null : prev))}
-            onClick={(e) => handleNavClick(e, item)}
-            className={`group relative inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium whitespace-nowrap transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] ${
-              isHighlighted
-                ? "text-text-primary"
-                : "text-slate-600 dark:text-slate-300 hover:text-text-primary"
-            }`}
-          >
-            {isHighlighted && (
-              <m.span
-                layoutId="dynamic-island-pill"
-                aria-hidden="true"
-                transition={ISLAND_SPRING}
-                className={`absolute inset-0 rounded-full ${
-                  isActive
-                    ? "bg-accent/15 border border-accent/25 dark:bg-white/14 dark:border-white/20"
-                    : "bg-slate-900/6 border border-slate-900/10 dark:bg-white/10 dark:border-white/15"
-                } shadow-xs`}
-              />
-            )}
-            <Icon
-              className={`relative z-10 h-3.5 w-3.5 transition-transform duration-200 ease-out group-hover:scale-110 motion-reduce:transform-none ${
-                isActive ? "text-accent-text" : "text-current opacity-80"
+          return (
+            <m.a
+              key={item.id}
+              layout
+              transition={ISLAND_SPRING}
+              href={item.href}
+              aria-current={isActive ? "location" : undefined}
+              onMouseEnter={() => setHoveredId(item.id)}
+              onFocus={() => setHoveredId(item.id)}
+              onBlur={() => setHoveredId((prev) => (prev === item.id ? null : prev))}
+              onClick={(e) => handleNavClick(e, item)}
+              style={{
+                paddingLeft: isHighlighted ? 16 : isDimmed ? 11 : 13,
+                paddingRight: isHighlighted ? 16 : isDimmed ? 11 : 13,
+              }}
+              className={`group relative inline-flex items-center gap-1.5 rounded-full py-1.5 text-sm font-medium whitespace-nowrap transition-[color,padding,opacity,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] ${
+                isHighlighted
+                  ? "text-text-primary opacity-100"
+                  : isDimmed
+                  ? "text-slate-600 dark:text-slate-300 opacity-75"
+                  : "text-slate-600 dark:text-slate-300 opacity-95 hover:text-text-primary"
               }`}
-              aria-hidden="true"
-            />
-            <span className="relative z-10">{item.label}</span>
-          </a>
-        );
-      })}
-    </nav>
+            >
+              {isHighlighted && (
+                <m.span
+                  layoutId="dynamic-island-pill"
+                  aria-hidden="true"
+                  transition={ISLAND_SPRING}
+                  className={`pointer-events-none absolute inset-0 rounded-full ${
+                    isActive
+                      ? "bg-accent/15 border border-accent/25 dark:bg-white/14 dark:border-white/20"
+                      : "bg-slate-900/6 border border-slate-900/12 dark:bg-white/10 dark:border-white/15"
+                  } shadow-xs`}
+                />
+              )}
+              <Icon
+                className={`relative z-10 h-3.5 w-3.5 shrink-0 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transform-none ${
+                  isHighlighted
+                    ? "scale-110 text-accent-text"
+                    : "scale-100 text-current opacity-80"
+                }`}
+                aria-hidden="true"
+              />
+              <span
+                className={`relative z-10 inline-block transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transform-none ${
+                  isHighlighted ? "scale-[1.03]" : "scale-100"
+                }`}
+              >
+                {item.label}
+              </span>
+            </m.a>
+          );
+        })}
+      </m.nav>
+    </div>
   );
 }

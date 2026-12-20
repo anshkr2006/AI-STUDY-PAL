@@ -170,7 +170,7 @@ export function EyeFollow({ className = "" }) {
         <span
           key={key}
           ref={eyeRef}
-          className="relative flex h-[21px] w-[18px] items-center justify-center overflow-hidden rounded-full bg-white border border-slate-900/20 dark:border-white/30 shadow-[0_2px_6px_-2px_rgba(15,23,42,0.28),inset_0_1px_2px_rgba(15,23,42,0.08)] transition-transform duration-150 ease-in-out origin-center"
+          className="relative flex h-[21px] w-[18px] items-center justify-center overflow-hidden rounded-full bg-white border border-slate-900/30 dark:border-white/30 ring-1 ring-slate-900/10 dark:ring-white/10 shadow-[0_2px_7px_-1px_rgba(15,23,42,0.22),0_0_0_1px_rgba(15,23,42,0.06),inset_0_1px_2px_rgba(15,23,42,0.08)] transition-transform duration-150 ease-in-out origin-center"
         >
           <span
             ref={pupilRef}
