@@ -174,8 +174,8 @@ export function EyeFollow({ className = "" }) {
         >
           <span
             ref={pupilRef}
-            className="relative block h-[8px] w-[8px] rounded-full bg-slate-900"
-            style={{ willChange: "transform" }}
+            className="relative block h-[8px] w-[8px] rounded-full"
+            style={{ willChange: "transform", backgroundColor: "#0f172a" }}
           >
             <span className="absolute top-[1.2px] left-[1.4px] h-[2.4px] w-[2.4px] rounded-full bg-white/95" />
           </span>
