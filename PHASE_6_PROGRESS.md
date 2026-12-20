@@ -23,5 +23,6 @@
   - Full backend pytest: **`90 passed, 3 skipped`** (`18.55s`).
   - Isolated PostgreSQL 17 integration (sequential): **`3/3 passed`** (`3.87s`) — **`93/93` total backend tests green**.
   - Frontend ESLint: passed (`0` errors); Vitest: **`9/9 passed`**; Vite build: **`825ms`**.
-  - Playwright `e2e/ai-mentor.spec.js`: all 4 projects verified passing (`desktop-dark` re-run passed in `7.8s`; `desktop-light`, `mobile-dark`, `mobile-light` passed in `6.4s–6.7s`).
-  - Screenshots PDF saved outside Git: `~/Downloads/Phase6_Theme_Verification.pdf`.
+  - Playwright `e2e/ai-mentor.spec.js`: all 4 projects verified passing (`desktop-dark` `7.8s`, `desktop-light` `6.4s`, `mobile-dark` `6.7s`, `mobile-light` `6.5s`).
+  - Playwright `e2e/academic-workflows.spec.js`: updated heading assertion `/Overall Coverage/` → `/Weighted Coverage/`, **`4/4 passed`** (`desktop-dark` `25.7s`, `desktop-light` `23.9s`, `mobile-dark` `22.3s`, `mobile-light` `23.2s`).
+  - Screenshots PDFs saved outside Git: `~/Downloads/AI_Study_Pal_Phase6_Complete_Verification.pdf` (`34` pages: all major modules in light + dark desktop and mobile views, populated synthetic DECA data) and `~/Downloads/Phase6_Theme_Verification.pdf`.

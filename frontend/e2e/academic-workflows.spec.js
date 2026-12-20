@@ -104,7 +104,7 @@ test("full academic workflow persists across fresh page loads", async ({ page },
     await expect(page.locator('input[value="Normalization"]')).toBeVisible();
     await page.getByRole("checkbox", { name: "Database notes" }).check();
     await page.getByRole("button", { name: /Run Gap Analysis/ }).click();
-    await expect(page.getByRole("heading", { name: /Overall Coverage/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Weighted Coverage/ })).toBeVisible();
     await page.reload();
     await expect(page.getByRole("heading", { name: "Saved Gap Analyses" })).toBeVisible();
     await page.goto("/dashboard/pyq");
