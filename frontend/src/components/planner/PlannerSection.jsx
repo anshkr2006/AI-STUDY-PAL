@@ -1,4 +1,22 @@
+import { ChevronDown, ChevronRight } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+
+function priorityBadgeInfo(task) {
+  const label =
+    task.priority_label ||
+    (Number(task.priority_score) >= 5
+      ? "High"
+      : Number(task.priority_score) >= 3
+      ? "Medium"
+      : "Low");
+  const styles =
+    label === "High"
+      ? "border-rose-300 dark:border-rose-500/35 bg-rose-100 dark:bg-rose-500/15 text-rose-800 dark:text-rose-300"
+      : label === "Medium"
+      ? "border-amber-300 dark:border-amber-500/35 bg-amber-100 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300"
+      : "border-emerald-300 dark:border-emerald-500/30 bg-emerald-100 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300";
+  return { label, styles };
+}
 import { Skeleton } from "../ui";
 import { useAuth } from "../../context/AuthContext";
 import {
@@ -32,6 +50,7 @@ export function PlannerSection() {
   const [isCreating, setIsCreating] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [showUnscheduled, setShowUnscheduled] = useState(false);
 
   const loadData = useCallback(async () => {
     setIsLoading(true);
@@ -307,41 +326,100 @@ export function PlannerSection() {
               Check available time and prerequisite conflicts.
             </p>
           )}
-          <div className="space-y-2.5">
-            {activePlan.tasks.map((task) => {
-              const done = task.status === "completed";
+          <div className="space-y-4">
+            {(() => {
+              const scheduledMap = new Map();
+              const unscheduled = [];
+              for (const task of activePlan.tasks) {
+                if (task.scheduled_date) {
+                  if (!scheduledMap.has(task.scheduled_date)) {
+                    scheduledMap.set(task.scheduled_date, []);
+                  }
+                  scheduledMap.get(task.scheduled_date).push(task);
+                } else {
+                  unscheduled.push(task);
+                }
+              }
+              const renderTask = (task) => {
+                const done = task.status === "completed";
+                const badge = priorityBadgeInfo(task);
+                return (
+                  <div
+                    key={task.id}
+                    className="flex items-start justify-between gap-3 rounded-xl border border-border-token bg-[var(--glass-bg-subtle)] p-3.5"
+                  >
+                    <label className="flex items-start gap-3 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={done}
+                        onChange={() => handleToggleTask(task)}
+                        className="mt-1 accent-indigo-500"
+                      />
+                      <div>
+                        <p
+                          className={`text-sm font-medium ${
+                            done ? "line-through text-text-muted" : "text-text-primary"
+                          }`}
+                        >
+                          {task.topic_name}
+                        </p>
+                        <p className="text-xs text-text-muted">
+                          {task.subject_name} &middot; {task.duration_hours}h &middot; {task.priority_reason}
+                        </p>
+                      </div>
+                    </label>
+                    <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-medium ${badge.styles}`}>
+                      {badge.label}
+                    </span>
+                  </div>
+                );
+              };
+
               return (
-                <div
-                  key={task.id}
-                  className="flex items-start justify-between gap-3 rounded-xl border border-border-token bg-[var(--glass-bg-subtle)] p-4"
-                >
-                  <label className="flex items-start gap-3 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={done}
-                      onChange={() => handleToggleTask(task)}
-                      className="mt-1 accent-indigo-500"
-                    />
-                    <div>
-                      <p
-                        className={`text-sm font-medium ${
-                          done ? "line-through text-text-muted" : "text-white"
-                        }`}
+                <>
+                  {Array.from(scheduledMap.entries()).map(([dateKey, dayTasks]) => {
+                    const dayHours = dayTasks.reduce(
+                      (sum, t) => sum + Number(t.duration_hours || 0),
+                      0
+                    );
+                    return (
+                      <div key={dateKey} className="space-y-2">
+                        <div className="flex items-center justify-between text-xs font-semibold text-text-primary px-1">
+                          <span>{dateKey}</span>
+                          <span className="text-text-muted font-normal">
+                            {dayHours.toFixed(1)}h / {activePlan.daily_hours}h
+                          </span>
+                        </div>
+                        <div className="space-y-2">{dayTasks.map(renderTask)}</div>
+                      </div>
+                    );
+                  })}
+
+                  {unscheduled.length > 0 && (
+                    <div className="rounded-xl border border-border-token bg-[var(--glass-bg-subtle)] overflow-hidden">
+                      <button
+                        type="button"
+                        onClick={() => setShowUnscheduled((v) => !v)}
+                        aria-expanded={showUnscheduled}
+                        className="flex w-full items-center justify-between px-4 py-2.5 text-xs font-medium text-text-muted hover:text-text-primary cursor-pointer"
                       >
-                        {task.topic_name}
-                      </p>
-                      <p className="text-xs text-text-muted">
-                        {task.subject_name} &middot; {task.scheduled_date || "Unscheduled"} &middot;{" "}
-                        {task.duration_hours}h &middot; {task.priority_reason}
-                      </p>
+                        <span>Unscheduled tasks ({unscheduled.length})</span>
+                        {showUnscheduled ? (
+                          <ChevronDown className="h-4 w-4" aria-hidden="true" />
+                        ) : (
+                          <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                        )}
+                      </button>
+                      {showUnscheduled && (
+                        <div className="border-t border-border-token p-3 space-y-2">
+                          {unscheduled.map(renderTask)}
+                        </div>
+                      )}
                     </div>
-                  </label>
-                  <span className="shrink-0 rounded border border-border-token glass-surface px-2 py-0.5 text-[11px] text-text-muted">
-                    P{task.priority_score}
-                  </span>
-                </div>
+                  )}
+                </>
               );
-            })}
+            })()}
           </div>
         </section>
       )}
