@@ -39,76 +39,11 @@ def deduplicate_continuation(existing: str, continuation: str) -> str:
     return existing + "\n" + continuation
 
 
-def get_daily_user_limit() -> int:
-    try:
-        return max(1, int(os.getenv("MENTOR_DAILY_USER_LIMIT", str(DEFAULT_DAILY_USER_LIMIT))))
-    except ValueError:
-        return DEFAULT_DAILY_USER_LIMIT
-
-
-def get_daily_global_limit() -> int:
-    try:
-        return max(1, int(os.getenv("MENTOR_DAILY_GLOBAL_LIMIT", str(DEFAULT_DAILY_GLOBAL_LIMIT))))
-    except ValueError:
-        return DEFAULT_DAILY_GLOBAL_LIMIT
-
-
 def get_max_input_chars() -> int:
     try:
         return max(2000, min(int(os.getenv("MENTOR_MAX_INPUT_CHARS", str(DEFAULT_MAX_INPUT_CHARS))), 24000))
     except ValueError:
         return DEFAULT_MAX_INPUT_CHARS
-
-
-def _utc_today() -> date:
-    return datetime.now(timezone.utc).date()
-
-
-def _next_utc_reset_iso() -> str:
-    tomorrow = _utc_today() + timedelta(days=1)
-    return datetime(tomorrow.year, tomorrow.month, tomorrow.day, tzinfo=timezone.utc).isoformat()
-
-
-def get_quota_status(user_id: int) -> dict[str, object]:
-    today = _utc_today()
-    user_row = MentorUsage.query.filter_by(scope="user", user_id=user_id, usage_date=today).first()
-    global_row = MentorUsage.query.filter_by(scope="global", user_id=None, usage_date=today).first()
-
-    daily_limit = get_daily_user_limit()
-    global_limit = get_daily_global_limit()
-    used_today = int(user_row.request_count) if user_row else 0
-    global_used = int(global_row.request_count) if global_row else 0
-
-    return {
-        "daily_limit": daily_limit,
-        "used_today": used_today,
-        "remaining_today": max(0, daily_limit - used_today),
-        "global_limit": global_limit,
-        "global_used_today": global_used,
-        "global_remaining_today": max(0, global_limit - global_used),
-        "reset_at_utc": _next_utc_reset_iso(),
-    }
-
-
-def record_usage(user_id: int, input_tokens_est: int = 0, output_tokens_est: int = 0) -> None:
-    """Increment both per-user and project-wide daily AI Mentor request counters."""
-    today = _utc_today()
-    for scope, uid in (("user", user_id), ("global", None)):
-        row = MentorUsage.query.filter_by(scope=scope, user_id=uid, usage_date=today).first()
-        if row is None:
-            row = MentorUsage(
-                scope=scope,
-                user_id=uid,
-                usage_date=today,
-                request_count=0,
-                input_tokens_est=0,
-                output_tokens_est=0,
-            )
-            db.session.add(row)
-        row.request_count = int(row.request_count or 0) + 1
-        row.input_tokens_est = int(row.input_tokens_est or 0) + max(0, int(input_tokens_est))
-        row.output_tokens_est = int(row.output_tokens_est or 0) + max(0, int(output_tokens_est))
-    db.session.commit()
 
 
 def build_local_extractive_answer(

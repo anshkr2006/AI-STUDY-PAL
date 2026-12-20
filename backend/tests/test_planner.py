@@ -124,7 +124,7 @@ def test_capacity_never_overloads_final_day(survival, days):
     tasks, _ = generate_study_schedule(
         start, start + timedelta(days=days - 1), 0.5,
         [{"subject_id": 1, "topic_name": str(n)} for n in range(12)],
-        [], set(), survival,
+        [], set(), survival, include_exam_day=True,
     )
     assert len(tasks) == 12
     assert sum(t["status"] == "unscheduled" for t in tasks) == 12 - days
