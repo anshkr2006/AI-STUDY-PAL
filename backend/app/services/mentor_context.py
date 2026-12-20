@@ -522,14 +522,21 @@ def build_mentor_context(
 
 def format_history_for_prompt(messages: Sequence[object], max_messages: int = 8) -> str:
     """Format the most recent completed turns for compact multi-turn follow-up context."""
-    eligible = [m for m in messages if getattr(m, "status", "") == "completed" and (getattr(m, "content", "") or "").strip()]
+    def _field(item: object, key: str) -> str:
+        if isinstance(item, dict):
+            return str(item.get(key) or "")
+        return str(getattr(item, key, "") or "")
+
+    eligible = [
+        m for m in messages if _field(m, "status") == "completed" and _field(m, "content").strip()
+    ]
     recent = eligible[-max_messages:]
     if not recent:
         return ""
     lines = []
     for m in recent:
-        role = "Student" if m.role == "user" else "Mentor"
-        snippet = (m.content or "").strip()
+        role = "Student" if _field(m, "role") == "user" else "Mentor"
+        snippet = _field(m, "content").strip()
         if len(snippet) > 800:
             snippet = snippet[:800] + "…"
         lines.append(f"{role}: {snippet}")

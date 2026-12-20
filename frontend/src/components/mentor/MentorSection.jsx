@@ -1038,12 +1038,12 @@ export function MentorSection() {
                         <div className="flex flex-wrap items-center gap-2 text-[10px] font-medium uppercase tracking-wider text-text-muted">
                           <span
                             className={`rounded-full px-2 py-0.5 border ${
-                              msg.ai_generated
+                              msg.ai_generated || msg.provider_used === "gemini"
                                 ? "border-accent/40 bg-accent-soft text-accent"
                                 : "border-amber-500/40 bg-amber-500/10 text-amber-400"
                             }`}
                           >
-                            {msg.ai_generated
+                            {msg.ai_generated || msg.provider_used === "gemini"
                               ? `Gemini${msg.model_name ? ` · ${msg.model_name}` : ""}`
                               : "Local Fallback (Offline)"}
                           </span>

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 from datetime import datetime, timezone
 
 from flask import Blueprint, Response, jsonify, request, stream_with_context
@@ -21,6 +22,7 @@ from app.services.mentor_service import (
     stream_mentor_reply,
 )
 
+logger = logging.getLogger(__name__)
 mentor_bp = Blueprint("mentor", __name__)
 
 ALLOWED_LANGUAGES = {"auto", "en", "hi", "hinglish"}
@@ -210,8 +212,17 @@ def _stream_turn_response(
     user_id = current_user.id
     user_saved_consent = bool(current_user.external_ai_consent)
     prior_messages = [
-        m for m in conv.messages if replace_message is None or m.id < replace_message.id
+        {
+            "role": m.role,
+            "content": m.content,
+            "status": m.status,
+        }
+        for m in conv.messages
+        if replace_message is None or m.id < replace_message.id
     ]
+    intended_provider = (
+        "gemini" if (use_external_ai and external_consent and user_saved_consent) else "local_extractive"
+    )
 
     user_msg = None
     if create_user_message:
@@ -234,6 +245,7 @@ def _stream_turn_response(
         assistant_msg = replace_message
         assistant_msg.content = ""
         assistant_msg.status = "streaming"
+        assistant_msg.provider_used = intended_provider
         assistant_msg.error_code = None
         assistant_msg.error_message = None
     else:
@@ -243,7 +255,7 @@ def _stream_turn_response(
             role="assistant",
             content="",
             status="streaming",
-            provider_used="local_extractive",
+            provider_used=intended_provider,
             ai_generated=False,
         )
         db.session.add(assistant_msg)
@@ -325,6 +337,7 @@ def _stream_turn_response(
                             },
                         )
         except Exception:
+            logger.exception("mentor_stream_failed conv_id=%s msg_id=%s", conv_id, assistant_msg_id)
             db.session.rollback()
             msg = db.session.get(MentorMessage, assistant_msg_id)
             if msg is not None and msg.status == "streaming":

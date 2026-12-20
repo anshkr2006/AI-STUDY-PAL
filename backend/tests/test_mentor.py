@@ -360,3 +360,52 @@ def test_gemini_error_classification():
     assert gemini_provider.classify_gemini_error(RuntimeError("429 Too Many Requests")).code == "rate_limited"
     assert gemini_provider.classify_gemini_error(RuntimeError("404 model not found")).code == "model_unavailable"
     assert gemini_provider.classify_gemini_error(TimeoutError("deadline exceeded")).code == "timeout"
+
+
+def test_five_consecutive_follow_up_turns_retain_context_and_quota(app, client, monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "fake-key-for-mock-test")
+    monkeypatch.setenv("MENTOR_DAILY_USER_LIMIT", "50")
+    with app.app_context():
+        _create_user("alice@example.test", consent=True)
+    _login(client, "alice@example.test")
+    conv_id = client.post("/api/mentor/conversations", json={}).get_json()["conversation"]["id"]
+
+    seen_prompts: list[str] = []
+
+    def fake_stream(*, prompt: str, **_kwargs):
+        seen_prompts.append(prompt)
+        if len(seen_prompts) == 1:
+            yield "### Normalization\n| Form | Rule |\n|---|---|\n| 1NF | Atomic values |\n| 2NF | No partial dependency |\n| 3NF | No transitive dependency |\n"
+        else:
+            yield f"Follow-up reply #{len(seen_prompts) - 1}."
+
+    with patch("app.services.gemini_provider.stream_text_with_timeouts", side_effect=fake_stream):
+        questions = [
+            "Explain DBMS normalization with a comparison table.",
+            "Give one example of 2NF.",
+            "Now convert it to 3NF.",
+            "How is BCNF stricter than 3NF?",
+            "List 2 common exam mistakes.",
+            "Summarize all forms in 3 bullets.",
+        ]
+        for q in questions:
+            resp = client.post(
+                f"/api/mentor/conversations/{conv_id}/messages",
+                json={"content": q, "use_external_ai": True, "external_consent": True},
+            )
+            assert resp.status_code == 200
+            events = _parse_sse(resp.get_data(as_text=True))
+            done = dict(events)["done"]
+            assert done["message"]["status"] == "completed"
+            assert done["message"]["ai_generated"] is True
+            assert done["message"]["provider_used"] == "gemini"
+
+    # Follow-up prompts must include prior conversation history
+    assert "Explain DBMS normalization" in seen_prompts[1]
+    assert "Recent Conversation" in seen_prompts[5]
+
+    detail = client.get(f"/api/mentor/conversations/{conv_id}").get_json()["conversation"]
+    assert len(detail["messages"]) == 12  # 6 user + 6 assistant, no duplicates
+    status = client.get("/api/mentor/status").get_json()
+    assert status["quota"]["used_today"] == 6
+    assert status["quota"]["remaining_today"] == 44
