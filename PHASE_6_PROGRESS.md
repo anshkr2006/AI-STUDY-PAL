@@ -32,4 +32,6 @@
     - AI Mentor (`mentor_context.py`, `mentor_service.py`): preserved `category` (`notes`/`syllabus`/`pyq`) on retrieved chunks and separated headings so PYQs never appear under `Relevant Excerpts From Your Notes`.
     - Mobile usability (`MentorSection.jsx`, `PlannerSection.jsx`): added `min-w-0` and concise placeholders to prevent clipping on narrow viewports.
     - Regression tests (`tests/test_phase6_1_regressions.py`): **`4/4 passed`**; full backend pytest: **`94 passed, 3 skipped`** (`31.37s`); frontend ESLint `0` errors, Vitest **`9/9`**, Vite build **`2.58s`**.
-    - Note: standalone `AI_Study_Pal_Phase6_1_Academic_Evidence.pdf` capture script hit a transient Playwright `waitForURL` cold-start timeout on `e2e_server.py` and was not produced; existing 34-page `AI_Study_Pal_Phase6_Complete_Verification.pdf` remains saved in Downloads.
+    - Isolated PostgreSQL 17 integration (sequential): **`3/3 passed`** (`3.80s`).
+    - Playwright E2E (`academic-workflows.spec.js` + `ai-mentor.spec.js`): **`8/8 passed`** (`2.2m`) across `desktop-dark`, `desktop-light`, `mobile-dark`, and `mobile-light`.
+    - Evidence PDF saved outside Git: `~/Downloads/AI_Study_Pal_Phase6_1_Academic_Evidence.pdf` (**`14` pages**, **`0.88 MB`**, verified valid via `pymupdf`; captured via Playwright-managed `webServer` lifecycle using one isolated synthetic student).
