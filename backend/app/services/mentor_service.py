@@ -11,10 +11,26 @@ from app.models.mentor import MentorUsage
 from app.services import gemini_provider
 from app.services.mentor_context import build_mentor_context, format_history_for_prompt
 
-DEFAULT_DAILY_USER_LIMIT = 10
-DEFAULT_DAILY_GLOBAL_LIMIT = 200
+DEFAULT_DAILY_USER_LIMIT = 50
+DEFAULT_DAILY_GLOBAL_LIMIT = 450
 DEFAULT_MAX_HISTORY_MESSAGES = 8
 DEFAULT_MAX_INPUT_CHARS = 12000
+
+
+def deduplicate_continuation(existing: str, continuation: str) -> str:
+    """Append continuation text while trimming any overlapping suffix/prefix."""
+    if not existing:
+        return continuation.lstrip()
+    if not continuation:
+        return existing
+    tail = existing[-240:]
+    max_overlap = min(len(tail), len(continuation))
+    for size in range(max_overlap, 15, -1):
+        if tail.endswith(continuation[:size]):
+            return existing + continuation[size:]
+    if existing.endswith((" ", "\n")) or continuation.startswith((" ", "\n")):
+        return existing + continuation
+    return existing + "\n" + continuation
 
 
 def get_daily_user_limit() -> int:
@@ -249,12 +265,14 @@ def stream_mentor_reply(
     model_name = gemini_provider.get_gemini_model()
 
     accumulated: list[str] = []
+    stream_meta: dict[str, object] = {}
     try:
         yield {"event": "status", "data": {"stage": "generating"}}
         for chunk in gemini_provider.stream_text_with_timeouts(
             system_instruction=str(context_bundle["system_instruction"]),
             prompt=full_prompt,
             model=model_name,
+            meta_out=stream_meta,
         ):
             accumulated.append(chunk)
             yield {"event": "token", "data": {"delta": chunk}}
@@ -263,6 +281,8 @@ def stream_mentor_reply(
         if not full_text:
             raise RuntimeError("Empty response from Gemini.")
 
+        finish_reason = str(stream_meta.get("finish_reason") or "").upper()
+        is_truncated = finish_reason == "MAX_TOKENS"
         out_tokens = max(1, len(full_text) // 4)
         record_usage(user_id, in_tokens, out_tokens)
         updated_quota = get_quota_status(user_id)
@@ -274,8 +294,14 @@ def stream_mentor_reply(
                 "provider_used": "gemini",
                 "model_name": model_name,
                 "ai_generated": True,
-                "error_code": None,
-                "error_message": None,
+                "error_code": "truncated" if is_truncated else None,
+                "error_message": (
+                    "Response reached the output limit. Click Continue Generating to finish it."
+                    if is_truncated
+                    else None
+                ),
+                "finish_reason": finish_reason or None,
+                "truncated": is_truncated,
                 "input_tokens_est": in_tokens,
                 "output_tokens_est": out_tokens,
                 "quota": updated_quota,

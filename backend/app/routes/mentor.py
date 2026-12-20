@@ -14,7 +14,12 @@ from app.models.subject import Subject
 from app.services import gemini_provider
 from app.services.embedding_service import get_embedding_runtime_info
 from app.services.mentor_context import build_mentor_context
-from app.services.mentor_service import get_quota_status, stream_mentor_reply
+from app.services.mentor_service import (
+    deduplicate_continuation,
+    get_quota_status,
+    record_usage,
+    stream_mentor_reply,
+)
 
 mentor_bp = Blueprint("mentor", __name__)
 
@@ -447,4 +452,149 @@ def retry_message(conv_id: int, msg_id: int):
         external_consent=external_consent,
         create_user_message=False,
         replace_message=assistant_msg,
+    )
+
+
+@mentor_bp.route("/conversations/<int:conv_id>/messages/<int:msg_id>/continue", methods=["POST"])
+@login_required
+@limiter.limit("15 per minute")
+def continue_message(conv_id: int, msg_id: int):
+    """Continue a truncated assistant response seamlessly without duplicating text."""
+    conv = _owned_conversation(conv_id)
+    if conv is None:
+        return jsonify({"error": "Conversation not found."}), 404
+    assistant_msg = MentorMessage.query.filter_by(
+        id=msg_id, conversation_id=conv.id, user_id=current_user.id, role="assistant"
+    ).first()
+    if assistant_msg is None:
+        return jsonify({"error": "Assistant message not found."}), 404
+    if not (assistant_msg.content or "").strip():
+        return jsonify({"error": "Cannot continue an empty message."}), 400
+
+    payload = request.get_json(silent=True) or {}
+    external_consent = payload.get("external_consent", False)
+    if type(external_consent) is not bool:
+        return jsonify({"error": "external_consent must be a boolean."}), 400
+    if not (external_consent and current_user.external_ai_consent):
+        return jsonify({"error": "Saved and explicit external AI consent are required to continue."}), 403
+    if not gemini_provider.is_gemini_configured():
+        return jsonify({"error": "Gemini is not configured on the server."}), 503
+
+    quota = get_quota_status(current_user.id)
+    if quota["remaining_today"] <= 0 or quota["global_remaining_today"] <= 0:
+        return jsonify({"error": "Daily request quota reached. Please try again tomorrow."}), 429
+
+    existing_text = assistant_msg.content
+    tail = existing_text[-1200:]
+    prev_user = (
+        MentorMessage.query.filter(
+            MentorMessage.conversation_id == conv.id,
+            MentorMessage.user_id == current_user.id,
+            MentorMessage.role == "user",
+            MentorMessage.id < assistant_msg.id,
+        )
+        .order_by(MentorMessage.id.desc())
+        .first()
+    )
+    orig_q = prev_user.content if prev_user else "the student's question"
+    user_id = current_user.id
+    conv_id_val = conv.id
+    conv_title = conv.title
+    assistant_msg_id = assistant_msg.id
+    model_name = gemini_provider.get_gemini_model()
+
+    assistant_msg.status = "streaming"
+    assistant_msg.error_code = None
+    assistant_msg.error_message = None
+    db.session.commit()
+
+    def event_stream():
+        accumulated: list[str] = []
+        stream_meta: dict[str, object] = {}
+        try:
+            yield _sse(
+                "start",
+                {
+                    "conversation_id": conv_id_val,
+                    "conversation_title": conv_title,
+                    "assistant_message_id": assistant_msg_id,
+                    "continuing": True,
+                },
+            )
+            yield _sse("status", {"stage": "generating"})
+            system_instruction = (
+                "Continue the previous academic answer seamlessly from where it stopped. "
+                "Do NOT repeat any previous sentences, headings, or greetings. "
+                "Maintain the exact same language (English/Hindi/Hinglish) and Markdown style."
+            )
+            prompt = (
+                f"Original question: {orig_q}\n\n"
+                f"End of previous response:\n{tail}\n\n"
+                "Continue strictly from the exact point where the response ended:"
+            )
+            for chunk in gemini_provider.stream_text_with_timeouts(
+                system_instruction=system_instruction,
+                prompt=prompt,
+                model=model_name,
+                meta_out=stream_meta,
+            ):
+                accumulated.append(chunk)
+                yield _sse("token", {"delta": chunk})
+
+            merged = deduplicate_continuation(existing_text, "".join(accumulated))
+            finish_reason = str(stream_meta.get("finish_reason") or "").upper()
+            is_truncated = finish_reason == "MAX_TOKENS"
+            out_tokens = max(1, len("".join(accumulated)) // 4)
+            record_usage(user_id, max(1, len(prompt) // 4), out_tokens)
+
+            msg = db.session.get(MentorMessage, assistant_msg_id)
+            if msg is not None and msg.status != "stopped":
+                msg.content = merged
+                msg.status = "completed"
+                msg.ai_generated = True
+                msg.provider_used = "gemini"
+                msg.model_name = model_name
+                msg.error_code = "truncated" if is_truncated else None
+                msg.error_message = (
+                    "Response reached the output limit again. Click Continue Generating to finish it."
+                    if is_truncated
+                    else None
+                )
+                msg.output_tokens_est = int(msg.output_tokens_est or 0) + out_tokens
+                db.session.commit()
+                yield _sse(
+                    "done",
+                    {
+                        "message": msg.to_dict(),
+                        "quota": get_quota_status(user_id),
+                        "conversation_title": conv_title,
+                    },
+                )
+        except Exception as exc:
+            db.session.rollback()
+            err = gemini_provider.classify_gemini_error(exc)
+            msg = db.session.get(MentorMessage, assistant_msg_id)
+            if msg is not None:
+                msg.content = deduplicate_continuation(existing_text, "".join(accumulated)) if accumulated else existing_text
+                msg.status = "completed"
+                msg.error_code = "truncated"
+                msg.error_message = f"Continuation interrupted ({err.code}). You can click Continue Generating again."
+                db.session.commit()
+                yield _sse(
+                    "done",
+                    {
+                        "message": msg.to_dict(),
+                        "quota": get_quota_status(user_id),
+                        "conversation_title": conv_title,
+                    },
+                )
+
+    return Response(
+        stream_with_context(event_stream()),
+        mimetype="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache, no-transform",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
     )

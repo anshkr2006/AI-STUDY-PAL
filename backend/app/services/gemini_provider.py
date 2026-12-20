@@ -21,8 +21,8 @@ logger = logging.getLogger(__name__)
 DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
 DEFAULT_TIMEOUT_SECONDS = 25
 DEFAULT_FIRST_TOKEN_TIMEOUT_SECONDS = 12
-DEFAULT_OVERALL_TIMEOUT_SECONDS = 45
-DEFAULT_MAX_OUTPUT_TOKENS = 1200
+DEFAULT_OVERALL_TIMEOUT_SECONDS = 60
+DEFAULT_MAX_OUTPUT_TOKENS = 2400
 
 
 @dataclass(frozen=True)
@@ -62,7 +62,7 @@ def get_overall_timeout_seconds() -> float:
 def get_gemini_max_output_tokens() -> int:
     try:
         val = int(os.getenv("GEMINI_MAX_OUTPUT_TOKENS", str(DEFAULT_MAX_OUTPUT_TOKENS)))
-        return max(128, min(val, 2048))
+        return max(128, min(val, 4096))
     except ValueError:
         return DEFAULT_MAX_OUTPUT_TOKENS
 
@@ -175,6 +175,18 @@ def stream_text(
             yield text
 
 
+def _extract_finish_reason(chunk: object) -> str | None:
+    """Safely extract finish_reason name from a Gemini response chunk."""
+    candidates = getattr(chunk, "candidates", None) or []
+    if not candidates:
+        return None
+    reason = getattr(candidates[0], "finish_reason", None)
+    if reason is None:
+        return None
+    name = getattr(reason, "name", None)
+    return str(name or reason).upper()
+
+
 def stream_text_with_timeouts(
     *,
     system_instruction: str,
@@ -184,31 +196,47 @@ def stream_text_with_timeouts(
     temperature: float = 0.35,
     first_token_timeout: float | None = None,
     overall_timeout: float | None = None,
+    meta_out: dict[str, object] | None = None,
 ) -> Iterator[str]:
     """Stream Gemini text chunks with strict first-token and overall deadlines.
 
-    Prevents hung network sockets or stalled SDK streams from leaving the UI
-    stuck on "Thinking..." indefinitely.
+    Populates ``meta_out`` (if provided) with non-private diagnostic metadata:
+    ``finish_reason``, ``chunks``, ``chars``, ``elapsed_ms``.
     """
+    from google.genai import types
+
     ft_timeout = first_token_timeout if first_token_timeout is not None else get_first_token_timeout_seconds()
     total_timeout = overall_timeout if overall_timeout is not None else get_overall_timeout_seconds()
-    deadline = time.monotonic() + total_timeout
+    t0 = time.monotonic()
+    deadline = t0 + total_timeout
 
     q: queue.Queue[tuple[str, object]] = queue.Queue()
     stop_event = threading.Event()
+    diag: dict[str, object] = {"finish_reason": None, "chunks": 0, "chars": 0}
 
     def _producer() -> None:
         try:
-            for chunk in stream_text(
+            client = _build_client()
+            target_model = model or get_gemini_model()
+            config = types.GenerateContentConfig(
                 system_instruction=system_instruction,
-                prompt=prompt,
-                model=model,
-                max_output_tokens=max_output_tokens,
                 temperature=temperature,
-            ):
+                max_output_tokens=max_output_tokens or get_gemini_max_output_tokens(),
+            )
+            stream = client.models.generate_content_stream(
+                model=target_model,
+                contents=prompt,
+                config=config,
+            )
+            for chunk in stream:
                 if stop_event.is_set():
                     break
-                q.put(("chunk", chunk))
+                fr = _extract_finish_reason(chunk)
+                if fr:
+                    diag["finish_reason"] = fr
+                text = getattr(chunk, "text", None)
+                if text:
+                    q.put(("chunk", text))
             q.put(("done", None))
         except Exception as exc:
             q.put(("error", exc))
@@ -232,13 +260,27 @@ def stream_text_with_timeouts(
 
             if kind == "chunk":
                 got_first = True
-                yield str(payload)
+                s = str(payload)
+                diag["chunks"] = int(diag["chunks"]) + 1
+                diag["chars"] = int(diag["chars"]) + len(s)
+                yield s
             elif kind == "done":
                 break
             elif kind == "error":
                 raise payload  # type: ignore[misc]
     finally:
         stop_event.set()
+        diag["elapsed_ms"] = round((time.monotonic() - t0) * 1000, 1)
+        if meta_out is not None:
+            meta_out.update(diag)
+        logger.info(
+            "gemini_stream model=%s finish_reason=%s chunks=%s chars=%s elapsed_ms=%s",
+            model or get_gemini_model(),
+            diag.get("finish_reason"),
+            diag.get("chunks"),
+            diag.get("chars"),
+            diag.get("elapsed_ms"),
+        )
 
 
 def verify_connectivity() -> dict[str, object]:

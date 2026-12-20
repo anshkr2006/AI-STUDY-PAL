@@ -92,7 +92,7 @@ def test_status_never_exposes_api_key(app, client, monkeypatch):
     assert data["gemini_available"] is True
     assert data["gemini_model"] == "gemini-3.5-flash-lite"
     assert data["saved_external_ai_consent"] is True
-    assert data["quota"]["daily_limit"] == 10
+    assert data["quota"]["daily_limit"] == 50
 
 
 def test_conversation_crud_and_ownership_isolation(app, client):
@@ -259,7 +259,7 @@ def test_streaming_gemini_persists_messages_and_updates_quota(app, client, monke
         yield "ek graphical "
         yield "method hai."
 
-    with patch("app.services.gemini_provider.stream_text", side_effect=fake_stream):
+    with patch("app.services.gemini_provider.stream_text_with_timeouts", side_effect=fake_stream):
         resp = client.post(
             f"/api/mentor/conversations/{conv_id}/messages",
             json={"content": "Explain K-map in Hinglish", "use_external_ai": True, "external_consent": True},
@@ -319,7 +319,7 @@ def test_stop_and_retry_message(app, client, monkeypatch):
     _login(client, "alice@example.test")
     conv_id = client.post("/api/mentor/conversations", json={}).get_json()["conversation"]["id"]
 
-    with patch("app.services.gemini_provider.stream_text", side_effect=RuntimeError("429 RESOURCE_EXHAUSTED quota")):
+    with patch("app.services.gemini_provider.stream_text_with_timeouts", side_effect=RuntimeError("429 RESOURCE_EXHAUSTED quota")):
         resp = client.post(
             f"/api/mentor/conversations/{conv_id}/messages",
             json={"content": "Test me", "use_external_ai": True, "external_consent": True},
@@ -341,7 +341,7 @@ def test_stop_and_retry_message(app, client, monkeypatch):
     def retry_stream(**_kwargs):
         yield "Retried OK answer."
 
-    with patch("app.services.gemini_provider.stream_text", side_effect=retry_stream):
+    with patch("app.services.gemini_provider.stream_text_with_timeouts", side_effect=retry_stream):
         retry_res = client.post(
             f"/api/mentor/conversations/{conv_id}/messages/{assistant_msg['id']}/retry",
             json={"use_external_ai": True, "external_consent": True},
