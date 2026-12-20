@@ -25,4 +25,11 @@
   - Frontend ESLint: passed (`0` errors); Vitest: **`9/9 passed`**; Vite build: **`825ms`**.
   - Playwright `e2e/ai-mentor.spec.js`: all 4 projects verified passing (`desktop-dark` `7.8s`, `desktop-light` `6.4s`, `mobile-dark` `6.7s`, `mobile-light` `6.5s`).
   - Playwright `e2e/academic-workflows.spec.js`: updated heading assertion `/Overall Coverage/` → `/Weighted Coverage/`, **`4/4 passed`** (`desktop-dark` `25.7s`, `desktop-light` `23.9s`, `mobile-dark` `22.3s`, `mobile-light` `23.2s`).
-  - Screenshots PDFs saved outside Git: `~/Downloads/AI_Study_Pal_Phase6_Complete_Verification.pdf` (`34` pages: all major modules in light + dark desktop and mobile views, populated synthetic DECA data) and `~/Downloads/Phase6_Theme_Verification.pdf`.
+  - **Phase 6.1 Targeted Quality & Consistency Fixes (`1a2eab6`)**:
+    - Syllabus extraction (`nlp_service.py`): split on `\s+\d+[.)]\s+` before `\.\s+` and tightened leading bullet/number strip regex so trailing list numbers never leak while preserving `8085`, `8086`, `Excess-3`, `2's complement`, `4-bit adder`, `BCNF`, `IPv4`, `3NF`, `RAID 5`.
+    - Weakness engine (`weakness_engine.py`): integrated `topic_matcher.resolve_topic_name()` so quiz attempts (e.g. `sram vs ram`) reconcile to canonical syllabus topics (`RAM - Static and Dynamic`).
+    - Smart Revision (`sm2.py`): replaced false formula triggers with genuine equation regex (`_FORMULA_RE`) and specific active-recall prompt builders matched to the actual fact content.
+    - AI Mentor (`mentor_context.py`, `mentor_service.py`): preserved `category` (`notes`/`syllabus`/`pyq`) on retrieved chunks and separated headings so PYQs never appear under `Relevant Excerpts From Your Notes`.
+    - Mobile usability (`MentorSection.jsx`, `PlannerSection.jsx`): added `min-w-0` and concise placeholders to prevent clipping on narrow viewports.
+    - Regression tests (`tests/test_phase6_1_regressions.py`): **`4/4 passed`**; full backend pytest: **`94 passed, 3 skipped`** (`31.37s`); frontend ESLint `0` errors, Vitest **`9/9`**, Vite build **`2.58s`**.
+    - Note: standalone `AI_Study_Pal_Phase6_1_Academic_Evidence.pdf` capture script hit a transient Playwright `waitForURL` cold-start timeout on `e2e_server.py` and was not produced; existing 34-page `AI_Study_Pal_Phase6_Complete_Verification.pdf` remains saved in Downloads.
