@@ -127,6 +127,23 @@ def build_local_extractive_answer(
     subjects = structured.get("subjects") or []
     quiz_summary = structured.get("quiz_summary") or {}
 
+    syllabus_metrics = structured.get("syllabus_metrics") or []
+    pyq_metrics = structured.get("pyq_metrics") or []
+    if syllabus_metrics or pyq_metrics:
+        lines.append("### Verified Analytics Snapshot")
+        for sm in syllabus_metrics:
+            lines.append(
+                f"- **{sm['subject']}**: Weighted coverage **{sm['overall_coverage_pct']}%** "
+                f"({sm['covered_count']} covered, {sm['partial_count']} partial, "
+                f"{sm['missing_count']} missing / {sm['total_topics']} total)"
+            )
+        for pm in pyq_metrics:
+            lines.append(
+                f"- **{pm['subject']} PYQs**: {pm['total_questions']} questions analyzed, "
+                f"{pm['repeated_groups_count']} repeated-question clusters"
+            )
+        lines.append("")
+
     if any(k in q_low for k in ("missing", "gap", "syllabus", "chhut", "baaki")):
         if missing_topics:
             lines.append("### Missing / Partial Syllabus Topics")

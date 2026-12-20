@@ -233,10 +233,13 @@ def build_mentor_context(
         for s in subjects[:8]
     ]
 
-    # 3. Syllabus topics & missing/partial concepts
+    # 3. Syllabus topics & missing/partial concepts (authoritative DB metrics)
     missing_topics: list[dict[str, object]] = []
     covered_count = 0
+    partial_count = 0
+    missing_count = 0
     total_syllabus_topics = 0
+    syllabus_metrics: list[dict[str, object]] = []
     if subject_ids:
         latest_analyses = (
             SyllabusAnalysis.query.filter(
@@ -252,13 +255,24 @@ def build_mentor_context(
                 continue
             seen_subj.add(analysis.subject_id)
             subj = subject_map.get(analysis.subject_id)
+            syllabus_metrics.append(
+                {
+                    "subject": subj.name if subj else None,
+                    "overall_coverage_pct": round(float(analysis.overall_coverage or 0.0), 1),
+                    "covered_count": int(analysis.covered_count or 0),
+                    "partial_count": int(analysis.partial_count or 0),
+                    "missing_count": int(analysis.missing_count or 0),
+                    "total_topics": int(analysis.total_topics or 0),
+                }
+            )
+            covered_count += int(analysis.covered_count or 0)
+            partial_count += int(analysis.partial_count or 0)
+            missing_count += int(analysis.missing_count or 0)
+            total_syllabus_topics += int(analysis.total_topics or 0)
             topics = SyllabusTopic.query.filter_by(analysis_id=analysis.id).all()
-            total_syllabus_topics += len(topics)
             for t in topics:
                 status = (t.status or "").lower()
-                if status == "covered":
-                    covered_count += 1
-                elif status in ("missing", "partial", "weak"):
+                if status in ("missing", "partial", "weak"):
                     missing_topics.append(
                         {
                             "subject": subj.name if subj else None,
@@ -269,8 +283,9 @@ def build_mentor_context(
                     )
         missing_topics = missing_topics[:MAX_SYLLABUS_TOPICS]
 
-    # 4. PYQ repeated / high-frequency questions
+    # 4. PYQ repeated / high-frequency questions (authoritative DB metrics)
     pyq_items: list[dict[str, object]] = []
+    pyq_metrics: list[dict[str, object]] = []
     if subject_ids:
         pyq_analyses = (
             PyqAnalysis.query.filter(
@@ -286,6 +301,13 @@ def build_mentor_context(
                 continue
             seen_pyq_subj.add(pa.subject_id)
             subj = subject_map.get(pa.subject_id)
+            pyq_metrics.append(
+                {
+                    "subject": subj.name if subj else None,
+                    "total_questions": int(pa.total_questions or 0),
+                    "repeated_groups_count": int(pa.repeated_groups_count or 0),
+                }
+            )
             questions = PyqQuestion.query.filter_by(analysis_id=pa.id).all()
             group_counts = Counter(
                 q.repeat_group_id for q in questions if q.repeat_group_id is not None
@@ -451,8 +473,28 @@ def build_mentor_context(
         ]
         sections.append("## Student Subjects & Exam Dates\n" + "\n".join(lines))
 
+    if syllabus_metrics or pyq_metrics:
+        stat_lines = [
+            "Use these exact database metrics when reporting coverage or PYQ counts. "
+            "Do NOT confuse weighted coverage % with covered-topic count:"
+        ]
+        for sm in syllabus_metrics:
+            stat_lines.append(
+                f"- [{sm['subject']}] Syllabus weighted coverage: **{sm['overall_coverage_pct']}%** "
+                f"(covered: {sm['covered_count']}, partial: {sm['partial_count']}, "
+                f"missing: {sm['missing_count']}, total: {sm['total_topics']} topics)"
+            )
+        for pm in pyq_metrics:
+            stat_lines.append(
+                f"- [{pm['subject']}] PYQs analyzed: **{pm['total_questions']}** questions, "
+                f"**{pm['repeated_groups_count']}** repeated-question clusters"
+            )
+        sections.append("## Authoritative Analytics Snapshot\n" + "\n".join(stat_lines))
+
     if total_syllabus_topics:
-        lines = [f"Covered: {covered_count}/{total_syllabus_topics} topics."]
+        lines = [
+            f"Covered: {covered_count}/{total_syllabus_topics}, partial: {partial_count}, missing: {missing_count}."
+        ]
         if missing_topics:
             lines.extend(f"- [{t['subject']}] {t['topic']} — status: {t['status']}" for t in missing_topics)
         sections.append("## Syllabus Coverage Gaps\n" + "\n".join(lines))
@@ -509,6 +551,8 @@ def build_mentor_context(
         "context_disclosure": context_disclosure,
         "structured": {
             "subjects": subject_summaries,
+            "syllabus_metrics": syllabus_metrics,
+            "pyq_metrics": pyq_metrics,
             "missing_topics": missing_topics,
             "pyq_items": pyq_items,
             "quiz_summary": quiz_summary,
