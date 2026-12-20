@@ -15,16 +15,15 @@ import {
   GraduationCap,
   Menu,
   Mic,
-  Moon,
   RotateCw,
   ShieldCheck,
   Sparkles,
-  Sun,
   Target,
   X,
 } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { DayNightToggle } from "../components/ui/DayNightToggle";
 import {
   AnimatedProgressBar,
   ContainerScrollReveal,
@@ -35,7 +34,6 @@ import {
   StaggerItem,
 } from "../components/motion/ScrollPrimitives";
 import { useAuth } from "../context/AuthContext";
-import { useTheme } from "../context/ThemeContext";
 
 const PREVIEW_TABS = [
   {
@@ -211,7 +209,6 @@ const FAQ_ITEMS = [
 
 export function LandingPage() {
   const { user } = useAuth();
-  const { theme, toggleTheme } = useTheme();
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activeTab, setActiveTab] = useState("overview");
@@ -254,15 +251,8 @@ export function LandingPage() {
             <a href="#faq" className="hover:text-indigo-600 dark:hover:text-text-primary transition-colors duration-150">FAQ</a>
           </nav>
 
-          <div className="hidden md:flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
-              className="glass-surface rounded-xl p-2 text-text-muted hover:text-text-primary transition cursor-pointer"
-            >
-              {theme === "dark" ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4 text-indigo-600" />}
-            </button>
+          <div className="hidden md:flex items-center gap-3">
+            <DayNightToggle />
             {user ? (
               <Link
                 to="/dashboard"
@@ -313,15 +303,8 @@ export function LandingPage() {
                 <a href="#how-it-works" onClick={() => setMobileOpen(false)} className="py-1.5 hover:text-text-primary">How It Works</a>
                 <a href="#faq" onClick={() => setMobileOpen(false)} className="py-1.5 hover:text-text-primary">FAQ</a>
               </div>
-              <div className="flex items-center gap-2 pt-2 border-t border-border-token">
-                <button
-                  type="button"
-                  onClick={toggleTheme}
-                  aria-label="Toggle theme"
-                  className="rounded-lg border border-border-token glass-surface p-2 text-text-muted cursor-pointer"
-                >
-                  {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-                </button>
+              <div className="flex items-center gap-2.5 pt-2 border-t border-border-token">
+                <DayNightToggle compact />
                 {user ? (
                   <Link to="/dashboard" className="flex-1 text-center rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white">
                     Dashboard

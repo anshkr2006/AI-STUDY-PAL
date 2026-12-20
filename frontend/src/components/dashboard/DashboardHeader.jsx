@@ -1,8 +1,7 @@
 import { AnimatePresence, m } from "framer-motion";
-import { ChevronDown, LogOut, Menu, Moon, Sun } from "lucide-react";
+import { ChevronDown, LogOut, Menu } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { useTheme } from "../../context/ThemeContext";
-import { APPLE_SPRING } from "../../lib/motion";
+import { DayNightToggle } from "../ui/DayNightToggle";
 
 function getInitials(name) {
   if (!name || typeof name !== "string") return "U";
@@ -19,7 +18,6 @@ export function DashboardHeader({
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
-  const { theme, toggleTheme } = useTheme();
 
   useEffect(() => {
     if (!menuOpen) return undefined;
@@ -77,22 +75,8 @@ export function DashboardHeader({
       </div>
 
       {/* Theme Toggle & User Profile Menu */}
-      <div className="flex items-center gap-2.5">
-        <m.button
-          type="button"
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.94 }}
-          transition={APPLE_SPRING}
-          onClick={toggleTheme}
-          aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-          className="flex h-9 w-9 items-center justify-center rounded-xl border border-border-token bg-[var(--glass-bg-subtle)] text-text-muted hover:text-text-primary transition cursor-pointer"
-        >
-          {theme === "dark" ? (
-            <Sun className="h-4 w-4 text-amber-400" aria-hidden="true" />
-          ) : (
-            <Moon className="h-4 w-4 text-indigo-500" aria-hidden="true" />
-          )}
-        </m.button>
+      <div className="flex items-center gap-3">
+        <DayNightToggle compact />
 
         <div className="relative" ref={menuRef}>
           <button
