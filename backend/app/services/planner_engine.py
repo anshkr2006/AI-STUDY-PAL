@@ -8,6 +8,14 @@ from typing import Sequence
 import networkx as nx
 
 
+def _priority_label(score: float) -> str:
+    if score >= 5.0:
+        return "High"
+    if score >= 3.0:
+        return "Medium"
+    return "Low"
+
+
 def generate_study_schedule(
     start_date: date,
     exam_date: date,
@@ -16,17 +24,30 @@ def generate_study_schedule(
     prerequisite_edges: Sequence[dict[str, object]],
     completed_topics: set[str],
     survival_mode: bool = False,
+    include_exam_day: bool = False,
 ) -> tuple[list[dict[str, object]], bool]:
-    """Generate a daily study schedule respecting prerequisites and daily_hours."""
-    days_remaining = max(0, (exam_date - start_date).days + 1)
+    """Generate a daily study schedule respecting prerequisites and daily_hours.
+
+    Excludes ``exam_date`` from available preparation days by default unless
+    ``include_exam_day=True`` is explicitly requested.
+    """
+    last_prep_day = exam_date if (include_exam_day or exam_date <= start_date) else (exam_date - timedelta(days=1))
+    days_remaining = max(0, (last_prep_day - start_date).days + 1)
     effective_survival = survival_mode or (days_remaining <= 7)
 
-    # Filter out already-completed topics
-    candidates = [
-        t
-        for t in topics_metadata
-        if str(t["topic_name"]).strip().lower() not in completed_topics
-    ]
+    # Filter out already-completed topics and deduplicate normalized names
+    candidates = []
+    seen_keys: set[tuple[int, str]] = set()
+    for t in topics_metadata:
+        raw_name = str(t["topic_name"]).strip()
+        norm = " ".join(raw_name.lower().split())
+        if norm in completed_topics:
+            continue
+        key = (int(t["subject_id"]), norm)
+        if key in seen_keys:
+            continue
+        seen_keys.add(key)
+        candidates.append(t)
     if not candidates:
         return [], effective_survival
 
@@ -75,13 +96,14 @@ def generate_study_schedule(
             "topic_name": name,
             "duration_hours": duration,
             "priority_score": round(score, 2),
+            "priority_label": _priority_label(score),
             "priority_reason": (
                 ("Survival Mode: " if effective_survival else "")
                 + (", ".join(reasons) if reasons else "standard syllabus coverage")
             ),
         }
 
-    return allocate_tasks(start_date, exam_date, daily_hours, list(scored_map.values()),
+    return allocate_tasks(start_date, last_prep_day, daily_hours, list(scored_map.values()),
                           prerequisite_edges), effective_survival
 
 

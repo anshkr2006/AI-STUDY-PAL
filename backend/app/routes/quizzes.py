@@ -14,7 +14,13 @@ from app.models.quiz import (
     QuizResponse,
 )
 from app.models.subject import Subject
-from app.services.quiz_generator import generate_grounded_mcqs, validate_mcq_payload
+from app.models.syllabus_analysis import SyllabusAnalysis, SyllabusTopic
+from app.services.quiz_generator import (
+    generate_grounded_mcqs,
+    generate_mcqs_with_gemini,
+    validate_mcq_payload,
+)
+from app.services.topic_matcher import resolve_topic_name
 
 quizzes_bp = Blueprint("quizzes", __name__)
 
@@ -112,6 +118,17 @@ def start_quiz():
     if subject is None:
         return jsonify({"error": "Subject not found."}), 404
 
+    latest_syl = (
+        SyllabusAnalysis.query.filter_by(user_id=current_user.id, subject_id=subject.id)
+        .order_by(SyllabusAnalysis.created_at.desc())
+        .first()
+    )
+    if latest_syl is not None:
+        canon = [{"id": t.id, "topic_name": t.topic_name} for t in SyllabusTopic.query.filter_by(analysis_id=latest_syl.id).all()]
+        match = resolve_topic_name(topic_name, canon)
+        if match["status"] in ("exact", "matched") and match["canonical_name"]:
+            topic_name = str(match["canonical_name"])
+
     # 1. Gather matching bank questions first
     bank_questions = (
         QuizQuestionBank.query.filter_by(
@@ -144,10 +161,25 @@ def start_quiz():
                         "text_content": page.text_content,
                     }
                 )
-        generated_dicts = generate_grounded_mcqs(
-            topic_name=topic_name,
-            difficulty=difficulty,
-            count=needed,
+        use_external_ai = bool(payload.get("use_external_ai", False))
+        external_consent = bool(payload.get("external_consent", False))
+        generated_dicts = []
+        if use_external_ai and doc_pages:
+            joined_notes = "\n\n".join(str(p.get("text_content") or "")[:900] for p in doc_pages[:5])
+            generated_dicts = generate_mcqs_with_gemini(
+                user_id=current_user.id,
+                user_saved_consent=bool(current_user.external_ai_consent),
+                topic_name=topic_name,
+                evidence_text=joined_notes,
+                difficulty=difficulty,
+                count=needed,
+                external_consent=external_consent,
+            )
+        if not generated_dicts:
+            generated_dicts = generate_grounded_mcqs(
+                topic_name=topic_name,
+                difficulty=difficulty,
+                count=needed,
             document_pages=doc_pages,
         )
         for g in generated_dicts:

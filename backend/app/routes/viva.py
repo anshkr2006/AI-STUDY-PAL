@@ -9,8 +9,14 @@ from app.extensions import db
 from app.models.document import StudyDocument
 from app.models.prerequisite import TopicPrerequisite
 from app.models.subject import Subject
+from app.models.syllabus_analysis import SyllabusAnalysis, SyllabusTopic
 from app.models.viva import VivaSession, VivaTurn
-from app.services.viva_engine import evaluate_viva_answer, generate_viva_question
+from app.services.topic_matcher import resolve_topic_name
+from app.services.viva_engine import (
+    evaluate_viva_answer,
+    evaluate_viva_with_gemini,
+    generate_viva_question,
+)
 
 viva_bp = Blueprint("viva", __name__)
 
@@ -65,6 +71,17 @@ def start_viva_session():
     subject = Subject.query.filter_by(id=subject_id, user_id=current_user.id).first()
     if subject is None:
         return jsonify({"error": "Subject not found."}), 404
+
+    latest_syl = (
+        SyllabusAnalysis.query.filter_by(user_id=current_user.id, subject_id=subject.id)
+        .order_by(SyllabusAnalysis.created_at.desc())
+        .first()
+    )
+    if latest_syl is not None:
+        canon = [{"id": t.id, "topic_name": t.topic_name} for t in SyllabusTopic.query.filter_by(analysis_id=latest_syl.id).all()]
+        match = resolve_topic_name(topic_name, canon)
+        if match["status"] in ("exact", "matched") and match["canonical_name"]:
+            topic_name = str(match["canonical_name"])
 
     pages = _subject_pages(subject.id)
     q_data = generate_viva_question(
@@ -132,11 +149,35 @@ def submit_viva_answer(session_id: int):
         return jsonify({"error": "Insufficient relevant evidence to evaluate this question.",
                         "code": "insufficient_evidence"}), 422
 
-    eval_result = evaluate_viva_answer(
-        student_answer=answer,
-        reference_answer=current_turn.reference_answer,
-        topic_name=session.topic_name,
-    )
+    use_external_ai = bool(payload.get("use_external_ai", False))
+    external_consent = bool(payload.get("external_consent", False))
+
+    gemini_eval = None
+    if use_external_ai:
+        gemini_eval = evaluate_viva_with_gemini(
+            user_id=current_user.id,
+            user_saved_consent=bool(current_user.external_ai_consent),
+            topic_name=session.topic_name,
+            question_text=current_turn.question_text,
+            student_answer=answer,
+            reference_answer=current_turn.reference_answer or "",
+            external_consent=external_consent,
+        )
+
+    if gemini_eval is not None:
+        score = gemini_eval["overall_score"]
+        eval_result = {
+            "score": score,
+            "clarity_label": "Strong" if score >= 8 else ("Developing" if score >= 5 else "Needs Work"),
+            "feedback": gemini_eval["feedback"]
+            + (f" Ideal answer: {gemini_eval['ideal_answer']}" if gemini_eval.get("ideal_answer") else ""),
+        }
+    else:
+        eval_result = evaluate_viva_answer(
+            student_answer=answer,
+            reference_answer=current_turn.reference_answer,
+            topic_name=session.topic_name,
+        )
     current_turn.student_answer = answer
     current_turn.score = eval_result["score"]
     current_turn.clarity_label = eval_result["clarity_label"]
@@ -158,17 +199,19 @@ def submit_viva_answer(session_id: int):
                 is_prereq = True
 
         pages = _subject_pages(session.subject_id)
+        prev_qs = [t.question_text for t in session.turns if t.question_text]
         q_data = generate_viva_question(
             topic_name=follow_topic,
             difficulty=session.difficulty,
             turn_number=next_turn_num,
             document_pages=pages,
             is_prerequisite_check=is_prereq,
+            previous_questions=prev_qs,
         )
         if q_data.get("error") and is_prereq:
             is_prereq = False
             q_data = generate_viva_question(
-                session.topic_name, session.difficulty, next_turn_num, pages
+                session.topic_name, session.difficulty, next_turn_num, pages, previous_questions=prev_qs
             )
         if not q_data.get("error"):
             db.session.add(
