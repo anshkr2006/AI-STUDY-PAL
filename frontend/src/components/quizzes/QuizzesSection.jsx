@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { Skeleton } from "../ui";
+import { AiOptInBar } from "../ui/AiOptInBar";
 import { useAuth } from "../../context/AuthContext";
+import { useSyllabusTopicOptions } from "../../hooks/useSyllabusTopicOptions";
 import {
   createManualQuestion,
   listQuizAttempts,
@@ -49,6 +51,8 @@ export function QuizzesSection() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [useGemini, setUseGemini] = useState(false);
+  const topicOptions = useSyllabusTopicOptions(subjectId);
 
   const loadData = useCallback(async () => {
     setIsLoading(true);
@@ -102,6 +106,8 @@ export function QuizzesSection() {
         difficulty,
         count: Number(questionCount),
         time_limit_seconds: Number(timeLimitMin) * 60,
+        use_external_ai: useGemini,
+        external_consent: useGemini,
       });
       setActiveAttempt(res.attempt);
       setSelectedAnswers({});
@@ -258,12 +264,18 @@ export function QuizzesSection() {
               <input
                 id="quiz-topic"
                 type="text"
+                list="quiz-topic-suggestions"
                 required
                 value={topicName}
                 onChange={(e) => setTopicName(e.target.value)}
                 placeholder="e.g. Normalization"
                 className="w-full rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-2 text-sm text-white"
               />
+              <datalist id="quiz-topic-suggestions">
+                {topicOptions.map((t) => (
+                  <option key={t} value={t} />
+                ))}
+              </datalist>
             </div>
 
             <div>
@@ -318,6 +330,15 @@ export function QuizzesSection() {
               </button>
             </div>
           </form>
+        )}
+        {subjects.length > 0 && (
+          <div className="mt-4">
+            <AiOptInBar
+              enabled={useGemini}
+              onToggle={setUseGemini}
+              label="Use Gemini for conceptual MCQs (sends relevant note excerpts)"
+            />
+          </div>
         )}
       </section>
 

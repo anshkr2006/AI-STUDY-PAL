@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Skeleton } from "../ui";
+import { AiOptInBar } from "../ui/AiOptInBar";
+import { useSyllabusTopicOptions } from "../../hooks/useSyllabusTopicOptions";
 import {
   createRevisionCard,
   deleteRevisionCard,
@@ -30,6 +32,8 @@ export function RevisionSection() {
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [useGemini, setUseGemini] = useState(false);
+  const topicOptions = useSyllabusTopicOptions(subjectId);
 
   const loadData = useCallback(async () => {
     setIsLoading(true);
@@ -71,6 +75,8 @@ export function RevisionSection() {
         subject_id: Number(subjectId),
         topic_name: topicName.trim(),
         count: 3,
+        use_external_ai: useGemini,
+        external_consent: useGemini,
       });
       setNotice(res.message);
       await loadData();
@@ -184,11 +190,17 @@ export function RevisionSection() {
             <div className="flex gap-2">
               <input
                 type="text"
+                list="revision-topic-suggestions"
                 placeholder="Topic (e.g. BCNF)"
                 value={topicName}
                 onChange={(e) => setTopicName(e.target.value)}
                 className="flex-1 rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-2 text-sm text-white"
               />
+              <datalist id="revision-topic-suggestions">
+                {topicOptions.map((t) => (
+                  <option key={t} value={t} />
+                ))}
+              </datalist>
               <button
                 type="button"
                 onClick={handleGenerate}
@@ -222,6 +234,13 @@ export function RevisionSection() {
               </button>
             </div>
           </form>
+        )}
+        {subjects.length > 0 && (
+          <AiOptInBar
+            enabled={useGemini}
+            onToggle={setUseGemini}
+            label="Use Gemini for unique flashcards (sends relevant note excerpts)"
+          />
         )}
       </section>
 

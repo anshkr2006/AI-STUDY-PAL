@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Skeleton } from "../ui";
+import { AiOptInBar } from "../ui/AiOptInBar";
+import { useSyllabusTopicOptions } from "../../hooks/useSyllabusTopicOptions";
 import { listSubjects } from "../../api/subjects";
 import {
   completeVivaSession,
@@ -23,6 +25,8 @@ export function VivaSection() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [useGemini, setUseGemini] = useState(false);
+  const topicOptions = useSyllabusTopicOptions(subjectId);
 
   const loadData = useCallback(async () => {
     setIsLoading(true);
@@ -78,7 +82,10 @@ export function VivaSection() {
     setError("");
     setIsSubmitting(true);
     try {
-      const res = await submitVivaAnswer(activeSession.id, answerText.trim());
+      const res = await submitVivaAnswer(activeSession.id, answerText.trim(), {
+        useExternalAi: useGemini,
+        externalConsent: useGemini,
+      });
       setActiveSession(res.session);
       setAnswerText("");
       const hist = await listVivaSessions();
@@ -147,12 +154,18 @@ export function VivaSection() {
             </select>
             <input
               type="text"
+              list="viva-topic-suggestions"
               required
               placeholder="Topic (e.g. BCNF)"
               value={topicName}
               onChange={(e) => setTopicName(e.target.value)}
               className="rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-2 text-sm text-white"
             />
+            <datalist id="viva-topic-suggestions">
+              {topicOptions.map((t) => (
+                <option key={t} value={t} />
+              ))}
+            </datalist>
             <select
               value={difficulty}
               onChange={(e) => setDifficulty(e.target.value)}
@@ -171,6 +184,15 @@ export function VivaSection() {
               Start Viva
             </button>
           </form>
+        )}
+        {subjects.length > 0 && (
+          <div className="mt-4">
+            <AiOptInBar
+              enabled={useGemini}
+              onToggle={setUseGemini}
+              label="Use Gemini rubric grading (sends answer & note excerpt)"
+            />
+          </div>
         )}
       </section>
 

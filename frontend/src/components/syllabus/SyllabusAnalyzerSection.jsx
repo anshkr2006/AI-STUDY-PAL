@@ -1,3 +1,4 @@
+import { ChevronDown, ChevronRight } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Skeleton } from "../ui";
 import { listDocuments } from "../../api/documents";
@@ -28,6 +29,8 @@ export function SyllabusAnalyzerSection() {
   const [selectedNoteIds, setSelectedNoteIds] = useState([]);
 
   const [editableUnits, setEditableUnits] = useState([]);
+  const [showTopicEditor, setShowTopicEditor] = useState(true);
+  const [expandedUnits, setExpandedUnits] = useState({});
   const [activeAnalysis, setActiveAnalysis] = useState(null);
   const [topicFilter, setTopicFilter] = useState("all");
 
@@ -98,6 +101,7 @@ export function SyllabusAnalyzerSection() {
     try {
       const res = await extractSyllabusTopics(syllabusDocId);
       setEditableUnits(res.units || []);
+      setShowTopicEditor(true);
       setNotice("Syllabus units and topics extracted. Review or edit them below before running analysis.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Topic extraction failed.");
@@ -122,7 +126,8 @@ export function SyllabusAnalyzerSection() {
         units: editableUnits.length > 0 ? editableUnits : undefined,
       });
       setActiveAnalysis(res.analysis);
-      setNotice("Gap analysis completed and saved to PostgreSQL.");
+      setShowTopicEditor(false);
+      setNotice("Gap analysis completed and saved.");
       const listRes = await listSyllabusAnalyses();
       setSavedAnalyses(listRes.analyses || []);
     } catch (err) {
@@ -319,14 +324,25 @@ export function SyllabusAnalyzerSection() {
       {editableUnits.length > 0 && (
         <section className="rounded-2xl border border-border-token glass-surface p-6 shadow-xl space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-base font-semibold text-text-primary">
-              Review & Edit Extracted Topics
-            </h3>
+            <button
+              type="button"
+              onClick={() => setShowTopicEditor((v) => !v)}
+              aria-expanded={showTopicEditor}
+              className="inline-flex items-center gap-2 text-base font-semibold text-text-primary cursor-pointer"
+            >
+              {showTopicEditor ? (
+                <ChevronDown className="h-4 w-4 text-text-muted" aria-hidden="true" />
+              ) : (
+                <ChevronRight className="h-4 w-4 text-text-muted" aria-hidden="true" />
+              )}
+              Review &amp; Edit Extracted Topics
+            </button>
             <span className="text-xs text-text-muted">
               {editableUnits.length} {editableUnits.length === 1 ? "unit" : "units"}
             </span>
           </div>
 
+          {showTopicEditor && (
           <div className="space-y-4">
             {editableUnits.map((unit, uIdx) => (
               <div key={`${unit.unit_name}-${uIdx}`} className="rounded-xl border border-border-token bg-[var(--glass-bg-subtle)] p-4 space-y-3">
@@ -368,6 +384,7 @@ export function SyllabusAnalyzerSection() {
               </div>
             ))}
           </div>
+          )}
         </section>
       )}
 
@@ -376,13 +393,16 @@ export function SyllabusAnalyzerSection() {
         <section className="rounded-2xl border border-border-token glass-surface p-6 shadow-xl space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border-token pb-4">
             <div>
-              <p className="text-xs uppercase tracking-wider text-indigo-700 dark:text-indigo-700 dark:text-indigo-300">
-                Analysis Report ({activeAnalysis.method_used})
+              <p className="text-xs uppercase tracking-wider text-indigo-700 dark:text-indigo-300">
+                Coverage Analysis Report
               </p>
               <h3 className="mt-1 text-lg font-semibold text-text-primary">
                 {activeAnalysis.syllabus_title} &mdash;{" "}
-                {activeAnalysis.overall_coverage}% Overall Coverage
+                {activeAnalysis.overall_coverage}% Weighted Coverage
               </h3>
+              <p className="mt-0.5 text-xs text-text-muted">
+                Weighted score reflects partial topic credit across your notes; topic badges below show exact counts.
+              </p>
             </div>
 
             <div className="flex flex-wrap gap-2 text-xs">
@@ -455,47 +475,83 @@ export function SyllabusAnalyzerSection() {
             </div>
 
             <div className="space-y-3">
-              {filteredTopics.map((t) => (
-                <article key={t.id} className="rounded-xl border border-border-token bg-[var(--glass-bg-subtle)] p-4">
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div>
-                      <p className="text-[11px] text-text-muted">{t.unit_name}</p>
-                      <h5 className="text-sm font-semibold text-white">
-                        {t.topic_name}
-                      </h5>
-                    </div>
-                    <span
-                      className={`rounded-md border px-2 py-0.5 text-xs font-medium capitalize ${
-                        STATUS_BADGES[t.status] || ""
-                      }`}
+              {Array.from(
+                filteredTopics.reduce((map, t) => {
+                  const key = t.unit_name || "General";
+                  if (!map.has(key)) map.set(key, []);
+                  map.get(key).push(t);
+                  return map;
+                }, new Map())
+              ).map(([unitName, unitTopics]) => {
+                const isExpanded = expandedUnits[unitName] ?? true;
+                return (
+                  <div
+                    key={unitName}
+                    className="rounded-xl border border-border-token bg-[var(--glass-bg-subtle)] overflow-hidden"
+                  >
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setExpandedUnits((prev) => ({ ...prev, [unitName]: !isExpanded }))
+                      }
+                      aria-expanded={isExpanded}
+                      className="flex w-full items-center justify-between px-4 py-2.5 text-xs font-semibold text-text-primary hover:bg-[var(--glass-bg-subtle)] cursor-pointer"
                     >
-                      {t.status} ({Math.round(t.coverage_score * 100)}%)
-                    </span>
+                      <span>{unitName}</span>
+                      <span className="inline-flex items-center gap-2 text-text-muted font-normal">
+                        {unitTopics.length} {unitTopics.length === 1 ? "topic" : "topics"}
+                        {isExpanded ? (
+                          <ChevronDown className="h-4 w-4" aria-hidden="true" />
+                        ) : (
+                          <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                        )}
+                      </span>
+                    </button>
+                    {isExpanded && (
+                      <div className="border-t border-border-token p-3 space-y-2.5">
+                        {unitTopics.map((t) => (
+                          <article key={t.id} className="rounded-xl border border-border-token glass-surface p-4">
+                            <div className="flex flex-wrap items-start justify-between gap-2">
+                              <h5 className="text-sm font-semibold text-text-primary">
+                                {t.topic_name}
+                              </h5>
+                              <span
+                                className={`rounded-md border px-2 py-0.5 text-xs font-medium capitalize ${
+                                  STATUS_BADGES[t.status] || ""
+                                }`}
+                              >
+                                {t.status} ({Math.round(t.coverage_score * 100)}%)
+                              </span>
+                            </div>
+
+                            {t.recommendation && (
+                              <p className="mt-2 text-xs text-text-muted">
+                                {t.recommendation}
+                              </p>
+                            )}
+
+                            {t.status !== "missing" && t.matched_references?.length > 0 && (
+                              <div className="mt-3 space-y-1.5">
+                                {t.matched_references.map((ref, idx) => (
+                                  <div
+                                    key={idx}
+                                    className="rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-2 text-xs"
+                                  >
+                                    <span className="font-medium text-indigo-700 dark:text-indigo-300">
+                                      {ref.document_title} &middot; Page {ref.page_number}
+                                    </span>
+                                    <p className="mt-1 text-text-muted">{ref.excerpt}</p>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </article>
+                        ))}
+                      </div>
+                    )}
                   </div>
-
-                  {t.recommendation && (
-                    <p className="mt-2 text-xs text-text-muted">
-                      {t.recommendation}
-                    </p>
-                  )}
-
-                  {t.matched_references?.length > 0 && (
-                    <div className="mt-3 space-y-1.5">
-                      {t.matched_references.map((ref, idx) => (
-                        <div
-                          key={idx}
-                          className="rounded-lg border border-border-token glass-surface px-3 py-2 text-xs"
-                        >
-                          <span className="font-medium text-indigo-700 dark:text-indigo-300">
-                            {ref.document_title} &middot; Page {ref.page_number}
-                          </span>
-                          <p className="mt-1 text-text-muted">{ref.excerpt}</p>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </article>
-              ))}
+                );
+              })}
             </div>
           </div>
         </section>
