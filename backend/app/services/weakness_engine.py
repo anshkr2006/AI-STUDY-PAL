@@ -8,6 +8,27 @@ import networkx as nx
 
 from app.services.topic_matcher import resolve_topic_name
 
+MIN_QUESTIONS_FOR_STRONG = 3
+WEAK_THRESHOLD = 60.0
+STRONG_THRESHOLD = 80.0
+
+
+def classify_mastery_status(accuracy_percent: float, total_questions: int) -> str:
+    """Single authoritative mastery classification shared by Dashboard and Weakness Detection.
+
+    - total_questions <= 0: "untested"
+    - accuracy < 60.0: "weak"
+    - accuracy < 80.0 OR total_questions < 3: "developing"
+    - accuracy >= 80.0 AND total_questions >= 3: "strong"
+    """
+    if total_questions <= 0:
+        return "untested"
+    if accuracy_percent < WEAK_THRESHOLD:
+        return "weak"
+    if accuracy_percent < STRONG_THRESHOLD or total_questions < MIN_QUESTIONS_FOR_STRONG:
+        return "developing"
+    return "strong"
+
 
 def build_prerequisite_graph(edges: Sequence[dict[str, str]]) -> nx.DiGraph:
     """Build a directed graph where edge (prereq -> topic) means prereq is required for topic."""
@@ -134,21 +155,20 @@ def compute_topic_mastery_and_weaknesses(
                 confidence = "low"
 
             effective_acc = weighted_accuracy if weighted_accuracy is not None else accuracy
-            if effective_acc < 60.0:
-                status = "weak"
+            status = classify_mastery_status(effective_acc, total_q)
+            if status == "weak":
                 recommended_difficulty = "easy"
                 weak_topics.append(t_name)
                 recommendation_reason = (
                     f"Weak performance ({accuracy}% across {total_q} question(s), {confidence} confidence); "
                     f"practice '{t_name}' at 'easy' difficulty."
                 )
-            elif effective_acc < 80.0 or total_q < 3:
-                status = "developing"
+            elif status == "developing":
                 recommended_difficulty = "medium"
-                if accuracy >= 80.0 and total_q < 3:
+                if effective_acc >= STRONG_THRESHOLD and total_q < MIN_QUESTIONS_FOR_STRONG:
                     recommendation_reason = (
                         f"Limited evidence ({accuracy}% on {total_q} question(s)); "
-                        f"complete at least 3 questions before confirming mastery."
+                        f"complete at least {MIN_QUESTIONS_FOR_STRONG} questions before confirming mastery."
                     )
                 else:
                     recommendation_reason = (
@@ -156,7 +176,6 @@ def compute_topic_mastery_and_weaknesses(
                         f"continue at 'medium' difficulty."
                     )
             else:
-                status = "strong"
                 recommended_difficulty = "hard"
                 recommendation_reason = (
                     f"Consistent mastery ({accuracy}% across {total_q} questions, {attempts_n} attempt(s), "

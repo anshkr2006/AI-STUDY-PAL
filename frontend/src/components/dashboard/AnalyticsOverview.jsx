@@ -300,7 +300,7 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
           <h3 className="font-display text-base font-bold text-text-primary">Strong Concepts</h3>
           {strong_concepts.length === 0 ? (
             <p className="text-xs text-text-muted">
-              Topics with 80%+ quiz accuracy will appear here.
+              Topics with 80%+ quiz accuracy across at least 3 questions will appear here.
             </p>
           ) : (
             <ul className="space-y-2">

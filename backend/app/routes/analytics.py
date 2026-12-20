@@ -11,6 +11,10 @@ from app.models.revision import RevisionCard, RevisionLog
 from app.models.subject import Subject
 from app.models.syllabus_analysis import SyllabusAnalysis
 from app.models.viva import VivaSession
+from app.services.weakness_engine import (
+    MIN_QUESTIONS_FOR_STRONG,
+    classify_mastery_status,
+)
 
 analytics_bp = Blueprint("analytics", __name__)
 
@@ -85,16 +89,26 @@ def get_analytics_overview():
         )
 
     weak_concepts = []
+    developing_concepts = []
     strong_concepts = []
     for (subject_id, t_name), b in topic_stats.items():
         if b["total"] <= 0:
             continue
         acc = round((b["correct"] / b["total"]) * 100, 1)
-        entry = {"topic_name": t_name, "subject_id": subject_id,
-                 "subject_name": subject_names.get(subject_id), "accuracy_percent": acc}
-        if acc < 60.0:
+        status = classify_mastery_status(acc, b["total"])
+        entry = {
+            "topic_name": t_name,
+            "subject_id": subject_id,
+            "subject_name": subject_names.get(subject_id),
+            "accuracy_percent": acc,
+            "total_questions": b["total"],
+            "mastery_status": status,
+        }
+        if status == "weak":
             weak_concepts.append(entry)
-        elif acc >= 80.0:
+        elif status == "developing":
+            developing_concepts.append(entry)
+        elif status == "strong":
             strong_concepts.append(entry)
 
     # Subject-wise progress
@@ -258,7 +272,13 @@ def get_analytics_overview():
                 "subject_progress": subject_progress,
                 "quiz_trends": quiz_trends[-10:],
                 "weak_concepts": weak_concepts,
+                "developing_concepts": developing_concepts,
                 "strong_concepts": strong_concepts,
+                "mastery_rule": {
+                    "min_questions_for_strong": MIN_QUESTIONS_FOR_STRONG,
+                    "weak_below_percent": 60,
+                    "strong_at_least_percent": 80,
+                },
                 "plan_completion": {
                     "completed_tasks": completed_plan_tasks,
                     "total_tasks": total_plan_tasks,
