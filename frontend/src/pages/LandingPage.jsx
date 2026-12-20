@@ -24,6 +24,7 @@ import {
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { DayNightToggle } from "../components/ui/DayNightToggle";
+import { EyeFollow } from "../components/ui/EyeFollow";
 import {
   AnimatedProgressBar,
   ContainerScrollReveal,
@@ -236,14 +237,17 @@ export function LandingPage() {
         }`}
       >
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
-          <Link to="/" className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-accent text-text-primary shadow-[0_6px_18px_-6px_var(--accent-glow)]">
-              <GraduationCap className="h-4 w-4" aria-hidden="true" />
-            </span>
-            <span className="font-display text-base font-bold tracking-tight text-text-primary">
-              AI Study Pal
-            </span>
-          </Link>
+          <div className="flex items-center gap-2.5 shrink-0">
+            <Link to="/" className="flex items-center gap-2.5">
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-accent text-text-primary shadow-[0_6px_18px_-6px_var(--accent-glow)]">
+                <GraduationCap className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <span className="font-display text-base font-bold tracking-tight text-text-primary">
+                AI Study Pal
+              </span>
+            </Link>
+            <EyeFollow className="ml-0.5" />
+          </div>
 
           <nav aria-label="Main navigation" className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-700 dark:text-slate-200">
             <a href="#features" className="hover:text-indigo-600 dark:hover:text-text-primary transition-colors duration-150">Features</a>
