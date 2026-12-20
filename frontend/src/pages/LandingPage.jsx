@@ -24,6 +24,7 @@ import {
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { DayNightToggle } from "../components/ui/DayNightToggle";
+import { DynamicIslandNav } from "../components/ui/DynamicIslandNav";
 import { EyeFollow } from "../components/ui/EyeFollow";
 import {
   AnimatedProgressBar,
@@ -249,11 +250,7 @@ export function LandingPage() {
             <EyeFollow className="ml-0.5" />
           </div>
 
-          <nav aria-label="Main navigation" className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-700 dark:text-slate-200">
-            <a href="#features" className="hover:text-indigo-600 dark:hover:text-text-primary transition-colors duration-150">Features</a>
-            <a href="#how-it-works" className="hover:text-indigo-600 dark:hover:text-text-primary transition-colors duration-150">How It Works</a>
-            <a href="#faq" className="hover:text-indigo-600 dark:hover:text-text-primary transition-colors duration-150">FAQ</a>
-          </nav>
+          <DynamicIslandNav />
 
           <div className="hidden md:flex items-center gap-3">
             <DayNightToggle />
