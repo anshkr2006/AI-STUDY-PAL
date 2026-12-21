@@ -238,26 +238,70 @@ def classify_passage(
     }
 
 
-def _extract_best_sentences(clean_text: str, topic_name: str, max_sentences: int = 2) -> str:
-    sentences = [
+_ANAPHORA_START_RE = re.compile(
+    r"^(?:this|these|that|those|it|its|they|their|because|since|thus|therefore|hence|however|whereas|while|unlike|consequently|additionally|furthermore|such|for\s+example)\b",
+    re.IGNORECASE,
+)
+
+
+def filter_topic_sentences(
+    text: str,
+    topic_name: str,
+    *,
+    max_sentences: int = 4,
+    min_kw: float = 0.08,
+    min_vec: float = 0.28,
+) -> list[str]:
+    """Select only sentences relevant to topic_name (plus immediate anaphoric follow-ups).
+
+    Prevents unrelated topics sitting on the same PDF page from leaking into
+    Quiz, Viva, Flashcard, or Mentor evidence.
+    """
+    raw_sents = [
         re.sub(r"\s+", " ", s).strip()
-        for s in re.split(r"(?<=[.!?])\s+", clean_text)
+        for s in re.split(r"(?<=[.!?])\s+|\n+", text or "")
         if is_usable_answer_sentence(s)
     ]
-    if not sentences:
-        return ""
-    if len(sentences) <= max_sentences:
-        return " ".join(sentences)
+    if not raw_sents:
+        return []
+    if not (topic_name or "").strip():
+        return raw_sents[:max_sentences]
 
-    sim_mat, _ = compute_similarity_matrix([topic_name], sentences)
-    scored: list[tuple[float, int]] = []
-    for idx, sent in enumerate(sentences):
+    sim_mat, _ = compute_similarity_matrix([topic_name], raw_sents)
+    scores: list[tuple[float, float, float, int]] = []
+    for idx, sent in enumerate(raw_sents):
         vec = float(sim_mat[0, idx]) if sim_mat.size else 0.0
         kw = keyword_overlap_score(topic_name, sent)
-        scored.append((0.45 * vec + 0.55 * kw, idx))
-    scored.sort(key=lambda x: x[0], reverse=True)
-    top_idxs = sorted(idx for _, idx in scored[:max_sentences])
-    return " ".join(sentences[i] for i in top_idxs).strip()
+        combined = 0.45 * vec + 0.55 * kw
+        scores.append((combined, kw, vec, idx))
+
+    relevant_idxs: set[int] = set()
+    for _, kw, vec, idx in scores:
+        if kw >= min_kw or vec >= min_vec:
+            relevant_idxs.add(idx)
+
+    # Preserve immediate anaphoric continuation sentences ("Because capacitors...", "This mechanism...")
+    expanded_idxs = set(relevant_idxs)
+    for idx in sorted(relevant_idxs):
+        nxt = idx + 1
+        if nxt < len(raw_sents) and _ANAPHORA_START_RE.match(raw_sents[nxt]):
+            expanded_idxs.add(nxt)
+
+    if not expanded_idxs:
+        return []
+
+    ranked = sorted(
+        (s for s in scores if s[3] in expanded_idxs),
+        key=lambda x: x[0],
+        reverse=True,
+    )
+    chosen = sorted(item[3] for item in ranked[:max_sentences])
+    return [raw_sents[i] for i in chosen]
+
+
+def _extract_best_sentences(clean_text: str, topic_name: str, max_sentences: int = 2) -> str:
+    selected = filter_topic_sentences(clean_text, topic_name, max_sentences=max_sentences)
+    return " ".join(selected).strip()
 
 
 def select_explanatory_evidence(
@@ -277,11 +321,11 @@ def select_explanatory_evidence(
     if not document_pages or not (topic_name or "").strip():
         return []
 
-    # Map (document_title, page_number) -> category when callers pass it
+    # Map document_title -> category when callers pass either "category" or "document_category"
     cat_by_doc: dict[str, str] = {}
     for p in document_pages:
         t = str(p.get("document_title") or "")
-        c = str(p.get("category") or "").strip().lower()
+        c = str(p.get("category") or p.get("document_category") or "").strip().lower()
         if t and c:
             cat_by_doc[t] = c
 
@@ -340,7 +384,7 @@ def select_explanatory_evidence(
                 "score": round(total_score, 4),
                 "relevance": round(raw_rel, 4),
                 "excerpt": excerpt,
-                "clean_text": clean_text,
+                "clean_text": excerpt,
             }
         )
 
