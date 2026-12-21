@@ -2,11 +2,19 @@
 
 > **Last Updated:** 2026-12-21  
 > **Active Branch:** `feature/exam-priority-engine` (branched from `feature/adaptive-learning-engine` @ `dcfb3c4`)  
-> **Latest Completed Phase:** **Phase 8D.1 — Final Exam Intelligence Audit, Integration Corrections, Full Regression Verification & Portable AI Context Preparation**  
-> **Alembic Head:** `4d7e2b9a15c8` (Phase 8D/8D.1 add zero schema migrations)  
+> **Latest Completed Phase:** **Phase 8D.2 — Offline MCQ Quality Fixes, Cross-Module Contextual Navigation & Final End-of-Day Backup**  
+> **Alembic Head:** `4d7e2b9a15c8` (Phase 8D/8D.1/8D.2 add zero schema migrations)  
 > **Personal PostgreSQL Note:** Migrations `3c9f1a8d42e7` (Phase 8B) and `4d7e2b9a15c8` (Phase 8C) have **NOT** been applied to the personal `ai_study_pal_v2` database.
 
-## 1. Latest Completed Work (Phase 8C.2 + 8D + 8D.1)
+## 1. Latest Completed Work (Phase 8C.2 + 8D + 8D.1 + 8D.2)
+
+- **Offline MCQ Quality Pipeline (`evidence_selector.py`, `quiz_generator.py` — Phase 8D.2):**
+  - Replaced stemmed `tokenize_keywords()` distractor pool with `_extract_display_terms()` preserving **original source spelling** (eliminates `"processe"`, `"spontaneou"`, `"cycl"`).
+  - Expanded `_GENERIC_CLOZE_WORDS` to reject prepositions, determiners, auxiliaries, generic adverbs, and discourse verbs (eliminates `"against"`).
+  - Added conservative heading-based section inheritance (`_extract_heading_section_sentences`) stopping at the next heading/blank line so adjacent topics never bleed (`DBMS Normalization` went from `[]` → `2` grounded MCQs; `OS Deadlocks` honestly abstains on 4-sentence sparse notes).
+- **Cross-Module Contextual Navigation (`useRouteContextParams.js` — Phase 8D.2):**
+  - Wired `?subject_id=&topic=` safely into `AdaptivePracticeSection`, `MistakeNotebookSection`, `QuizzesSection`, `RevisionSection`, `MaterialsSection`, and `PlannerSection` (ignores invalid/unauthorized IDs, preserves manual edits, zero auto-started sessions).
+- **Priority Explanation Visibility (`ExamPrioritiesSection.jsx` — Phase 8D.2):** Gentle reduced-motion-aware `scrollIntoView` when expanding `"Why this priority?"`.
 
 - **Syllabus Topic Segmentation (`nlp_service.py`, `109a561`):** Fixed `flush_summary()` newline flattening so adjacent topics stay separate while preserving numeric terms (`8085`, `Excess-3`, `BCNF`, `RAID 5`, `4-bit adder`).
 - **Exam Priority Engine Audit & Fixes (`exam_priority_engine.py`, `a2f80b4` + Phase 8D.1):**
@@ -20,17 +28,17 @@
   - Desktop `15h` vs mobile `"Set exam date for budget"` was caused by component unmount resetting local temporary preview `examDate` state when navigating back.
 - **Portable Context:** Added consolidated [`AI_PROJECT_HANDOFF.md`](./AI_PROJECT_HANDOFF.md) (also copied to Windows Downloads outside Git).
 
-## 2. Latest Verified Test Results (Phase 8D.1)
+## 2. Latest Verified Test Results (Phase 8D.2)
 
 | Suite | Result |
 |---|---|
-| Backend pytest | **`140 passed, 5 skipped in 36.19s`** |
-| Isolated PostgreSQL 17.12 (`study_pal_test_phase8d1`, `psycopg` v3) | **`5 passed in 4.38s`** |
+| Backend pytest | **`144 passed, 5 skipped`** (incl. `test_phase8d2_quality.py` `4/4`) |
+| Isolated PostgreSQL 17.12 (`study_pal_test_phase8d2`, `psycopg` v3) | **`5 passed in 7.21s`** |
 | Frontend ESLint (`npm run lint`) | **Passed (`0` errors)** |
-| Frontend Vitest (`npm test`) | **`9/9` files, `30/30` tests passed (`5.25s`)** |
-| Frontend production build (`npm run build`) | **Passed in `1.19s`** (`ExamPrioritiesSection` `17.12 kB` / `5.29 kB` gzip) |
-| Full Playwright E2E (6 specs × 4 projects) | **`28 passed in 6.9m`** (`desktop-dark`, `desktop-light`, `mobile-dark`, `mobile-light`) |
-| GitHub Actions workflow check (`.github/workflows/ci.yml`) | CI checks only (`contents: read`), zero deployment triggers |
+| Frontend Vitest (`npm test`) | **`10/10` files, `33/33` tests passed (`12.12s`)** |
+| Frontend production build (`npm run build`) | **Passed in `2.99s`** |
+| Responsive overflow audit (`320–1920px` × light/dark) | **`16/16 OK` (`overflowIssues: []`)** |
+| Full Playwright E2E (6 specs × 4 projects) | **`28 passed in 7.1m`** (`desktop-dark`, `desktop-light`, `mobile-dark`, `mobile-light`) |
 
 ## 3. Known Limitations (Honest)
 

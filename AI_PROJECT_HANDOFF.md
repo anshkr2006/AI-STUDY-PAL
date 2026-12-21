@@ -194,18 +194,27 @@ Push-Location frontend; npx playwright test; Pop-Location
 6. Exam config numeric inputs lacked visible labels and marks fields → added `htmlFor` visible labels with units, `total_marks`, `target_marks`, client-side validation, temporary-preview notice, and `?subject_id=&topic=` contextual links.
 7. Phase 8D PDF `Unit 1: Semiconductor Memories / Moore and Mealy Machines` and mobile `"Set exam date for budget"` were confirmed as synthetic capture-script fixture / unmount-reset behavior, not extraction bugs.
 
-## 15. Verified Test Results (Phase 8D.1)
+## 15. Verified Test Results (Phase 8D.2 Final)
 
-- **Backend pytest:** `140 passed, 5 skipped in 36.19s`
-- **Isolated PostgreSQL 17.12 (`study_pal_test_phase8d1`, `psycopg` v3):** `5 passed in 4.38s`
+- **Backend pytest:** `144 passed, 5 skipped` (includes `test_phase8d2_quality.py` `4/4` covering preposition rejection, original spelling preservation, heading-based context inheritance, adjacent-topic isolation, and 6-subject PDF-only invariants)
+- **Isolated PostgreSQL 17.12 (`study_pal_test_phase8d2`, `psycopg` v3):** `5 passed in 7.21s`
 - **Frontend ESLint:** `0` errors
-- **Frontend Vitest:** `9/9` files, `30/30` tests passed (`5.25s`)
-- **Frontend build:** Passed in `1.19s` (`ExamPrioritiesSection` `17.12 kB` / `5.29 kB` gzip)
-- **Playwright E2E (all 6 specs × 4 projects):** `28 passed in 6.9m`
+- **Frontend Vitest:** `10/10` files, `33/33` tests passed (`12.12s`, includes `route-context-params.test.jsx` `3/3`)
+- **Frontend build:** Passed in `2.99s` (`useRouteContextParams` `0.49 kB`, `ExamPrioritiesSection` `17.34 kB` / `5.43 kB` gzip)
+- **Responsive overflow audit (`320–1920px` × light/dark):** `16/16 OK` (`overflowIssues: []`)
+- **Playwright E2E (all 6 specs × 4 projects):** `28 passed in 7.1m` (`desktop-dark`, `desktop-light`, `mobile-dark`, `mobile-light`)
+- **6-Subject PDF-Only Offline MCQ Benchmark (Phase 8D.2):**
+  - `Digital Electronics` (`RAM - Static and Dynamic`): `2` MCQs (`transistors`, `processor`) — zero truncated stems
+  - `DBMS` (`Normalization`, prev `[]`): `2` MCQs (`indivisible`, `functional`) via heading-section inheritance
+  - `Operating Systems` (`Deadlocks`): `[]` — honest insufficient-evidence abstention on 4-sentence sparse fixture
+  - `Computer Networks` (`TCP and UDP`): `2` MCQs (`connection`, `connectionless`)
+  - `Data Structures` (`Binary Search`): `2` MCQs (`sorted`, `comparison`) — fixed `"against"` & `"remain"`
+  - `Thermodynamics` (`Carnot Cycle and Entropy`): `2` MCQs (`isothermal`, `efficiency`, options `spontaneous`/`Irreversible`) — fixed `"processe"` & `"spontaneou"`
 
 ## 16. Remaining Roadmap & Next Session Instructions
 
 - **Do NOT start Phase 8E until explicitly requested.**
 - Apply pending migrations `3c9f1a8d42e7` and `4d7e2b9a15c8` to personal `ai_study_pal_v2` **only** after a verified backup and explicit user confirmation.
-- Candidate future polish: improve offline MCQ cloze blanking to reject prepositions/truncated stems, broaden topic-synonym matching inside `quiz_generator.py` for short notes (e.g., `Normalization` ↔ `normal form`), read `?subject_id=&topic=` in target sections (`AdaptivePracticeSection`, `MistakeNotebookSection`, `RevisionSection`, `PlannerSection`), and optionally consolidate verified branches on GitHub when requested.
+- Candidate next major feature: **Phase 8E** (explicitly requested in next session).
+- Optional near-term polish: enrich OS `Deadlocks` distractor compatibility for very short 4-sentence notes, and optionally consolidate verified branches on GitHub when requested.
 - **For the next AI assistant:** Read `AGENTS.md`, `AI_HANDOFF.md`, `CURRENT_STATUS.md`, and this file; verify `git status -s` and `git branch --show-current`; never expose `.env` or touch `ai_study_pal_v2` without explicit permission; always update `CURRENT_STATUS.md` and `AI_HANDOFF.md` at session end.

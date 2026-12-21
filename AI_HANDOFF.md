@@ -5,9 +5,9 @@ Use this card to orient any new AI coding assistant in under 60 seconds without 
 ## Where You Are
 - **Repository:** `AI-Study-Pal-V2-glass-v4` (`https://github.com/anshkr2006/AI-STUDY-PAL.git`)
 - **Active Branch:** `feature/exam-priority-engine` (branched from `feature/adaptive-learning-engine` @ `dcfb3c4`)
-- **Latest Completed Phase:** **Phase 8D.1 — Final Exam Intelligence Audit, Integration Corrections, Full Regression Verification & Portable AI Context Preparation**
-- **Alembic Head:** `4d7e2b9a15c8` (Phase 8D/8D.1 add zero migrations; personal `ai_study_pal_v2` DB has **not** been migrated to `3c9f1a8d42e7` or `4d7e2b9a15c8`)
-- **Verified Results:** Backend `140 passed, 5 skipped (36.19s)`, PostgreSQL 17.12 `5 passed (4.38s)`, ESLint `0` errors, Vitest `9/9` (`30/30`, `5.25s`), build OK (`1.19s`), Playwright **all 28 tests passed (`6.9m`)** across desktop/mobile × light/dark.
+- **Latest Completed Phase:** **Phase 8D.2 — Offline MCQ Quality Fixes, Cross-Module Contextual Navigation & Final End-of-Day Backup**
+- **Alembic Head:** `4d7e2b9a15c8` (Phase 8D/8D.1/8D.2 add zero migrations; personal `ai_study_pal_v2` DB has **not** been migrated to `3c9f1a8d42e7` or `4d7e2b9a15c8`)
+- **Verified Results:** Backend `144 passed, 5 skipped`, PostgreSQL 17.12 `5 passed (7.21s)`, ESLint `0` errors, Vitest `10/10` (`33/33`, `12.12s`), build OK (`2.99s`), Playwright **all 28 tests passed (`7.1m`)**, overflow audit `16/16 OK`.
 
 ## Must Preserve
 - Personal `ai_study_pal_v2` PostgreSQL database, private PDFs, and `.env` (never read/print/commit secrets).
