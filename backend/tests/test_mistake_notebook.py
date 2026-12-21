@@ -338,3 +338,137 @@ def test_alembic_upgrade_and_downgrade_on_isolated_sqlite():
             assert "mistake_records" in set(db.inspect(db.engine).get_table_names())
             db.session.remove()
             db.engine.dispose()
+
+
+def test_batch_retry_pagination_topics_privacy_and_flashcard_recovery(client, app):
+    """Test 25+ mistakes across 3 subjects, pagination, batch retry, answer privacy, and flashcard recovery."""
+    tok = _register_and_login(client, "batch@example.com", "Batch Student")
+    deca_id = _create_subject(client, tok, "Digital Electronics")
+    dbms_id = _create_subject(client, tok, "Database Systems")
+    os_id = _create_subject(client, tok, "Operating Systems")
+
+    subjects_topics = [
+        (deca_id, "RAM - Static and Dynamic", 5),
+        (deca_id, "Gray Code", 4),
+        (dbms_id, "Normalization", 5),
+        (dbms_id, "Transactions", 4),
+        (os_id, "Deadlocks", 4),
+        (os_id, "CPU Scheduling", 4),
+    ]
+    created_q = 0
+    for s_id, topic, count in subjects_topics:
+        q_ids = []
+        for i in range(count):
+            created_q += 1
+            q_ids.append(
+                _add_question(
+                    client,
+                    tok,
+                    s_id,
+                    topic=topic,
+                    q_text=f"[{topic}] Synthetic concept question #{i + 1} (distinct value {created_q})?",
+                    options=["Alpha", "Beta", "Gamma", "Delta"],
+                    correct_index=1,
+                    explanation=f"Because Beta matches {topic} rule #{i + 1}.",
+                )
+            )
+        # Submit quiz with all answers WRONG so all 26 mistakes are recorded
+        answers = {str(qid): 0 for qid in q_ids}
+        if topic == "Deadlocks":
+            answers[str(q_ids[-1])] = None
+        _, sub = _start_and_submit(client, tok, s_id, topic, answers, count=count)
+        assert sub.status_code == 200
+
+    # Verify 26 unique mistakes & pagination invariants
+    p1 = client.get("/api/mistakes?page=1&per_page=10").get_json()
+    p2 = client.get("/api/mistakes?page=2&per_page=10").get_json()
+    p3 = client.get("/api/mistakes?page=3&per_page=10").get_json()
+    assert p1["total"] == 26
+    assert len(p1["mistakes"]) == 10
+    assert len(p2["mistakes"]) == 10
+    assert len(p3["mistakes"]) == 6
+    # Summary MUST remain invariant across pages
+    assert p1["summary"]["total_unique_mistakes"] == 26
+    assert p2["summary"]["total_unique_mistakes"] == 26
+    assert p3["summary"]["total_unique_mistakes"] == 26
+    assert len(p1["topics"]) == 6
+
+    # Subject & topic filters
+    dbms_res = client.get(f"/api/mistakes?subject_id={dbms_id}&per_page=50").get_json()
+    assert dbms_res["total"] == 9
+    assert sorted(dbms_res["topics"]) == ["Normalization", "Transactions"]
+    norm_res = client.get(f"/api/mistakes?subject_id={dbms_id}&topic=Normalization").get_json()
+    assert norm_res["total"] == 5
+
+    # Make one mistake repeated (2+ occurrences) via incorrect retry
+    first_id = norm_res["mistakes"][0]["id"]
+    r_start = client.post(f"/api/mistakes/{first_id}/retry/start", headers={"X-CSRFToken": tok})
+    assert r_start.status_code == 201
+    retry_payload = r_start.get_json()["retry"]
+    # Strict answer privacy check on active retry payload
+    forbidden_keys = {"correct_index", "original_index", "correct_answer_text", "explanation", "is_correct"}
+    assert forbidden_keys.isdisjoint(retry_payload.keys())
+    wrong_slot = retry_payload["options"].index("Alpha")
+    r_sub = client.post(
+        f"/api/mistakes/retry/{retry_payload['session_id']}/submit",
+        json={"selected_slot": wrong_slot},
+        headers={"X-CSRFToken": tok},
+    )
+    assert r_sub.status_code == 200
+    assert r_sub.get_json()["result"]["mistake"]["mistake_count"] == 2
+
+    # Repeated-only filter and most-frequent sort
+    rep = client.get("/api/mistakes?repeated=true&sort=frequent").get_json()
+    assert rep["total"] == 1
+    assert rep["mistakes"][0]["id"] == first_id
+
+    # Batch retry scoped to DBMS Normalization (returns 5 answer-hidden sessions)
+    b_res = client.post(
+        "/api/mistakes/retry/batch/start",
+        json={"subject_id": dbms_id, "topic": "Normalization", "limit": 10},
+        headers={"X-CSRFToken": tok},
+    )
+    assert b_res.status_code == 201
+    sessions = b_res.get_json()["sessions"]
+    assert len(sessions) == 5
+    for s in sessions:
+        assert forbidden_keys.isdisjoint(s.keys())
+        assert len(s["options"]) == 4
+
+    # Batch retry scoped to repeated mistakes only
+    b_rep = client.post(
+        "/api/mistakes/retry/batch/start",
+        json={"repeated_only": True, "limit": 10},
+        headers={"X-CSRFToken": tok},
+    )
+    assert b_rep.status_code == 201
+    assert len(b_rep.get_json()["sessions"]) == 1
+
+    # Linked flashcard deletion recovery
+    fc1 = client.post(f"/api/mistakes/{first_id}/flashcard", headers={"X-CSRFToken": tok})
+    assert fc1.status_code == 201
+    card_id_1 = fc1.get_json()["card"]["id"]
+    with app.app_context():
+        db.session.delete(db.session.get(RevisionCard, card_id_1))
+        db.session.commit()
+    fc2 = client.post(f"/api/mistakes/{first_id}/flashcard", headers={"X-CSRFToken": tok})
+    assert fc2.status_code == 201
+    assert fc2.get_json()["created"] is True
+    with app.app_context():
+        rec = db.session.get(MistakeRecord, first_id)
+        assert rec.linked_revision_card_id == fc2.get_json()["card"]["id"]
+        assert db.session.get(RevisionCard, rec.linked_revision_card_id) is not None
+
+    # Cross-user batch retry isolation (student B sees 0 sessions)
+    tok_b = _register_and_login(client, "batch-b@example.com", "Other Student")
+    b_other = client.post(
+        "/api/mistakes/retry/batch/start",
+        json={"subject_id": dbms_id, "limit": 10},
+        headers={"X-CSRFToken": tok_b},
+    )
+    assert b_other.status_code == 200
+    assert b_other.get_json()["total_queued"] == 0
+    assert client.get(f"/api/mistakes/{first_id}").status_code == 404
+    assert client.post(f"/api/mistakes/{first_id}/reopen", headers={"X-CSRFToken": tok_b}).status_code == 404
+    assert client.post(f"/api/mistakes/{first_id}/flashcard", headers={"X-CSRFToken": tok_b}).status_code == 404
+    assert client.get("/api/mistakes/summary").get_json()["summary"]["total_unique_mistakes"] == 0

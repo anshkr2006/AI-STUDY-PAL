@@ -7,9 +7,10 @@ import os
 from concurrent.futures import ThreadPoolExecutor, TimeoutError
 from datetime import date, datetime, timezone
 from pathlib import Path
+import threading
 
 import pytest
-from flask_migrate import upgrade
+from flask_migrate import downgrade, upgrade
 from sqlalchemy import inspect, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import IntegrityError, OperationalError
@@ -80,7 +81,7 @@ def postgres_app(tmp_path_factory):
 def test_migration_preserves_records_and_planner_api(postgres_app):
     user_id, subject_id, plan_id = postgres_app.test_ids
     with postgres_app.app_context():
-        assert db.session.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "2b8e4c7a9103"
+        assert db.session.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "3c9f1a8d42e7"
         existing = db.session.get(StudyPlan, plan_id)
         assert existing.user_id == user_id
         assert existing.tasks[0].topic_name == "Existing task"
@@ -173,3 +174,217 @@ def test_document_delete_waits_for_postgres_subject_lock(postgres_app):
                 assert future.result(timeout=5) == 200
         assert client.get(f"/api/documents/{document_id}").status_code == 404
         assert not list(Path(postgres_app.config["UPLOAD_FOLDER"]).rglob("*.pdf"))
+
+
+def test_mistake_notebook_postgres_schema_and_reversible_migration(postgres_app):
+    user_id, subject_id, plan_id = postgres_app.test_ids
+    with postgres_app.app_context():
+        insp = inspect(db.engine)
+        tables = set(insp.get_table_names())
+        for tbl in ("mistake_records", "mistake_occurrences", "mistake_retry_sessions"):
+            assert tbl in tables
+
+        mr_uqs = {uq["name"] for uq in insp.get_unique_constraints("mistake_records")}
+        assert "uq_mistake_user_subject_fp" in mr_uqs
+        mo_uqs = {uq["name"] for uq in insp.get_unique_constraints("mistake_occurrences")}
+        assert "uq_mistake_occ_attempt_type" in mo_uqs
+
+        mr_fks = {fk["referred_table"] for fk in insp.get_foreign_keys("mistake_records")}
+        assert {"users", "subjects", "quiz_question_bank", "revision_cards"}.issubset(mr_fks)
+
+        mr_idx = {idx["name"] for idx in insp.get_indexes("mistake_records")}
+        assert "ix_mistake_records_user_id" in mr_idx
+        assert "ix_mistake_records_subject_id" in mr_idx
+        assert "ix_mistake_records_fingerprint" in mr_idx
+        assert "ix_mistake_records_status" in mr_idx
+
+        # Downgrade ONLY on the disposable study_pal_test_* database
+        db.session.remove()
+        downgrade(directory=MIGRATIONS, revision="2b8e4c7a9103")
+        assert db.session.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "2b8e4c7a9103"
+        tables_after_down = set(inspect(db.engine).get_table_names())
+        assert "mistake_records" not in tables_after_down
+        assert "mistake_occurrences" not in tables_after_down
+        assert "mistake_retry_sessions" not in tables_after_down
+        # Pre-existing unrelated data survives downgrade
+        assert db.session.get(User, user_id).email == "migration@example.test"
+        assert db.session.get(StudyPlan, plan_id).tasks[0].status == "completed"
+
+        # Upgrade back to head 3c9f1a8d42e7
+        db.session.remove()
+        upgrade(directory=MIGRATIONS, revision="3c9f1a8d42e7")
+        assert db.session.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "3c9f1a8d42e7"
+        assert "mistake_records" in set(inspect(db.engine).get_table_names())
+
+
+def test_mistake_notebook_postgres_concurrency_and_cascade(postgres_app):
+    from app.models.mistake import MistakeOccurrence, MistakeRecord, MistakeRetrySession
+    from app.models.quiz import QuizAttempt, QuizQuestionBank, QuizResponse
+    from app.models.revision import RevisionCard
+    from app.services.mistake_service import (
+        RetryAlreadySubmittedError,
+        convert_mistake_to_flashcard,
+        record_quiz_attempt_mistakes,
+        start_retry_session,
+        submit_retry_session,
+    )
+
+    user_id, _, _ = postgres_app.test_ids
+    with postgres_app.app_context():
+        subj = Subject(user_id=user_id, name="PG Concurrency Subject")
+        db.session.add(subj)
+        db.session.flush()
+        subj_id = subj.id
+
+        q = QuizQuestionBank(
+            user_id=user_id,
+            subject_id=subj_id,
+            topic_name="Transactions",
+            difficulty="medium",
+            question_text="Which isolation level prevents dirty reads in PostgreSQL?",
+            options=["Read Uncommitted", "Read Committed", "No Isolation", "Auto Dirty"],
+            correct_index=1,
+            explanation="PostgreSQL Read Committed prevents dirty reads.",
+        )
+        db.session.add(q)
+        db.session.flush()
+
+        attempt = QuizAttempt(
+            user_id=user_id,
+            subject_id=subj_id,
+            topic_name="Transactions",
+            difficulty="medium",
+            total_questions=1,
+            correct_count=0,
+            score_percent=0.0,
+            status="submitted",
+            submitted_at=datetime.now(timezone.utc),
+        )
+        db.session.add(attempt)
+        db.session.flush()
+        db.session.add(
+            QuizResponse(
+                attempt_id=attempt.id,
+                question_id=q.id,
+                selected_index=0,
+                is_correct=False,
+            )
+        )
+        db.session.commit()
+        attempt_id = attempt.id
+
+    # 1. Concurrent identical mistake creation & duplicate quiz submission
+    barrier1 = threading.Barrier(2)
+
+    def worker_record():
+        with postgres_app.app_context():
+            try:
+                att = db.session.get(QuizAttempt, attempt_id)
+                barrier1.wait(timeout=5)
+                record_quiz_attempt_mistakes(att)
+                db.session.commit()
+                return "ok"
+            finally:
+                db.session.remove()
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(lambda _: worker_record(), range(2)))
+    assert results == ["ok", "ok"]
+
+    with postgres_app.app_context():
+        records = MistakeRecord.query.filter_by(user_id=user_id, subject_id=subj_id).all()
+        assert len(records) == 1
+        mistake_id = records[0].id
+        assert records[0].mistake_count == 1
+        assert MistakeOccurrence.query.filter_by(mistake_id=mistake_id).count() == 1
+
+        # Create 1 retry session for duplicate submit race
+        s_dup = start_retry_session(records[0])
+        correct_slot_dup = next(
+            o["slot"] for o in s_dup.shuffled_options if o["original_index"] == 1
+        )
+        db.session.commit()
+        s_dup_id = s_dup.id
+
+    # 2. Duplicate concurrent retry submission -> exactly 1 succeeds, 1 raises 409 error
+    barrier2 = threading.Barrier(2)
+
+    def worker_dup_submit():
+        with postgres_app.app_context():
+            try:
+                sess = db.session.get(MistakeRetrySession, s_dup_id)
+                barrier2.wait(timeout=5)
+                submit_retry_session(sess, correct_slot_dup)
+                db.session.commit()
+                return "submitted"
+            except RetryAlreadySubmittedError:
+                db.session.rollback()
+                return "already_submitted"
+            finally:
+                db.session.remove()
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        dup_results = sorted(pool.map(lambda _: worker_dup_submit(), range(2)))
+    assert dup_results == ["already_submitted", "submitted"]
+
+    # 3. Concurrent flashcard conversion -> exactly 1 RevisionCard linked
+    barrier3 = threading.Barrier(2)
+
+    def worker_flashcard():
+        with postgres_app.app_context():
+            try:
+                rec = db.session.get(MistakeRecord, mistake_id)
+                barrier3.wait(timeout=5)
+                card, created = convert_mistake_to_flashcard(rec)
+                db.session.commit()
+                return (card.id, created)
+            finally:
+                db.session.remove()
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        fc_results = list(pool.map(lambda _: worker_flashcard(), range(2)))
+    assert fc_results[0][0] == fc_results[1][0]
+    assert sorted(r[1] for r in fc_results) == [False, True]
+
+    # 4. Concurrent 2 distinct correct retries -> resolved with zero lost updates
+    with postgres_app.app_context():
+        rec = db.session.get(MistakeRecord, mistake_id)
+        rec.consecutive_correct_retries = 0
+        rec.status = "unresolved"
+        s1 = start_retry_session(rec)
+        s2 = start_retry_session(rec)
+        slot1 = next(o["slot"] for o in s1.shuffled_options if o["original_index"] == 1)
+        slot2 = next(o["slot"] for o in s2.shuffled_options if o["original_index"] == 1)
+        db.session.commit()
+        pair = [(s1.id, slot1), (s2.id, slot2)]
+
+    barrier4 = threading.Barrier(2)
+
+    def worker_correct(item):
+        sid, slot = item
+        with postgres_app.app_context():
+            try:
+                sess = db.session.get(MistakeRetrySession, sid)
+                barrier4.wait(timeout=5)
+                submit_retry_session(sess, slot)
+                db.session.commit()
+                return "ok"
+            finally:
+                db.session.remove()
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        assert list(pool.map(worker_correct, pair)) == ["ok", "ok"]
+
+    with postgres_app.app_context():
+        rec = db.session.get(MistakeRecord, mistake_id)
+        assert rec.consecutive_correct_retries == 2
+        assert rec.status == "resolved"
+        assert RevisionCard.query.filter_by(user_id=user_id, subject_id=subj_id).count() == 1
+
+        # 5. Subject deletion cascades cleanly on PostgreSQL with zero orphans
+        db.session.delete(db.session.get(Subject, subj_id))
+        db.session.commit()
+        assert MistakeRecord.query.filter_by(subject_id=subj_id).count() == 0
+        assert MistakeOccurrence.query.filter_by(mistake_id=mistake_id).count() == 0
+        assert MistakeRetrySession.query.filter_by(mistake_id=mistake_id).count() == 0
+
