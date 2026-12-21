@@ -4,19 +4,21 @@ Use this card to orient any new AI coding assistant in under 60 seconds without 
 
 ## Where You Are
 - **Repository:** `AI-Study-Pal-V2-glass-v4` (`https://github.com/anshkr2006/AI-STUDY-PAL.git`)
-- **Current local branch:** `feature/phase8a-academic-engine` (pushed to GitHub!)
-- **Latest completed work:** **Phase 8A.1** — Fixed Binary Search retrieval (`_PROSE_CUE_RE` verbs), grammatical MCQ distractor validation (removed generic CS fallback pool), entity+predicate-scoped Viva contradiction (`Correct 8.5 > Partial 7.2 > Wrong 3.0`, zero false contradictions), human-readable missing concepts (`cycles`, no `cycl`), 3-page `AI_Study_Pal_Phase8A_1_Final.pdf`. **Next planned phase: Phase 8B — Intelligent Mistake Notebook** (not yet started).
+- **Current local branch:** `feature/intelligent-mistake-notebook` (local only, branched from `feature/phase8a-academic-engine` @ `2edcaa0`)
+- **Latest completed work:** **Phase 8B — Intelligent Mistake Notebook** (`MistakeRecord`, `MistakeOccurrence`, `MistakeRetrySession`, Alembic migration `3c9f1a8d42e7`, `/api/mistakes` REST API, server-controlled answer-hidden retry lifecycle `unresolved` → `improving` → `resolved` → `reopened`, duplicate-safe Smart Revision flashcard conversion, Blueprint `MistakeNotebookSection.jsx` at `/dashboard/mistakes`, Quiz saved banner, Dashboard card & `UP NEXT` integration, 12-page `AI_Study_Pal_Phase8B_Mistake_Notebook.pdf`).
+- **Latest verified results:** Backend `126 passed, 3 skipped`, ESLint `0` errors, Vitest `6/6` (`18/18`), build OK, Playwright `mistake-notebook.spec.js` (3/3), `connected-workflow.spec.js` (1/1), `academic-workflows.spec.js` + `ai-mentor.spec.js` (4/4).
 - **Baseline pushed branches on GitHub:**
   - `main` (`2ac350d`)
   - `v2-development` (`fe0c167`)
   - `feature/ai-mentor` (`9b21915`)
   - `feature/academic-quality` (`d23004d`)
   - `feature/premium-microinteractions` (`df569a8`)
-- **Unpushed local feature branches:** `feature/taffy-upload` (`d22db78`), `feature/academic-source-intelligence` (`21fb8ef`), `feature/blueprint-experience` (`4db8ed8`), `feature/blueprint-workspace` (current)
+  - `feature/taffy-upload` (`d22db78`), `feature/academic-source-intelligence` (`21fb8ef`), `feature/blueprint-experience` (`4db8ed8`), `feature/blueprint-workspace` (`8cff2c0`), `feature/blueprint-polish` (`fb7f8a3`), `feature/phase8a-academic-engine` (`2edcaa0`)
+- **Unpushed local feature branch:** `feature/intelligent-mistake-notebook` (current)
 
 ## What Is Already Completed (Do Not Rebuild)
 - Full-stack Flask + SQLAlchemy + PostgreSQL + React 19 + Vite 8 + Tailwind v4 + Framer Motion + GSAP app.
-- 13 Alembic migrations (head: `2b8e4c7a9103`), strict `user_id` ownership, session + CSRF protection.
+- 14 Alembic migrations (head: `3c9f1a8d42e7`), strict `user_id` ownership, session + CSRF protection.
 - Complete Blueprint UI across Landing, Login, Signup, Dashboard Shell, Dashboard Overview, and all internal academic modules (Subjects, Materials, Syllabus Analyzer, PYQ Analyzer, Quizzes & Weakness, AI Viva, Smart Revision, Study Planner, AI Mentor, Settings).
 - Streaming RAG AI Mentor (English/Hindi/Hinglish, `gemini-3.5-flash-lite`, opt-in consent, `50`/`450` daily quota, offline fallback, unclipped mobile composer).
 - Content-aware `evidence_selector.py` prioritizing explanatory lecture notes and solved PYQs.

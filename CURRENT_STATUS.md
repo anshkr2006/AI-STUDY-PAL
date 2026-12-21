@@ -1,13 +1,35 @@
 # AI Study Pal V2 — Current Status
 
 > **Last Updated:** 2026-12-21  
-> **Active Branch:** `feature/phase8a-academic-engine`  
-> **Base Branch:** `feature/blueprint-polish` (`fb7f8a3`, pushed to GitHub)  
-> **Latest Completed Phase:** Phase 8A.1 — Final Academic Quality Corrections (Binary Search retrieval fix, grammatical MCQ distractor validation with zero generic fallback, entity+predicate-scoped Viva contradiction fix `8.5 > 7.2 > 3.0`, readable `cycles` missing concepts, 3-page `AI_Study_Pal_Phase8A_1_Final.pdf`)  
-> **Pushed Branches on GitHub (`origin`):** `main` (`2ac350d`), `v2-development` (`fe0c167`), `feature/ai-mentor` (`9b21915`), `feature/academic-quality` (`d23004d`), `feature/premium-microinteractions` (`df569a8`)  
-> **Local-only Branches (not yet pushed):** `feature/taffy-upload` (`d22db78`), `feature/academic-source-intelligence` (`21fb8ef`), `feature/blueprint-experience` (`4db8ed8`), `feature/blueprint-workspace` (current)
+> **Active Branch:** `feature/intelligent-mistake-notebook` (local, not pushed)  
+> **Base Branch:** `feature/phase8a-academic-engine` (`2edcaa0`, pushed to GitHub)  
+> **Latest Completed Phase:** **Phase 8B — Intelligent Mistake Notebook** (`MistakeRecord`, `MistakeOccurrence`, `MistakeRetrySession`, Alembic `3c9f1a8d42e7`, `/api/mistakes` API, Blueprint `MistakeNotebookSection`, Quiz/Dashboard/Smart Revision integrations, 12-page `AI_Study_Pal_Phase8B_Mistake_Notebook.pdf`)  
+> **Pushed Branches on GitHub (`origin`):** `main` (`2ac350d`), `v2-development` (`fe0c167`), `feature/ai-mentor` (`9b21915`), `feature/academic-quality` (`d23004d`), `feature/premium-microinteractions` (`df569a8`), `feature/taffy-upload` (`d22db78`), `feature/academic-source-intelligence` (`21fb8ef`), `feature/blueprint-experience` (`4db8ed8`), `feature/blueprint-workspace` (`8cff2c0`), `feature/blueprint-polish` (`fb7f8a3`), `feature/phase8a-academic-engine` (`2edcaa0`)  
+> **Local-only Branch (not yet pushed):** `feature/intelligent-mistake-notebook` (current)
 
-## 1. Latest Completed Features (Phase 7D)
+## 1. Latest Completed Features (Phase 8B — Intelligent Mistake Notebook)
+
+- **Database Schema & Reversible Migration (`3c9f1a8d42e7`):** Added `MistakeRecord`, `MistakeOccurrence`, and `MistakeRetrySession` models (`down_revision = "2b8e4c7a9103"`), tested `upgrade → downgrade → upgrade` on isolated SQLite only. Personal PostgreSQL `ai_study_pal_v2` was not touched.
+- **Mistake Service & Lifecycle (`backend/app/services/mistake_service.py`):** Negation/number/operator-preserving fingerprinting, idempotent extraction inside `submit_quiz()` transaction, lifecycle `unresolved` → `improving` → `resolved` (2 consecutive correct retries), automatic reopen on incorrect retry or quiz miss, duplicate-safe flashcard conversion to Smart Revision, and explicit dry-run `backfill_historical_mistakes` helper.
+- **REST API (`backend/app/routes/mistakes.py`):** Mounted at `/api/mistakes` with `@login_required`, `X-CSRFToken`, and strict `user_id` ownership (`404` for other users): `/summary`, list/filter/search/sort/paginate, `/<id>`, `/<id>/retry/start` (hides `correct_index`, shuffles options), `/retry/<session_id>/submit`, `/<id>/reopen`, `/<id>/flashcard`.
+- **Integrations:** `routes/quizzes.py` saves mistakes transactionally and returns `mistake_summary`; `routes/analytics.py` exposes `mistake_summary` and adds repeated unresolved mistakes to `UP NEXT`; `routes/subjects.py` performs explicit SQLite-safe cascade cleanup on subject deletion.
+- **Frontend Blueprint UI:** `MistakeNotebookSection.jsx` at `/dashboard/mistakes` (under `Practice` nav), post-submit Quiz saved banner (`Open Mistake Notebook →`), and Dashboard overview card.
+- **Visual Evidence (outside Git in `C:\Users\Ansh Kumar\Downloads\`):**
+  - `AI_Study_Pal_Phase8B_Mistake_Notebook.pdf` (`12` pages, `1,173,394` bytes)
+
+## 2. Latest Verified Test Results (Phase 8B)
+
+- **Backend pytest:** `126 passed, 3 skipped in 39.97s` (includes `test_mistake_notebook.py`: `5 passed`).
+- **Isolated PostgreSQL 17 integration:** Last passed `3/3` in `3.80s` on `d23004d` (Phase 8B migration `3c9f1a8d42e7` verified on isolated SQLite; not yet run against personal PostgreSQL).
+- **Frontend ESLint (`npm run lint`):** Passed (`0` errors).
+- **Frontend Vitest (`npm test`):** `6/6` files, `18/18` tests passed (`7.01s`).
+- **Frontend Production Build (`npm run build`):** Passed (`2.26s`, `MistakeNotebookSection` lazy chunk `15.54 KB` / `4.80 KB` gzip).
+- **Playwright E2E:**
+  - `mistake-notebook.spec.js`: `desktop-light` (`1 passed, 23.8s`), `mobile-dark` (`1 passed, 9.7s`), `mobile-light` (`1 passed, 9.1s`)
+  - `connected-workflow.spec.js`: `desktop-light` (`1 passed, 27.4s`)
+  - `academic-workflows.spec.js` + `ai-mentor.spec.js`: `desktop-dark` + `desktop-light` (`4 passed, 1.6m`)
+
+## 3. Prior Completed Features (Phase 7D Summary)
 
 - **Landing & Intro Polish (`d146dd6`):** Eliminated double-loading flash on first-time `/` visits (`PageFallback` matches Blueprint royal blue `#073DF3`), upgraded dimensional 3D paper thickness/binder clip/orange tab/annotations in `BlueprintFlashcardStack`, aligned `BlueprintIntro` wireframe geometry, synced `index.html` pre-paint theme colors (`#080d1c` / `#f7f9ff`).
 - **Shared Blueprint Design System (`5bfd22e`):** Updated `index.css` semantic tokens to the Blueprint palette (light `#F7F9FF` / `#FFFFFF` / `#073DF3` / `#FF6838`; dark `#080D1C` / `#111A30` / `#5278FF` / `#FF895E`), replaced purple orbs in `AmbientMesh` with calm dotted drafting paper, added `BlueprintPrimitives.jsx`.

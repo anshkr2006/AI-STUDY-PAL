@@ -37,3 +37,12 @@
 - **Real XHR upload progress:** `TaffyUploadButton` wraps the existing `uploadDocument` `XMLHttpRequest` transport without altering validation or adding artificial delays.
 - **GPU-composited / `LazyMotion` animations:** App uses `domMax` via `LazyMotion` and `<MotionConfig reducedMotion="user">`; components always use `m.*` (not `motion.*`).
 - **Safety backup branches:** Local `backup-*` branches are kept strictly local and never pushed to GitHub.
+
+
+## Phase 8B — Intelligent Mistake Notebook (2026-12-21, `feature/intelligent-mistake-notebook`)
+
+- Added persistent `MistakeRecord`, `MistakeOccurrence`, and `MistakeRetrySession` models with reversible Alembic migration `3c9f1a8d42e7` (`down_revision = "2b8e4c7a9103"`), verified `upgrade -> downgrade -> upgrade` on isolated SQLite only.
+- Added `backend/app/services/mistake_service.py`: negation/number/operator-preserving fingerprinting, transactional quiz extraction, server-controlled retry (shuffled options, no answer leakage), `unresolved -> improving -> resolved` (2 consecutive correct retries) with automatic reopen on incorrect retry/miss, duplicate-safe Smart Revision flashcard conversion, and explicit dry-run `backfill_historical_mistakes`.
+- Added `/api/mistakes` Blueprint API with ownership (`404`) and CSRF checks; wired into `quizzes.py`, `analytics.py`, and explicit SQLite cascade cleanup in `subjects.py`.
+- Added Blueprint `MistakeNotebookSection.jsx` (`/dashboard/mistakes`), quiz post-submit saved banner, and dashboard overview integration.
+- Verified: backend `126 passed, 3 skipped`, ESLint `0` errors, Vitest `18/18`, build OK, Playwright `mistake-notebook.spec.js` (desktop-light, mobile-dark, mobile-light), `connected-workflow.spec.js`, `academic-workflows.spec.js`, `ai-mentor.spec.js` all passing. Evidence PDF: `AI_Study_Pal_Phase8B_Mistake_Notebook.pdf` (12 pages).
