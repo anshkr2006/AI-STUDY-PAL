@@ -2,13 +2,17 @@
 
 > **Last Updated:** 2026-12-21  
 > **Active Branch:** `feature/academic-source-intelligence`  
-> **HEAD Commit (before latest commit):** `8321eec`  
+> **Latest Feature Commits:** `2705d11` (Taffy live progress %), plus balanced 4-sentence Viva excerpts & sentence-scoped negation  
 > **Pushed Branches on GitHub (`origin`):** `main` (`2ac350d`), `v2-development` (`fe0c167`), `feature/ai-mentor` (`9b21915`), `feature/academic-quality` (`d23004d`), `feature/premium-microinteractions` (`df569a8`)  
-> **Local-only Branches (not yet pushed):** `feature/taffy-upload` (`d22db78`), `feature/academic-source-intelligence` (includes portable docs + live Taffy progress %)
+> **Local-only Branches (not yet pushed):** `feature/taffy-upload` (`d22db78`), `feature/academic-source-intelligence`
 
 ## 1. Latest Completed Features
 
-- **Real-Time Percentage Progress on `TaffyUploadButton`:**
+- **Offline Viva Balanced Excerpts & Sentence-Scoped Negation:**
+  - `viva_engine.py` now retrieves up to 4 explanatory sentences (`max_sentences=4`) so comparative topics include both halves of the lecture explanation.
+  - Replaced whole-paragraph negation parity with `_has_sentence_level_negation_contradiction(...)`, removing comparative phrases (`rather than`, `without`) from `_STRONG_NEGATION_RE` so valid paraphrases no longer trigger false contradictions while genuine contradictions are still caught (`3.0/10`).
+  - Added regression test `test_sentence_scoped_negation_handles_partial_comparative_excerpt` (`113 passed, 3 skipped`).
+- **Real-Time Percentage Progress on `TaffyUploadButton` (`2705d11`):**
   - Smooth clamped numeric percentage interpolation (`Uploading 12%` → `38%` → `67%` → `92%` — never exceeds actual XHR `loaded/total` bytes).
   - SVG-clipped animated liquid progress fill with soft leading meniscus sheen synchronized with the traveling membrane bulge.
   - Shows `"Extracting PDF..."` at `100%` transfer while backend runs PyMuPDF, and `"Uploaded 100%"` with drawn checkmark + particles only after HTTP 2xx confirmation.
@@ -26,16 +30,16 @@
 
 ## 2. Latest Verified Test Results
 
-- **Backend pytest:** `112 passed, 3 skipped in 26.26s` (3 skipped tests are PostgreSQL integration tests that pass sequentially on isolated Postgres 17).
-- **Isolated PostgreSQL 17 integration (last run on `d23004d`, zero schema changes since):** `3 passed in 3.80s`.
+- **Backend pytest:** `113 passed, 3 skipped in 27.75s` (3 skipped tests are opt-in PostgreSQL integration tests).
+- **Isolated PostgreSQL 17 integration:** Last passed `3/3` in `3.80s` on `d23004d` (zero schema changes since; `initdb.exe` hung under PowerShell 5.1 pipe redirection in this session).
 - **Frontend ESLint (`npm run lint`):** Passed (`0` errors).
 - **Frontend Vitest (`npm test`):** `3/3` files, `9/9` tests passed.
-- **Frontend Production Build (`npm run build`):** Passed in `1.67s`.
+- **Frontend Production Build (`npm run build`):** Passed in `1.53s`.
 - **Playwright E2E (`academic-workflows.spec.js` + `ai-mentor.spec.js` across all 4 projects):** `8 passed (2.7m)`.
 
 ## 3. Known Issues & Honest Limitations
 
-1. **Offline Viva partial-excerpt negation:** When a student's answer mentions both concepts (e.g., SRAM `"never needs refresh cycles"` + DRAM) while the 2-sentence selected excerpt covers only one (DRAM without negation words), the offline heuristic negation check in `viva_engine.py` can still flag a false contradiction (`3.0/10`). Wider excerpt context or consented Gemini rubric grading avoids this.
+1. **Offline Viva heuristic scoring ceiling:** Valid paraphrases no longer suffer false contradictions (`5.4/10 Developing` vs `3.0/10 Needs Review` on the 4-sentence `DECA Lecture Notes, p. 1` excerpt), though offline token overlap still labels secondary note words (e.g., `bistable`, `cheaper`) as missing concepts compared to consented Gemini rubric grading.
 2. **Transitional light-mode CSS overrides in `frontend/src/index.css`:** Global `html[data-theme="light"] .bg-slate-900` and `.text-white` helpers still exist for unrefactored legacy modules. New SVG/custom-surface components should use semantic tokens or explicit inline colors.
 3. **Playwright `reducedMotion: "reduce"` default:** `frontend/playwright.config.js` runs permanent E2E specs with reduced motion enabled. Full-motion recordings use dedicated ad-hoc specs with `reducedMotion: "no-preference"`.
 4. **Flask dev server reload:** If the background Flask daemon is running without auto-reloader for newly added modules, restart it to pick up `evidence_selector.py` changes live.
