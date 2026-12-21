@@ -239,7 +239,7 @@ export function PlannerSection() {
                     key={s.id}
                     className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs cursor-pointer ${
                       checked
-                        ? "border-indigo-300 dark:border-indigo-500/40 bg-indigo-100 dark:bg-indigo-500/15 text-indigo-800 dark:text-indigo-200"
+                        ? "border-accent/35 bg-accent-soft text-accent-text"
                         : "border-border-token bg-[var(--glass-bg-subtle)] text-text-muted"
                     }`}
                   >
@@ -284,7 +284,7 @@ export function PlannerSection() {
               <button
                 type="submit"
                 disabled={isCreating}
-                className="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-50 cursor-pointer"
+                className="rounded-lg bg-accent px-5 py-2.5 text-sm font-medium text-white hover:bg-accent-hover disabled:opacity-50 cursor-pointer"
               >
                 {isCreating ? "Generating Schedule..." : "Generate Study Plan"}
               </button>
@@ -325,7 +325,7 @@ export function PlannerSection() {
             <button
               type="button"
               onClick={() => handleReschedule(activePlan.id)}
-              className="rounded-lg border border-indigo-300 dark:border-indigo-500/40 bg-indigo-100 dark:bg-indigo-100 dark:bg-indigo-500/15 px-3.5 py-1.5 text-xs font-medium text-indigo-700 dark:text-indigo-300 hover:bg-indigo-500/20 cursor-pointer"
+              className="rounded-lg border border-accent/35 bg-accent-soft px-3.5 py-1.5 text-xs font-medium text-accent-text hover:bg-accent-hover/20 cursor-pointer"
             >
               Reschedule Missed Tasks
             </button>
@@ -450,7 +450,7 @@ export function PlannerSection() {
                 <button
                   type="button"
                   onClick={() => setActivePlan(p)}
-                  className="rounded border border-indigo-300 dark:border-indigo-500/40 bg-indigo-100 dark:bg-indigo-100 dark:bg-indigo-500/15 px-2.5 py-1 text-indigo-700 dark:text-indigo-300 cursor-pointer"
+                  className="rounded border border-accent/35 bg-accent-soft px-2.5 py-1 text-accent-text cursor-pointer"
                 >
                   Open
                 </button>

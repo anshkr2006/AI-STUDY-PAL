@@ -232,7 +232,7 @@ export function SyllabusAnalyzerSection() {
                 id="gap-subject"
                 value={subjectId}
                 onChange={(e) => setSubjectId(e.target.value)}
-                className="w-full rounded-lg border border-border-token bg-[var(--glass-bg-subtle)]/90 px-3 py-2.5 text-sm text-text-primary outline-none focus:border-indigo-400"
+                className="w-full rounded-lg border border-border-token bg-[var(--glass-bg-subtle)]/90 px-3 py-2.5 text-sm text-text-primary outline-none focus:border-accent"
               >
                 {subjects.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -250,7 +250,7 @@ export function SyllabusAnalyzerSection() {
                 id="gap-syllabus"
                 value={syllabusDocId}
                 onChange={(e) => setSyllabusDocId(e.target.value)}
-                className="w-full rounded-lg border border-border-token bg-[var(--glass-bg-subtle)]/90 px-3 py-2.5 text-sm text-text-primary outline-none focus:border-indigo-400"
+                className="w-full rounded-lg border border-border-token bg-[var(--glass-bg-subtle)]/90 px-3 py-2.5 text-sm text-text-primary outline-none focus:border-accent"
               >
                 {syllabusDocs.length === 0 ? (
                   <option value="">No syllabus PDFs uploaded for this subject</option>
@@ -281,7 +281,7 @@ export function SyllabusAnalyzerSection() {
                         key={nd.id}
                         className={`inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs cursor-pointer transition ${
                           checked
-                            ? "border-indigo-300 dark:border-indigo-500/40 bg-indigo-100 dark:bg-indigo-500/15 text-indigo-800 dark:text-indigo-200"
+                            ? "border-accent/35 bg-accent-soft text-accent-text"
                             : "border-border-token bg-[var(--glass-bg-subtle)] text-text-muted"
                         }`}
                       >
@@ -304,7 +304,7 @@ export function SyllabusAnalyzerSection() {
                 type="button"
                 onClick={handleExtractTopics}
                 disabled={!syllabusDocId || isExtracting}
-                className="rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-4 py-2 text-sm font-medium text-text-primary hover:border-indigo-300 dark:border-indigo-500/40 disabled:opacity-50 cursor-pointer"
+                className="rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-4 py-2 text-sm font-medium text-text-primary hover:border-accent/35 disabled:opacity-50 cursor-pointer"
               >
                 {isExtracting ? "Extracting..." : "1. Extract & Edit Topics"}
               </button>
@@ -312,7 +312,7 @@ export function SyllabusAnalyzerSection() {
                 type="button"
                 onClick={handleRunAnalysis}
                 disabled={!syllabusDocId || selectedNoteIds.length === 0 || isAnalyzing}
-                className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-50 cursor-pointer"
+                className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent-hover disabled:opacity-50 cursor-pointer"
               >
                 {isAnalyzing ? "Analyzing Coverage..." : "2. Run Gap Analysis"}
               </button>
@@ -361,7 +361,7 @@ export function SyllabusAnalyzerSection() {
             {editableUnits.map((unit, uIdx) => (
               <div key={`${unit.unit_name}-${uIdx}`} className="rounded-xl border border-border-token bg-[var(--glass-bg-subtle)] p-4 space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <h4 className="text-sm font-semibold text-indigo-700 dark:text-indigo-300">
+                  <h4 className="text-sm font-semibold text-accent-text">
                     {unit.unit_name}
                   </h4>
                   <button
@@ -382,7 +382,7 @@ export function SyllabusAnalyzerSection() {
                         onChange={(e) =>
                           handleUpdateTopicText(uIdx, tIdx, e.target.value)
                         }
-                        className="flex-1 rounded-lg border border-border-token glass-surface px-3 py-1.5 text-xs text-text-primary outline-none focus:border-indigo-400"
+                        className="flex-1 rounded-lg border border-border-token glass-surface px-3 py-1.5 text-xs text-text-primary outline-none focus:border-accent"
                       />
                       <button
                         type="button"
@@ -407,7 +407,7 @@ export function SyllabusAnalyzerSection() {
         <section className="rounded-2xl border border-border-token glass-surface p-6 shadow-xl space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border-token pb-4">
             <div>
-              <p className="text-xs uppercase tracking-wider text-indigo-700 dark:text-indigo-300">
+              <p className="text-xs uppercase tracking-wider text-accent-text">
                 Coverage Analysis Report
               </p>
               <h3 className="mt-1 text-lg font-semibold text-text-primary">
@@ -445,13 +445,13 @@ export function SyllabusAnalyzerSection() {
                       <span className="font-medium text-text-primary truncate pr-2">
                         {u.unit_name}
                       </span>
-                      <span className="font-semibold text-indigo-700 dark:text-indigo-300">
+                      <span className="font-semibold text-accent-text">
                         {u.coverage_percent}%
                       </span>
                     </div>
                     <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--glass-bg-subtle)]">
                       <div
-                        className="h-full bg-indigo-500"
+                        className="h-full bg-accent"
                         style={{ width: `${Math.min(100, u.coverage_percent)}%` }}
                       />
                     </div>
@@ -478,7 +478,7 @@ export function SyllabusAnalyzerSection() {
                     onClick={() => setTopicFilter(f)}
                     className={`rounded-md px-2.5 py-1 capitalize cursor-pointer ${
                       topicFilter === f
-                        ? "bg-indigo-600 text-white"
+                        ? "bg-accent text-white"
                         : "border border-border-token bg-[var(--glass-bg-subtle)] text-text-muted"
                     }`}
                   >
@@ -551,7 +551,7 @@ export function SyllabusAnalyzerSection() {
                                     key={idx}
                                     className="rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-2 text-xs"
                                   >
-                                    <span className="font-medium text-indigo-700 dark:text-indigo-300">
+                                    <span className="font-medium text-accent-text">
                                       {ref.document_title} &middot; Page {ref.page_number}
                                     </span>
                                     <p className="mt-1 text-text-muted">{ref.excerpt}</p>
@@ -599,7 +599,7 @@ export function SyllabusAnalyzerSection() {
                       const res = await getSyllabusAnalysis(item.id);
                       setActiveAnalysis(res.analysis);
                     }}
-                    className="rounded-md border border-indigo-300 dark:border-indigo-500/40 bg-indigo-100 dark:bg-indigo-100 dark:bg-indigo-500/15 px-3 py-1 text-xs font-medium text-indigo-700 dark:text-indigo-300 cursor-pointer"
+                    className="rounded-md border border-accent/35 bg-accent-soft px-3 py-1 text-xs font-medium text-accent-text cursor-pointer"
                   >
                     Open Report
                   </button>

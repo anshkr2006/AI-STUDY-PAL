@@ -124,7 +124,7 @@ export function MaterialsSection() {
               <h2 className="text-xl font-semibold text-text-primary">
                 Study Materials
               </h2>
-              <span className="rounded-full border border-indigo-300 dark:border-indigo-500/40 bg-indigo-100 dark:bg-indigo-100 dark:bg-indigo-500/15 px-2.5 py-0.5 text-xs font-medium text-indigo-700 dark:text-indigo-300">
+              <span className="rounded-full border border-accent/35 bg-accent-soft px-2.5 py-0.5 text-xs font-medium text-accent-text">
                 {totalCount} {totalCount === 1 ? "PDF" : "PDFs"}
               </span>
             </div>
@@ -137,7 +137,7 @@ export function MaterialsSection() {
           <button
             type="button"
             onClick={() => setUploadOpen(true)}
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-indigo-500 transition cursor-pointer"
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-white hover:bg-accent-hover transition cursor-pointer"
           >
             <span>+ Upload PDF</span>
           </button>
@@ -150,14 +150,14 @@ export function MaterialsSection() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search title or filename..."
-            className="sm:col-span-2 rounded-lg border border-border-token bg-[var(--glass-bg-subtle)]/90 px-3.5 py-2 text-sm text-text-primary placeholder-slate-500 outline-none focus:border-indigo-400"
+            className="sm:col-span-2 rounded-lg border border-border-token bg-[var(--glass-bg-subtle)]/90 px-3.5 py-2 text-sm text-text-primary placeholder-slate-500 outline-none focus:border-accent"
           />
 
           <select
             aria-label="Filter by subject"
             value={subjectFilter}
             onChange={(e) => setSubjectFilter(e.target.value)}
-            className="rounded-lg border border-border-token bg-[var(--glass-bg-subtle)]/90 px-3 py-2 text-sm text-text-primary outline-none focus:border-indigo-400"
+            className="rounded-lg border border-border-token bg-[var(--glass-bg-subtle)]/90 px-3 py-2 text-sm text-text-primary outline-none focus:border-accent"
           >
             <option value="">All Subjects</option>
             {subjects.map((s) => (
@@ -172,7 +172,7 @@ export function MaterialsSection() {
               aria-label="Filter by category"
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
-              className="flex-1 rounded-lg border border-border-token bg-[var(--glass-bg-subtle)]/90 px-3 py-2 text-sm text-text-primary outline-none focus:border-indigo-400"
+              className="flex-1 rounded-lg border border-border-token bg-[var(--glass-bg-subtle)]/90 px-3 py-2 text-sm text-text-primary outline-none focus:border-accent"
             >
               <option value="">All Types</option>
               <option value="syllabus">Syllabus</option>
@@ -257,7 +257,7 @@ export function MaterialsSection() {
             >
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-md border border-indigo-300 dark:border-indigo-500/40 bg-indigo-100 dark:bg-indigo-100 dark:bg-indigo-500/15 px-2 py-0.5 text-xs font-medium text-indigo-700 dark:text-indigo-300">
+                  <span className="rounded-md border border-accent/35 bg-accent-soft px-2 py-0.5 text-xs font-medium text-accent-text">
                     {CATEGORY_LABELS[doc.category] || doc.category}
                   </span>
                   <span
@@ -304,7 +304,7 @@ export function MaterialsSection() {
                 <button
                   type="button"
                   onClick={() => handleOpenPreview(doc)}
-                  className="text-xs font-medium text-indigo-700 dark:text-indigo-300 hover:text-indigo-600 dark:hover:text-indigo-200 cursor-pointer"
+                  className="text-xs font-medium text-accent-text hover:text-accent cursor-pointer"
                 >
                   Preview Text
                 </button>

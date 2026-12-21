@@ -106,7 +106,7 @@ export function WeaknessPanel({ subjectId, refreshKey, onSelectPracticeTopic }) 
           onClick={() =>
             onSelectPracticeTopic?.(t.topic_name, t.recommended_difficulty)
           }
-          className="rounded-lg bg-indigo-600 px-2.5 py-1 text-[11px] font-semibold text-white shadow-sm hover:bg-indigo-500 transition cursor-pointer"
+          className="rounded-lg bg-accent px-2.5 py-1 text-[11px] font-semibold text-white shadow-sm hover:bg-accent-hover transition cursor-pointer"
         >
           Practice ({t.recommended_difficulty})
         </button>
@@ -147,7 +147,7 @@ export function WeaknessPanel({ subjectId, refreshKey, onSelectPracticeTopic }) 
                         p.recommended_difficulty
                       )
                     }
-                    className="rounded-md bg-indigo-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-indigo-500 cursor-pointer"
+                    className="rounded-md bg-accent px-2.5 py-1 text-xs font-medium text-white hover:bg-accent-hover cursor-pointer"
                   >
                     Diagnose {p.topic_name} ({p.status} · {p.recommended_difficulty})
                   </button>
@@ -252,7 +252,7 @@ export function WeaknessPanel({ subjectId, refreshKey, onSelectPracticeTopic }) 
           />
           <button
             type="submit"
-            className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-500 cursor-pointer"
+            className="rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-accent-hover cursor-pointer"
           >
             Add Link
           </button>

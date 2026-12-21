@@ -212,7 +212,7 @@ export function QuizzesSection() {
             <button
               type="button"
               onClick={() => setShowAddQuestion(true)}
-              className="rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3.5 py-2 text-xs font-medium text-text-primary hover:border-indigo-300 dark:border-indigo-500/40 cursor-pointer"
+              className="rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3.5 py-2 text-xs font-medium text-text-primary hover:border-accent/35 cursor-pointer"
             >
               + Add Bank Question
             </button>
@@ -325,7 +325,7 @@ export function QuizzesSection() {
               <button
                 type="submit"
                 disabled={isStarting}
-                className="w-full rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-50 cursor-pointer"
+                className="w-full rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent-hover disabled:opacity-50 cursor-pointer"
               >
                 {isStarting ? "Preparing..." : "Start Quiz"}
               </button>
@@ -357,7 +357,7 @@ export function QuizzesSection() {
         <section className="rounded-2xl border border-border-token glass-surface p-6 shadow-xl space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-token pb-4">
             <div>
-              <p className="text-xs uppercase tracking-wider text-indigo-700 dark:text-indigo-700 dark:text-indigo-300">
+              <p className="text-xs uppercase tracking-wider text-accent-text">
                 {activeAttempt.subject_name} &middot; {activeAttempt.difficulty}
               </p>
               <h3 className="text-lg font-semibold text-text-primary">
@@ -429,7 +429,7 @@ export function QuizzesSection() {
                                 : isWrongSelected
                                 ? "border-rose-500 bg-rose-100 dark:bg-rose-500/15 text-rose-800 dark:text-rose-200"
                                 : selected
-                                ? "border-indigo-500 bg-indigo-500/20 text-white"
+                                ? "border-accent bg-accent-soft text-accent-text font-semibold"
                                 : "border-border-token glass-surface text-text-muted hover:border-border-token"
                             } ${isSubmitted ? "cursor-default" : "cursor-pointer"}`}
                           >
@@ -441,7 +441,7 @@ export function QuizzesSection() {
 
                     {isSubmitted && q.explanation && (
                       <div className="rounded-lg border border-border-token glass-surface px-3 py-2 text-xs text-text-muted">
-                        <span className="font-semibold text-indigo-700 dark:text-indigo-300">
+                        <span className="font-semibold text-accent-text">
                           Explanation:{" "}
                         </span>
                         {q.explanation}
@@ -458,7 +458,7 @@ export function QuizzesSection() {
                 type="button"
                 onClick={handleSubmitQuiz}
                 disabled={isSubmitting}
-                className="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-50 cursor-pointer"
+                className="rounded-lg bg-accent px-5 py-2.5 text-sm font-medium text-white hover:bg-accent-hover disabled:opacity-50 cursor-pointer"
               >
                 {isSubmitting ? "Grading..." : "Submit Quiz"}
               </button>
@@ -488,13 +488,13 @@ export function QuizzesSection() {
               <div key={`${t.subject_id}-${t.topic_name}`} className="space-y-1">
                 <div className="flex justify-between text-xs">
                   <span className="text-text-primary">{t.subject_name ? `${t.subject_name}: ` : ""}{t.topic_name}</span>
-                  <span className="text-indigo-700 dark:text-indigo-300 font-medium">
+                  <span className="text-accent-text font-medium">
                     {t.accuracy_percent}% ({t.attempts} attempts)
                   </span>
                 </div>
                 <div className="h-2 w-full rounded-full bg-[var(--glass-bg-subtle)] overflow-hidden">
                   <div
-                    className="h-full bg-indigo-500"
+                    className="h-full bg-accent"
                     style={{ width: `${t.accuracy_percent}%` }}
                   />
                 </div>
@@ -523,7 +523,7 @@ export function QuizzesSection() {
                   <button
                     type="button"
                     onClick={() => setActiveAttempt(a)}
-                    className="rounded border border-indigo-300 dark:border-indigo-500/40 bg-indigo-100 dark:bg-indigo-100 dark:bg-indigo-500/15 px-2.5 py-1 text-indigo-700 dark:text-indigo-300 cursor-pointer"
+                    className="rounded border border-accent/35 bg-accent-soft px-2.5 py-1 text-accent-text cursor-pointer"
                   >
                     Review
                   </button>
@@ -635,7 +635,7 @@ export function QuizzesSection() {
               </button>
               <button
                 type="submit"
-                className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 cursor-pointer"
+                className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent-hover cursor-pointer"
               >
                 Save Question
               </button>

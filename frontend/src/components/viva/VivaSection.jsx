@@ -179,7 +179,7 @@ export function VivaSection() {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-50 cursor-pointer"
+              className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent-hover disabled:opacity-50 cursor-pointer"
             >
               Start Viva
             </button>
@@ -200,7 +200,7 @@ export function VivaSection() {
         <section className="rounded-2xl border border-border-token glass-surface p-6 shadow-xl space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-token pb-4">
             <div>
-              <p className="text-xs uppercase tracking-wider text-indigo-700 dark:text-indigo-700 dark:text-indigo-300">
+              <p className="text-xs uppercase tracking-wider text-accent-text">
                 {activeSession.subject_name} &middot; {activeSession.difficulty}
               </p>
               <h3 className="text-lg font-semibold text-text-primary">
@@ -231,7 +231,7 @@ export function VivaSection() {
                 className="rounded-xl border border-border-token bg-[var(--glass-bg-subtle)] p-4 space-y-2.5"
               >
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-indigo-700 dark:text-indigo-300">
+                  <span className="font-semibold text-accent-text">
                     Question {turn.turn_number}
                     {turn.is_prerequisite_check ? " · Prerequisite Check" : ""}
                   </span>
@@ -252,7 +252,7 @@ export function VivaSection() {
                       <span className="font-semibold text-text-muted">Your Answer: </span>
                       {turn.student_answer}
                     </p>
-                    <p className="text-xs text-indigo-800 dark:text-indigo-200">{turn.feedback}</p>
+                    <p className="text-xs text-accent-text">{turn.feedback}</p>
                     {turn.reference_answer && (
                       <p className="text-xs text-text-muted">
                         <span className="font-semibold text-text-muted">
@@ -274,12 +274,12 @@ export function VivaSection() {
                       value={answerText}
                       onChange={(e) => setAnswerText(e.target.value)}
                       placeholder="Type your explanation clearly..."
-                      className="w-full rounded-lg border border-border-token glass-surface px-3.5 py-2 text-sm text-white outline-none focus:border-indigo-400"
+                      className="glass-input w-full rounded-xl px-3.5 py-2.5 text-sm text-text-primary outline-none"
                     />
                     <button
                       type="submit"
                       disabled={isSubmitting}
-                      className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-medium text-white hover:bg-indigo-500 disabled:opacity-50 cursor-pointer"
+                      className="rounded-lg bg-accent px-4 py-2 text-xs font-medium text-white hover:bg-accent-hover disabled:opacity-50 cursor-pointer"
                     >
                       {isSubmitting ? "Evaluating..." : "Submit Answer"}
                     </button>
@@ -290,7 +290,7 @@ export function VivaSection() {
           </div>
 
           {activeSession.final_summary && (
-            <div className="rounded-xl border border-indigo-300 dark:border-indigo-500/40 bg-indigo-100 dark:bg-indigo-100 dark:bg-indigo-500/15 p-4 text-sm text-indigo-800 dark:text-indigo-200">
+            <div className="rounded-xl border border-accent/35 bg-accent-soft p-4 text-sm text-accent-text">
               {activeSession.final_summary}
             </div>
           )}
@@ -317,7 +317,7 @@ export function VivaSection() {
               <button
                 type="button"
                 onClick={() => setActiveSession(s)}
-                className="rounded border border-indigo-300 dark:border-indigo-500/40 bg-indigo-100 dark:bg-indigo-100 dark:bg-indigo-500/15 px-2.5 py-1 text-indigo-700 dark:text-indigo-300 cursor-pointer"
+                className="rounded border border-accent/35 bg-accent-soft px-2.5 py-1 text-accent-text cursor-pointer"
               >
                 Open
               </button>

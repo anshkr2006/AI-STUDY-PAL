@@ -153,7 +153,7 @@ export function SubjectsSection({
           <div>
             <div className="flex items-center gap-2.5">
               <h2 className="text-xl font-semibold text-text-primary">My Subjects</h2>
-              <span className="rounded-full border border-indigo-300 dark:border-indigo-500/40 bg-indigo-100 dark:bg-indigo-100 dark:bg-indigo-500/15 px-2.5 py-0.5 text-xs font-medium text-indigo-700 dark:text-indigo-300">
+              <span className="rounded-full border border-accent/35 bg-accent-soft px-2.5 py-0.5 text-xs font-medium text-accent-text">
                 {totalCount} {totalCount === 1 ? "Subject" : "Subjects"}
               </span>
             </div>
@@ -167,7 +167,7 @@ export function SubjectsSection({
             onClick={() =>
               setFormState({ isOpen: true, mode: "create", subject: null })
             }
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-indigo-500 transition cursor-pointer"
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-white hover:bg-accent-hover transition cursor-pointer"
           >
             <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <line x1="12" y1="5" x2="12" y2="19" />
@@ -189,7 +189,7 @@ export function SubjectsSection({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search by subject name or code..."
-              className="w-full rounded-lg border border-border-token bg-[var(--glass-bg-subtle)]/90 py-2 pl-9 pr-3.5 text-sm text-text-primary placeholder-slate-500 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/25"
+              className="w-full rounded-lg border border-border-token bg-[var(--glass-bg-subtle)]/90 py-2 pl-9 pr-3.5 text-sm text-text-primary placeholder-slate-500 outline-none focus:border-accent focus:ring-2 focus:ring-accent/25"
             />
             <svg
               className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-text-muted"
@@ -214,7 +214,7 @@ export function SubjectsSection({
               id="semester-filter"
               value={semesterFilter}
               onChange={(e) => setSemesterFilter(e.target.value)}
-              className="rounded-lg border border-border-token bg-[var(--glass-bg-subtle)]/90 px-3 py-2 text-sm text-text-primary outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/25"
+              className="rounded-lg border border-border-token bg-[var(--glass-bg-subtle)]/90 px-3 py-2 text-sm text-text-primary outline-none focus:border-accent focus:ring-2 focus:ring-accent/25"
             >
               <option value="">All Semesters</option>
               {semesters.map((sem) => (

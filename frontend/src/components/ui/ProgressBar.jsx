@@ -2,10 +2,10 @@ import { m } from "framer-motion";
 import { APPLE_EASE } from "../../lib/motion";
 
 const BAR_COLORS = {
-  accent: "bg-gradient-to-r from-indigo-500 to-violet-500",
-  success: "bg-gradient-to-r from-emerald-500 to-teal-400",
-  warning: "bg-gradient-to-r from-amber-500 to-orange-400",
-  danger: "bg-gradient-to-r from-rose-500 to-pink-400",
+  accent: "bg-accent",
+  success: "bg-emerald-600 dark:bg-emerald-400",
+  warning: "bg-[#FF6838] dark:bg-[#ff895e]",
+  danger: "bg-rose-600 dark:bg-rose-400",
 };
 
 export function ProgressBar({

@@ -48,7 +48,7 @@ export function DocumentPreviewModal({
       >
         <div className="flex items-start justify-between gap-4 border-b border-border-token pb-4">
           <div className="min-w-0">
-            <p className="text-xs font-medium uppercase tracking-wider text-indigo-700 dark:text-indigo-700 dark:text-indigo-300">
+            <p className="text-xs font-medium uppercase tracking-wider text-accent-text">
               Document Preview & Extracted Text
             </p>
             <h2
@@ -74,7 +74,7 @@ export function DocumentPreviewModal({
 
         {isLoading ? (
           <div className="flex items-center gap-3 py-10 text-sm text-text-muted">
-            <span className="h-4 w-4 animate-spin rounded-full border-2 border-indigo-400 border-t-transparent" />
+            <span className="h-4 w-4 animate-spin rounded-full border-2 border-accent border-t-transparent" />
             <span>Loading extracted pages...</span>
           </div>
         ) : error ? (
@@ -88,7 +88,7 @@ export function DocumentPreviewModal({
           <div className="mt-4 flex flex-1 flex-col gap-4 overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span className="rounded-md border border-indigo-300 dark:border-indigo-500/40 bg-indigo-100 dark:bg-indigo-100 dark:bg-indigo-500/15 px-2.5 py-1 font-medium text-indigo-700 dark:text-indigo-300 uppercase">
+                <span className="rounded-md border border-accent/35 bg-accent-soft px-2.5 py-1 font-medium text-accent-text uppercase">
                   {doc.category}
                 </span>
                 <span className="rounded-md border border-border-token bg-[var(--glass-bg-subtle)] px-2.5 py-1 text-text-muted">
@@ -110,13 +110,13 @@ export function DocumentPreviewModal({
                   href={getDocumentPreviewUrl(doc.id)}
                   target="_blank"
                   rel="noreferrer"
-                  className="rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-1.5 text-xs font-medium text-text-primary hover:border-indigo-300 dark:border-indigo-500/40 hover:text-text-primary"
+                  className="rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-1.5 text-xs font-medium text-text-primary hover:border-accent/35 hover:text-text-primary"
                 >
                   Open PDF
                 </a>
                 <a
                   href={getDocumentDownloadUrl(doc.id)}
-                  className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-500"
+                  className="rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-accent-hover"
                 >
                   Download PDF
                 </a>
@@ -139,7 +139,7 @@ export function DocumentPreviewModal({
                       onClick={() => setActivePage(p.page_number)}
                       className={`rounded-md px-2.5 py-1 text-xs font-medium transition cursor-pointer ${
                         activePage === p.page_number
-                          ? "bg-indigo-600 text-white"
+                          ? "bg-accent text-white"
                           : "border border-border-token bg-[var(--glass-bg-subtle)] text-text-muted hover:bg-[var(--glass-bg-subtle)]"
                       }`}
                     >

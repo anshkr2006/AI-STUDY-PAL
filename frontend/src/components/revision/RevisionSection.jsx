@@ -150,7 +150,7 @@ export function RevisionSection() {
             <span className="rounded-md border border-amber-300 dark:border-amber-500/35 bg-amber-100 dark:bg-amber-100 dark:bg-amber-500/15 px-2.5 py-1 text-amber-800 dark:text-amber-300">
               Due Today: {queue.due_today.length}
             </span>
-            <span className="rounded-md border border-indigo-300 dark:border-indigo-500/40 bg-indigo-100 dark:bg-indigo-100 dark:bg-indigo-500/15 px-2.5 py-1 text-indigo-700 dark:text-indigo-300">
+            <span className="rounded-md border border-accent/35 bg-accent-soft px-2.5 py-1 text-accent-text">
               Upcoming: {queue.upcoming.length}
             </span>
           </div>
@@ -205,7 +205,7 @@ export function RevisionSection() {
                 type="button"
                 onClick={handleGenerate}
                 disabled={isBusy}
-                className="rounded-lg border border-indigo-300 dark:border-indigo-500/40 bg-indigo-100 dark:bg-indigo-500/15 px-3 py-2 text-xs font-medium text-indigo-800 dark:text-indigo-200 hover:bg-indigo-500/25 cursor-pointer"
+                className="rounded-lg border border-accent/35 bg-accent-soft px-3 py-2 text-xs font-medium text-accent-text hover:bg-accent-hover/25 cursor-pointer"
               >
                 Auto-Generate
               </button>
@@ -228,7 +228,7 @@ export function RevisionSection() {
               <button
                 type="submit"
                 disabled={isBusy}
-                className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-medium text-white hover:bg-indigo-500 cursor-pointer"
+                className="rounded-lg bg-accent px-4 py-2 text-xs font-medium text-white hover:bg-accent-hover cursor-pointer"
               >
                 Add Card
               </button>
@@ -266,7 +266,7 @@ export function RevisionSection() {
                 >
                   <div>
                     <div className="flex items-center justify-between text-xs text-text-muted">
-                      <span className="text-indigo-700 dark:text-indigo-300 font-medium">
+                      <span className="text-accent-text font-medium">
                         {card.subject_name} &middot; {card.topic_name}
                       </span>
                       <button
@@ -284,7 +284,7 @@ export function RevisionSection() {
                       {card.front_prompt}
                     </p>
                     {flipped && (
-                      <div className="mt-3 rounded-lg border border-indigo-300 dark:border-indigo-500/40 bg-indigo-100 dark:bg-indigo-100 dark:bg-indigo-500/15 p-3 text-xs text-indigo-100">
+                      <div className="mt-3 rounded-lg border border-accent/35 bg-accent-soft p-3 text-xs text-text-primary">
                         {card.back_answer}
                       </div>
                     )}
@@ -296,7 +296,7 @@ export function RevisionSection() {
                       onClick={() =>
                         setFlippedMap((p) => ({ ...p, [card.id]: true }))
                       }
-                      className="rounded-lg border border-border-token glass-surface px-3 py-2 text-xs font-medium text-text-primary hover:border-indigo-300 dark:border-indigo-500/40 cursor-pointer"
+                      className="rounded-lg border border-border-token glass-surface px-3 py-2 text-xs font-medium text-text-primary hover:border-accent/35 cursor-pointer"
                     >
                       Show Answer
                     </button>
@@ -319,7 +319,7 @@ export function RevisionSection() {
                       <button
                         type="button"
                         onClick={() => handleReview(card.id, 4)}
-                        className="rounded bg-indigo-500/20 py-1.5 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-500/30 cursor-pointer"
+                        className="rounded bg-accent-soft py-1.5 text-accent-text hover:bg-accent-hover/30 cursor-pointer"
                       >
                         Good
                       </button>
@@ -354,7 +354,7 @@ export function RevisionSection() {
                 <span className="text-text-primary truncate pr-2">
                   {c.topic_name}: {c.front_prompt}
                 </span>
-                <span className="shrink-0 text-indigo-700 dark:text-indigo-300">
+                <span className="shrink-0 text-accent-text">
                   {c.next_review_date} ({c.interval_days}d)
                 </span>
               </div>

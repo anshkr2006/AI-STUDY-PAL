@@ -1,6 +1,6 @@
 const TONE_CLASSES = {
   accent:
-    "bg-indigo-100 text-indigo-700 border border-indigo-200 dark:bg-indigo-500/20 dark:text-indigo-200 dark:border-indigo-400/30",
+    "bg-accent-soft text-accent-text border border-accent/25",
   success:
     "bg-emerald-100 text-emerald-800 border border-emerald-200 dark:bg-emerald-500/20 dark:text-emerald-200 dark:border-emerald-400/30",
   warning:
