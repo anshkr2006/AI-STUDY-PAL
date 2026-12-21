@@ -183,26 +183,54 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
                   </button>
                 </div>
               </>
-            ) : (
-              <>
-                <h3 className="mt-3 font-display text-xl sm:text-2xl font-bold tracking-tight text-white">
-                  Start by adding your first subject
-                </h3>
-                <p className="mt-1.5 text-sm text-white/85">
-                  Upload a syllabus and lecture notes so AI Study Pal can map gaps, cluster PYQs, and generate targeted practice.
-                </p>
-                <div className="mt-4">
-                  <button
-                    type="button"
-                    onClick={() => navigate("/dashboard/subjects")}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-[#073DF3] shadow-lg transition hover:bg-[#eef2ff] cursor-pointer"
-                  >
-                    <span>Create Subject</span>
-                    <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                </div>
-              </>
-            )}
+            ) : (() => {
+              const fallback = isEmptyAccount
+                ? {
+                    title: "Start by adding your first subject",
+                    desc: "Upload a syllabus and lecture notes so AI Study Pal can map gaps, cluster PYQs, and generate targeted practice.",
+                    cta: "Create Subject",
+                    route: "/dashboard/subjects",
+                  }
+                : totals.documents === 0
+                ? {
+                    title: "Upload your syllabus and notes",
+                    desc: "Add PDF lecture notes, syllabus, or past papers to unlock gap analysis and page-cited practice.",
+                    cta: "Upload Materials",
+                    route: "/dashboard/materials",
+                  }
+                : totals.quizzes_completed === 0
+                ? {
+                    title: "Analyze your syllabus & start practice",
+                    desc: "Map missing topics from your uploaded PDFs or test your recall with an adaptive quiz.",
+                    cta: "Open Syllabus Analyzer",
+                    route: "/dashboard/syllabus",
+                  }
+                : {
+                    title: "Keep your momentum going",
+                    desc: "Review due flashcards, practice weak concepts, or ask your AI Mentor what to focus on next.",
+                    cta: "Go to Practice & Quizzes",
+                    route: "/dashboard/quizzes",
+                  };
+
+              return (
+                <>
+                  <h3 className="mt-3 font-display text-xl sm:text-2xl font-bold tracking-tight text-white">
+                    {fallback.title}
+                  </h3>
+                  <p className="mt-1.5 text-sm text-white/85">{fallback.desc}</p>
+                  <div className="mt-4">
+                    <button
+                      type="button"
+                      onClick={() => navigate(fallback.route)}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-[#073DF3] shadow-lg transition hover:bg-[#eef2ff] cursor-pointer"
+                    >
+                      <span>{fallback.cta}</span>
+                      <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  </div>
+                </>
+              );
+            })()}
           </div>
 
           <MiniStationeryIcon />
