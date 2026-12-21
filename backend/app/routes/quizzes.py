@@ -292,12 +292,16 @@ def submit_quiz(attempt_id: int):
     attempt.submitted_at = datetime.now(timezone.utc)
 
     try:
+        from app.services.mistake_service import record_quiz_attempt_mistakes
+
+        mistake_summary = record_quiz_attempt_mistakes(attempt)
         db.session.commit()
         return (
             jsonify(
                 {
                     "message": "Quiz submitted.",
                     "attempt": attempt.to_dict(include_answers=True),
+                    "mistake_summary": mistake_summary,
                 }
             ),
             200,

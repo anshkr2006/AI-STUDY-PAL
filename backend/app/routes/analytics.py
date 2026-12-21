@@ -165,6 +165,11 @@ def get_analytics_overview():
         "total_reviews": total_reviews,
     }
 
+    # Mistake Notebook summary (Phase 8B)
+    from app.services.mistake_service import get_mistake_summary
+
+    mistake_summary = get_mistake_summary(current_user.id)
+
     # Recommended next study task (from real stored state)
     next_task = None
     if due_today_count > 0:
@@ -195,6 +200,12 @@ def get_analytics_overview():
                 "type": "quiz",
                 "title": f"Practice weak concept '{weak_concepts[0]['topic_name']}' in {weak_concepts[0]['subject_name']} ({weak_concepts[0]['accuracy_percent']}%)",
                 "route": "/dashboard/quizzes",
+            }
+        elif int(mistake_summary.get("repeated_count") or 0) > 0:
+            next_task = {
+                "type": "mistakes",
+                "title": f"Review {mistake_summary['repeated_count']} repeated mistake(s) in Mistake Notebook",
+                "route": "/dashboard/mistakes",
             }
         elif not subjects:
             next_task = {
@@ -285,6 +296,7 @@ def get_analytics_overview():
                     "percent": plan_completion_percent,
                 },
                 "revision_summary": revision_summary,
+                "mistake_summary": mistake_summary,
                 "upcoming_exams": upcoming_exams,
                 "recommended_next_task": next_task,
                 "recent_activity": activity[:8],
