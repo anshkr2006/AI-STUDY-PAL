@@ -5,7 +5,7 @@ Use this card to orient any new AI coding assistant in under 60 seconds without 
 ## Where You Are
 - **Repository:** `AI-Study-Pal-V2-glass-v4` (`https://github.com/anshkr2006/AI-STUDY-PAL.git`)
 - **Current local branch:** `feature/blueprint-polish`
-- **Latest completed work:** **Phase 7D.1 + 7E** (verified document categorization across reload, Dashboard `Today's Study Plan` + SVG `QuizTrendChart` + local-time exams + `Start Revision →`, analyzer empty-state guidance, smoother `GuestRoute` loading, `18/18` Vitest, `16/16` overflow matrix, 22-page `AI_Study_Pal_Phase7E_Verified.pdf` + Desktop/Mobile WebM). Built on Phase 7D (`feature/blueprint-workspace`).
+- **Latest completed work:** **Phase 7E.1** — Permanent strict Playwright `connected-workflow.spec.js` (`29.7s` pass) + visually inspected 16-page `AI_Study_Pal_Phase7E_1_Corrected.pdf` (`1.37 MB`) confirming real PDF categorization, syllabus coverage (`40.7%`), PYQ clustering (`6` Qs / `1` repeat), quizzes + weakness detection, Viva correct (`5.5/10`) vs incorrect (`1.5/10`), Smart Revision SM-2 scheduling, Study Planner (`3.0h/3h`), and populated Dashboard Light/Dark. Documented Phase 8 offline NLP retrieval improvements honestly.
 - **Baseline pushed branches on GitHub:**
   - `main` (`2ac350d`)
   - `v2-development` (`fe0c167`)
