@@ -1,0 +1,250 @@
+/* ==========================================================================
+   AI Study Pal V2 — Blueprint Design System (Scoped to .bp-shell / .bp-*)
+   Internal dashboard/auth pages remain untouched unless opted in.
+   ========================================================================== */
+
+.bp-shell {
+  /* Light theme (default Blueprint editorial aesthetic) */
+  --bp-primary: #073df3;
+  --bp-primary-hover: #0532d1;
+  --bp-primary-soft: rgba(7, 61, 243, 0.08);
+  --bp-primary-ring: rgba(7, 61, 243, 0.24);
+  --bp-bg: #f7f9ff;
+  --bp-surface: #ffffff;
+  --bp-surface-elevated: #ffffff;
+  --bp-heading: #101114;
+  --bp-text: #1e293b;
+  --bp-text-muted: #526078;
+  --bp-orange: #ff6838;
+  --bp-orange-soft: rgba(255, 104, 56, 0.12);
+  --bp-border: #dce3f0;
+  --bp-border-strong: #c2cde2;
+  --bp-dot: rgba(7, 61, 243, 0.13);
+  --bp-grid: rgba(7, 61, 243, 0.055);
+  --bp-cta-bg: #101114;
+  --bp-cta-fg: #ffffff;
+  --bp-cta-hover: #1f2430;
+  --bp-nav-bg: rgba(255, 255, 255, 0.86);
+  --bp-card-shadow: 0 24px 60px -24px rgba(7, 61, 243, 0.16), 0 8px 24px -12px rgba(16, 17, 20, 0.08);
+  --bp-paper-bg: #fcfdff;
+  --bp-paper-line: rgba(7, 61, 243, 0.14);
+  --bp-paper-margin: rgba(255, 104, 56, 0.32);
+
+  background-color: var(--bp-bg);
+  color: var(--bp-text);
+  font-family: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  position: relative;
+}
+
+html[data-theme="dark"] .bp-shell {
+  --bp-primary: #5278ff;
+  --bp-primary-hover: #6d8eff;
+  --bp-primary-soft: rgba(82, 120, 255, 0.14);
+  --bp-primary-ring: rgba(82, 120, 255, 0.32);
+  --bp-bg: #080d1c;
+  --bp-surface: #111a30;
+  --bp-surface-elevated: #16213b;
+  --bp-heading: #f5f7ff;
+  --bp-text: #dbe4f5;
+  --bp-text-muted: #a5b4cf;
+  --bp-orange: #ff895e;
+  --bp-orange-soft: rgba(255, 137, 94, 0.16);
+  --bp-border: rgba(165, 180, 207, 0.16);
+  --bp-border-strong: rgba(165, 180, 207, 0.28);
+  --bp-dot: rgba(82, 120, 255, 0.22);
+  --bp-grid: rgba(82, 120, 255, 0.09);
+  --bp-cta-bg: #f5f7ff;
+  --bp-cta-fg: #080d1c;
+  --bp-cta-hover: #dfe7ff;
+  --bp-nav-bg: rgba(17, 26, 48, 0.84);
+  --bp-card-shadow: 0 28px 70px -24px rgba(0, 0, 0, 0.68), 0 0 0 1px rgba(82, 120, 255, 0.18);
+  --bp-paper-bg: #f8faff;
+  --bp-paper-line: rgba(7, 61, 243, 0.15);
+  --bp-paper-margin: rgba(255, 104, 56, 0.36);
+}
+
+/* Dotted graph-paper background */
+.bp-dot-bg {
+  background-color: var(--bp-bg);
+  background-image: radial-gradient(var(--bp-dot) 1.15px, transparent 1.15px);
+  background-size: 24px 24px;
+}
+
+/* Fine drafting blueprint grid (used in intro & subtle accents) */
+.bp-draft-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.11) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.11) 1px, transparent 1px),
+    linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 96px 96px, 96px 96px, 24px 24px, 24px 24px;
+}
+
+.bp-section-grid {
+  background-image:
+    linear-gradient(to right, var(--bp-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--bp-grid) 1px, transparent 1px);
+  background-size: 64px 64px;
+}
+
+/* Display typography */
+.bp-display {
+  font-family: "Space Grotesk", "Inter", ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: -0.042em;
+  line-height: 0.96;
+  color: var(--bp-heading);
+}
+
+/* Primary capsule CTA (black in light mode, crisp white in dark mode) */
+.bp-cta-capsule {
+  background-color: var(--bp-cta-bg);
+  color: var(--bp-cta-fg);
+  border: 1px solid transparent;
+  box-shadow: 0 10px 26px -10px rgba(16, 17, 20, 0.35);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 180ms ease,
+    box-shadow 220ms ease;
+}
+
+.bp-cta-capsule:hover {
+  background-color: var(--bp-cta-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 14px 32px -12px rgba(7, 61, 243, 0.35);
+}
+
+.bp-cta-capsule:active {
+  transform: translateY(0) scale(0.985);
+}
+
+/* Secondary Blueprint outline capsule */
+.bp-outline-capsule {
+  background-color: var(--bp-surface);
+  color: var(--bp-heading);
+  border: 1px solid var(--bp-border-strong);
+  transition: border-color 180ms ease, background-color 180ms ease, transform 200ms ease;
+}
+
+.bp-outline-capsule:hover {
+  border-color: var(--bp-primary);
+  background-color: var(--bp-primary-soft);
+  transform: translateY(-1px);
+}
+
+/* Subtle paper texture for dimensional flashcards */
+.bp-paper-card {
+  background-color: var(--bp-paper-bg);
+  background-image:
+    radial-gradient(rgba(7, 61, 243, 0.045) 0.8px, transparent 0.8px),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(242, 246, 255, 0.96));
+  background-size: 16px 16px, 100% 100%;
+  color: #101114;
+  border: 1px solid #d7e0f2;
+  box-shadow:
+    0 32px 64px -26px rgba(7, 61, 243, 0.28),
+    0 12px 24px -10px rgba(16, 17, 20, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+.bp-ruled-card {
+  background-color: #fbfcff;
+  background-image:
+    linear-gradient(to right, transparent 34px, var(--bp-paper-margin) 34px, var(--bp-paper-margin) 35.5px, transparent 35.5px),
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0px,
+      transparent 23px,
+      var(--bp-paper-line) 23px,
+      var(--bp-paper-line) 24px
+    );
+  color: #101114;
+  border: 1px solid #d5dff2;
+  box-shadow:
+    0 26px 52px -24px rgba(7, 61, 243, 0.24),
+    0 10px 22px -12px rgba(16, 17, 20, 0.1);
+}
+
+/* Registration crosshair mark */
+.bp-crosshair {
+  position: relative;
+  width: 14px;
+  height: 14px;
+}
+
+.bp-crosshair::before,
+.bp-crosshair::after {
+  content: "";
+  position: absolute;
+  background-color: currentColor;
+}
+
+.bp-crosshair::before {
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 1px;
+  transform: translateY(-50%);
+}
+
+.bp-crosshair::after {
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  transform: translateX(-50%);
+}
+
+/* Surface panel for story cards */
+.bp-panel {
+  background-color: var(--bp-surface);
+  border: 1px solid var(--bp-border);
+  box-shadow: var(--bp-card-shadow);
+}
+
+.bp-panel-elevated {
+  background-color: var(--bp-surface-elevated);
+  border: 1px solid var(--bp-border);
+}
+
+/* Blueprint badge */
+.bp-badge {
+  background-color: var(--bp-primary-soft);
+  color: var(--bp-primary);
+  border: 1px solid var(--bp-primary-ring);
+}
+
+.bp-badge-orange {
+  background-color: var(--bp-orange-soft);
+  color: var(--bp-orange);
+  border: 1px solid rgba(255, 104, 56, 0.28);
+}
+
+/* Route transition reveal */
+@keyframes bp-route-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.bp-route-transition {
+  animation: bp-route-enter 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bp-route-transition {
+    animation: none;
+  }
+}
+
+/* Ensure blueprint shell avoids transitional legacy light-mode .text-white overrides on dark buttons */
+.bp-shell .bp-on-primary {
+  color: #ffffff;
+}
+
+.bp-shell .bp-cta-capsule {
+  color: var(--bp-cta-fg);
+}
