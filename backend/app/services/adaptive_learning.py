@@ -26,12 +26,14 @@ from app.models.adaptive import (
     AdaptiveSession,
     AdaptiveSessionItem,
 )
+from app.models.document import DocumentPage, StudyDocument
 from app.models.mistake import MistakeOccurrence, MistakeRecord
 from app.models.quiz import QuizAttempt, QuizQuestionBank, QuizResponse
 from app.models.revision import RevisionCard
 from app.models.subject import Subject
 from app.models.syllabus_analysis import SyllabusAnalysis, SyllabusTopic
 from app.services.mistake_service import compute_question_fingerprint
+from app.services.quiz_generator import generate_grounded_mcqs, validate_mcq_payload
 from app.services.topic_matcher import score_topic_similarity
 from app.services.weakness_engine import MIN_QUESTIONS_FOR_STRONG, classify_mastery_status
 
@@ -54,6 +56,117 @@ _OVERLAP_STOPWORDS = frozenset(
     }
 )
 _WORD_RE = re.compile(r"[a-z0-9]+")
+_CONCEPT_GENERIC_WORDS = _OVERLAP_STOPWORDS | frozenset(
+    {
+        "memory", "algorithm", "metric", "system", "data", "value", "type",
+        "method", "process", "concept", "following", "statement", "true",
+        "false", "correct", "incorrect", "used", "using", "between",
+        "under", "over", "main", "most", "least", "called", "known",
+        "refers", "means", "allows", "requires", "provides", "happens",
+        "scheduling", "database", "computer", "network", "electronics",
+    }
+)
+
+
+def _plural(n: int, singular: str, plural: str | None = None) -> str:
+    return f"{n} {singular if n == 1 else (plural or singular + 's')}"
+
+
+def _concept_anchors(text: str) -> set[str]:
+    """Extract specific domain entity tokens (e.g., dram, capacitor, refresh, fcfs, 3nf)."""
+    return {
+        w
+        for w in _WORD_RE.findall((text or "").lower())
+        if len(w) >= 3 and w not in _CONCEPT_GENERIC_WORDS
+    }
+
+
+def _question_intent(text: str) -> str:
+    s = (text or "").strip().lower()
+    if s.startswith("why ") or "why does" in s or "why is" in s:
+        return "why"
+    if "what happens" in s or "effect of" in s or "if the" in s:
+        return "application"
+    if "compare" in s or "difference" in s or "whereas" in s:
+        return "comparison"
+    if s.startswith("how ") or "calculate" in s or "compute" in s:
+        return "how"
+    return "identification"
+
+
+def classify_practice_relation(
+    candidate_text: str,
+    candidate_answer: str,
+    candidate_fp: str,
+    past_mistakes: list[tuple[str, str, str]],
+    *,
+    is_untested: bool = False,
+    is_stale_strong: bool = False,
+) -> tuple[str, bool, bool]:
+    """Classify a candidate question accurately against past mistakes.
+
+    Returns (classification, is_concept_transfer, is_identical_retry) where classification is one of:
+    - 'exact_retry'
+    - 'concept_transfer'  (shared specific concept entity/anchor with different wording/intent)
+    - 'related_topic'     (same broad topic, different tested concept — e.g. FCFS convoy vs SJF metric)
+    - 'diagnostic'        (untested topic)
+    - 'retention'         (stale previously strong topic)
+    """
+    if not past_mistakes:
+        if is_stale_strong:
+            return "retention", False, False
+        if is_untested:
+            return "diagnostic", False, False
+        return "related_topic", False, False
+
+    for m_fp, m_text, _m_ans in past_mistakes:
+        if candidate_fp == m_fp or _jaccard_overlap(candidate_text, m_text) >= 0.80:
+            return "exact_retry", False, True
+
+    cand_anchors = _concept_anchors(f"{candidate_text} {candidate_answer}")
+    cand_intent = _question_intent(candidate_text)
+    for _m_fp, m_text, m_ans in past_mistakes:
+        m_anchors = _concept_anchors(f"{m_text} {m_ans}")
+        shared = cand_anchors & m_anchors
+        m_intent = _question_intent(m_text)
+        # Valid concept transfer requires genuine shared entity/anchor (not just topic name)
+        if len(shared) >= 2 or (len(shared) >= 1 and cand_intent != m_intent):
+            return "concept_transfer", True, False
+
+    return "related_topic", False, False
+
+
+def _load_subject_document_pages(user_id: int, subject_ids: list[int]) -> dict[int, list[dict[str, object]]]:
+    """Load extracted pages from non-syllabus uploaded documents for bounded offline generation."""
+    if not subject_ids:
+        return {}
+    rows = (
+        db.session.query(DocumentPage, StudyDocument)
+        .join(StudyDocument, DocumentPage.document_id == StudyDocument.id)
+        .filter(
+            StudyDocument.user_id == user_id,
+            StudyDocument.subject_id.in_(subject_ids),
+            StudyDocument.extraction_status == "completed",
+            StudyDocument.category != "syllabus",
+        )
+        .order_by(StudyDocument.subject_id.asc(), DocumentPage.document_id.asc(), DocumentPage.page_number.asc())
+        .all()
+    )
+    by_subj: dict[int, list[dict[str, object]]] = {}
+    for page, doc in rows:
+        page_text = (page.text_content or "").strip()
+        if not page_text:
+            continue
+        by_subj.setdefault(doc.subject_id, []).append(
+            {
+                "document_id": doc.id,
+                "document_title": doc.title,
+                "category": doc.category,
+                "page_number": page.page_number,
+                "text_content": page_text,
+            }
+        )
+    return by_subj
 
 
 class AdaptiveItemAlreadySubmittedError(Exception):
@@ -208,6 +321,22 @@ def build_topic_learning_profiles(
     for sid, t_list in canon_by_subj.items():
         for t in t_list:
             ensure_bucket(sid, t)
+
+    # Count uploaded non-syllabus documents with completed extraction (lightweight, NO generation!)
+    doc_page_counts: dict[int, int] = {sid: 0 for sid in subj_ids}
+    for sid, cnt in (
+        db.session.query(StudyDocument.subject_id, db.func.count(DocumentPage.id))
+        .join(DocumentPage, DocumentPage.document_id == StudyDocument.id)
+        .filter(
+            StudyDocument.user_id == user_id,
+            StudyDocument.subject_id.in_(subj_ids),
+            StudyDocument.extraction_status == "completed",
+            StudyDocument.category != "syllabus",
+        )
+        .group_by(StudyDocument.subject_id)
+        .all()
+    ):
+        doc_page_counts[sid] = int(cnt or 0)
 
     # Seed question bank availability
     bank_rows = QuizQuestionBank.query.filter(
@@ -394,35 +523,37 @@ def build_topic_learning_profiles(
             accuracy=effective_acc,
         )
 
-        # Data-grounded human-readable reasons (never fabricate stats)
+        # Data-grounded human-readable reasons (proper pluralization, never fabricate stats)
         reasons: list[str] = []
         if b["unresolved_repeated_mistakes"] > 0:
+            n = b["unresolved_repeated_mistakes"]
             reasons.append(
-                f"You have {b['unresolved_repeated_mistakes']} repeated unresolved mistake(s) on this topic."
+                f"You have {_plural(n, 'repeated unresolved mistake')} on this topic."
             )
         elif b["unresolved_mistakes"] > 0:
-            reasons.append(f"You have {b['unresolved_mistakes']} unresolved mistake(s) awaiting practice.")
+            n = b["unresolved_mistakes"]
+            reasons.append(f"You have {_plural(n, 'unresolved mistake')} awaiting practice.")
         if trend_drop >= 0.10:
             reasons.append(
                 f"Your recent accuracy ({recent_acc}%) declined compared to overall accuracy ({quiz_acc}%)."
             )
         if mastery == "weak" and total_independent > 0:
             reasons.append(
-                f"Current independent accuracy is {effective_acc}% across {total_independent} question(s)."
+                f"Current independent accuracy is {effective_acc}% across {_plural(total_independent, 'question')}."
             )
         elif total_independent == 0:
             reasons.append("This topic has not been attempted yet.")
         elif evidence_status == "stale_evidence" and days_since is not None:
-            reasons.append(f"You have not practised this topic independently for {days_since} days.")
+            reasons.append(f"You have not practised this topic independently for {_plural(days_since, 'day')}.")
         elif b["improving_mistakes"] > 0:
-            reasons.append("Recently improved via Mistake Notebook retry. Try a concept transfer question.")
+            reasons.append("Recently improved via Mistake Notebook retry. Try a new question on this concept.")
         elif b["resolved_mistakes"] > 0 and mastery == "strong":
             reasons.append("You resolved a mistake. Try a different application question.")
         if b["revision_cards_due"] > 0:
-            reasons.append(f"{b['revision_cards_due']} Smart Revision card(s) are due today.")
+            reasons.append(f"{_plural(b['revision_cards_due'], 'Smart Revision card')} due today.")
         if not reasons:
             reasons.append(
-                f"Strong independent accuracy ({effective_acc}% across {total_independent} questions)."
+                f"Strong independent accuracy ({effective_acc}% across {_plural(total_independent, 'question')})."
             )
 
         diff_acc = {
@@ -469,6 +600,8 @@ def build_topic_learning_profiles(
                 "revision_cards_due": b["revision_cards_due"],
                 "syllabus_coverage": b["syllabus_coverage"],
                 "available_bank_questions": b["available_bank_questions"],
+                "available_evidence_pages": doc_page_counts.get(b["subject_id"], 0),
+                "has_uploaded_notes": doc_page_counts.get(b["subject_id"], 0) > 0,
                 "priority_breakdown": {
                     "weakness": round(weakness_comp, 3),
                     "repeated_mistakes": round(repeated_comp, 3),
@@ -520,19 +653,46 @@ def compose_adaptive_session_plan(
     requested_count: int = 10,
     focus_topic: str | None = None,
     difficulty_override: str | None = None,
+    allow_generate: bool = False,
 ) -> dict[str, Any]:
-    """Compose a deduplicated, evidence-grounded adaptive practice session plan (no DB write)."""
+    """Compose a deduplicated, evidence-grounded adaptive practice session plan.
+
+    Sources (in priority order):
+    1. Validated manual question bank (preferring unseen concept-transfer & related-topic items).
+    2. Automatic offline PDF-grounded MCQ generation via quiz_generator.generate_grounded_mcqs()
+       when allow_generate=True and explanatory lecture notes are available.
+    3. Clearly labeled standard retries of past mistakes (only when short on new questions).
+    """
     bounded_count = max(1, min(MAX_SESSION_SIZE, int(requested_count or 10)))
     profile_data = build_topic_learning_profiles(user_id, subject_id=subject_id)
     profiles = profile_data["profiles"]
 
     if focus_topic and focus_topic.strip():
-        ft = focus_topic.strip().lower()
+        ft_clean = focus_topic.strip()
+        ft = ft_clean.lower()
         filtered = [p for p in profiles if ft in p["canonical_topic"].lower()]
         if filtered:
             profiles = filtered
+        elif subject_id is not None:
+            # Notes-only student specifying a focus topic without prior syllabus analysis
+            subj_obj = db.session.get(Subject, subject_id)
+            if subj_obj and subj_obj.user_id == user_id:
+                profiles = [
+                    {
+                        "subject_id": subj_obj.id,
+                        "subject_name": subj_obj.name,
+                        "canonical_topic": ft_clean,
+                        "mastery_status": "untested",
+                        "evidence_status": "no_evidence",
+                        "priority_score": 0.068,
+                        "recommended_difficulty": difficulty_override or "easy",
+                        "recommended_mode": "diagnostic",
+                        "primary_reason": "This topic has not been attempted yet.",
+                        "available_bank_questions": 0,
+                        "has_uploaded_notes": True,
+                    }
+                ]
 
-    # Load validated manual question bank for eligible subjects
     subj_ids = sorted({p["subject_id"] for p in profiles})
     bank_questions = (
         QuizQuestionBank.query.filter(
@@ -550,13 +710,12 @@ def compose_adaptive_session_plan(
         if subj_ids
         else []
     )
-    mistake_fps_by_topic: dict[tuple[int, str], list[tuple[str, str]]] = {}
+    mistake_data_by_topic: dict[tuple[int, str], list[tuple[str, str, str]]] = {}
     for m in mistakes:
-        mistake_fps_by_topic.setdefault((m.subject_id, m.canonical_topic), []).append(
-            (m.fingerprint, m.question_text)
+        mistake_data_by_topic.setdefault((m.subject_id, m.canonical_topic), []).append(
+            (m.fingerprint, m.question_text, m.correct_answer_text or "")
         )
 
-    # Group manual bank questions by (subject_id, canonical_topic)
     canon_by_subj: dict[int, list[str]] = {}
     for p in profiles:
         canon_by_subj.setdefault(p["subject_id"], []).append(p["canonical_topic"])
@@ -568,53 +727,77 @@ def compose_adaptive_session_plan(
     selected_items: list[dict[str, Any]] = []
     used_fps: set[str] = set()
     used_q_ids: set[int] = set()
+    generated_count = 0
+    rejected_count = 0
+    bank_selected = 0
 
-    # Multi-pass round-robin across priority-ordered topics to guarantee topic diversity
-    def pick_from_profile(p: dict[str, Any], allow_identical_retry: bool) -> dict[str, Any] | None:
+    def pick_from_bank(p: dict[str, Any], allow_identical_retry: bool) -> dict[str, Any] | None:
         key = (p["subject_id"], p["canonical_topic"])
         candidates = list(q_by_key.get(key, []))
         target_diff = difficulty_override or p["recommended_difficulty"]
-        past_mistakes = mistake_fps_by_topic.get(key, [])
+        past_mistakes = mistake_data_by_topic.get(key, [])
 
-        # Sort: prefer matching difficulty, then concept-transfer alternatives (non-overlapping with past mistakes)
-        def score_cand(q: QuizQuestionBank) -> tuple[int, int]:
-            correct_text = str(q.options[q.correct_index])
+        def rank_cand(q: QuizQuestionBank) -> tuple[int, int]:
+            c_txt = str(q.options[q.correct_index])
             fp = compute_question_fingerprint(
                 subject_id=q.subject_id,
                 canonical_topic=p["canonical_topic"],
                 question_text=q.question_text,
-                correct_answer_text=correct_text,
+                correct_answer_text=c_txt,
             )
-            is_exact_prev = any(fp == mfp for mfp, _ in past_mistakes)
-            is_high_overlap = any(_jaccard_overlap(q.question_text, mt) >= 0.80 for _, mt in past_mistakes)
-            transfer_rank = 0 if (past_mistakes and not is_exact_prev and not is_high_overlap) else (1 if not is_exact_prev else 2)
+            cls, _is_t, _is_r = classify_practice_relation(
+                q.question_text,
+                c_txt,
+                fp,
+                past_mistakes,
+                is_untested=(p["mastery_status"] == "untested"),
+                is_stale_strong=(p["evidence_status"] == "stale_evidence" and p["mastery_status"] == "strong"),
+            )
+            rel_rank = {"concept_transfer": 0, "related_topic": 1, "diagnostic": 1, "retention": 1, "exact_retry": 2}.get(cls, 1)
             diff_rank = 0 if (q.difficulty or "medium").lower() == target_diff else 1
-            return (transfer_rank, diff_rank)
+            return (rel_rank, diff_rank)
 
-        candidates.sort(key=score_cand)
+        candidates.sort(key=rank_cand)
 
         for q in candidates:
             if q.id in used_q_ids:
                 continue
-            correct_text = str(q.options[q.correct_index])
+            c_txt = str(q.options[q.correct_index])
             fp = compute_question_fingerprint(
                 subject_id=q.subject_id,
                 canonical_topic=p["canonical_topic"],
                 question_text=q.question_text,
-                correct_answer_text=correct_text,
+                correct_answer_text=c_txt,
             )
             if fp in used_fps:
                 continue
-            is_exact_prev = any(fp == mfp for mfp, _ in past_mistakes)
-            is_high_overlap = any(_jaccard_overlap(q.question_text, mt) >= 0.80 for _, mt in past_mistakes)
-            if is_exact_prev and not allow_identical_retry:
+            cls, is_transfer, is_retry = classify_practice_relation(
+                q.question_text,
+                c_txt,
+                fp,
+                past_mistakes,
+                is_untested=(p["mastery_status"] == "untested"),
+                is_stale_strong=(p["evidence_status"] == "stale_evidence" and p["mastery_status"] == "strong"),
+            )
+            if is_retry and not allow_identical_retry:
                 continue
-            is_transfer = bool(past_mistakes and not is_exact_prev and not is_high_overlap)
-            is_retry = bool(is_exact_prev)
 
             opts, c_idx = _shuffle_question_options(list(q.options), int(q.correct_index))
             used_fps.add(fp)
             used_q_ids.add(q.id)
+
+            src_ref = dict(q.source_reference) if isinstance(q.source_reference, dict) else {}
+            src_ref.setdefault("origin", "manual_bank")
+            src_ref["classification"] = cls
+
+            label_prefix = {
+                "exact_retry": "Standard retry (no alternative question available yet).",
+                "concept_transfer": f"Concept transfer check — {p['primary_reason']}",
+                "related_topic": f"Related topic practice — {p['primary_reason']}",
+                "diagnostic": f"Diagnostic check — {p['primary_reason']}",
+                "retention": f"Retention check — {p['primary_reason']}",
+            }.get(cls, p["primary_reason"])
+
             return {
                 "subject_id": q.subject_id,
                 "subject_name": p["subject_name"],
@@ -624,40 +807,109 @@ def compose_adaptive_session_plan(
                 "options": opts,
                 "correct_index": c_idx,
                 "explanation": q.explanation or "",
-                "source_reference": q.source_reference,
+                "source_reference": src_ref,
                 "difficulty": target_diff if not is_retry else (q.difficulty or target_diff),
-                "selection_reason": (
-                    "Standard retry (no alternative question available yet)."
-                    if is_retry
-                    else (
-                        f"Concept transfer check — {p['primary_reason']}"
-                        if is_transfer
-                        else p["primary_reason"]
-                    )
-                ),
-                "selection_group": (
-                    "concept_transfer"
-                    if is_transfer
-                    else _selection_group_for_profile(p)
-                ),
+                "selection_reason": label_prefix,
+                "selection_group": cls,
                 "is_concept_transfer": is_transfer,
                 "is_identical_retry": is_retry,
                 "fingerprint": fp,
             }
         return None
 
-    # Pass 1 & 2: Prefer genuine concept-transfer / distinct questions across diverse topics
+    # Pass 1: Prefer unseen bank questions across diverse topics (concept transfer first)
     for _pass in range(bounded_count):
         added = False
         for p in profiles:
             if len(selected_items) >= bounded_count:
                 break
-            picked = pick_from_profile(p, allow_identical_retry=False)
+            picked = pick_from_bank(p, allow_identical_retry=False)
             if picked:
                 selected_items.append(picked)
+                bank_selected += 1
                 added = True
         if not added or len(selected_items) >= bounded_count:
             break
+
+    # Pass 2: Automatic offline PDF-grounded question generation (ZERO manual bank required!)
+    pdf_pages_by_subj: dict[int, list[dict[str, object]]] = {}
+    if allow_generate and len(selected_items) < bounded_count and subj_ids:
+        pdf_pages_by_subj = _load_subject_document_pages(user_id, subj_ids)
+        for p in profiles:
+            if len(selected_items) >= bounded_count:
+                break
+            pages = pdf_pages_by_subj.get(p["subject_id"], [])
+            if not pages:
+                continue
+            needed = min(4, bounded_count - len(selected_items))
+            target_diff = difficulty_override or p["recommended_difficulty"]
+            past_mistakes = mistake_data_by_topic.get((p["subject_id"], p["canonical_topic"]), [])
+            try:
+                raw_mcqs = generate_grounded_mcqs(
+                    topic_name=p["canonical_topic"],
+                    difficulty=target_diff,
+                    count=needed,
+                    document_pages=pages,
+                )
+            except Exception:
+                raw_mcqs = []
+
+            for raw in raw_mcqs:
+                if len(selected_items) >= bounded_count:
+                    break
+                if validate_mcq_payload(raw):
+                    rejected_count += 1
+                    continue
+                opts_raw = list(raw.get("options") or [])
+                c_raw = int(raw.get("correct_index", -1))
+                if not (0 <= c_raw < len(opts_raw)):
+                    rejected_count += 1
+                    continue
+                c_txt = str(opts_raw[c_raw])
+                fp = compute_question_fingerprint(
+                    subject_id=p["subject_id"],
+                    canonical_topic=p["canonical_topic"],
+                    question_text=str(raw.get("question_text") or ""),
+                    correct_answer_text=c_txt,
+                )
+                if fp in used_fps:
+                    rejected_count += 1
+                    continue
+                cls, is_transfer, is_retry = classify_practice_relation(
+                    str(raw.get("question_text") or ""),
+                    c_txt,
+                    fp,
+                    past_mistakes,
+                    is_untested=(p["mastery_status"] == "untested"),
+                    is_stale_strong=(p["evidence_status"] == "stale_evidence" and p["mastery_status"] == "strong"),
+                )
+                opts, c_idx = _shuffle_question_options(opts_raw, c_raw)
+                used_fps.add(fp)
+                src_ref = dict(raw.get("source_reference") or {})
+                src_ref["origin"] = "grounded_pdf"
+                src_ref["classification"] = cls
+                selected_items.append(
+                    {
+                        "subject_id": p["subject_id"],
+                        "subject_name": p["subject_name"],
+                        "canonical_topic": p["canonical_topic"],
+                        "source_question_id": None,
+                        "question_text": str(raw["question_text"]),
+                        "options": opts,
+                        "correct_index": c_idx,
+                        "explanation": str(raw.get("explanation") or ""),
+                        "source_reference": src_ref,
+                        "difficulty": target_diff,
+                        "selection_reason": (
+                            f"Auto-generated from uploaded notes ({cls.replace('_', ' ')}) — {p['primary_reason']}"
+                        ),
+                        "selection_group": cls,
+                        "is_concept_transfer": is_transfer,
+                        "is_identical_retry": is_retry,
+                        "fingerprint": fp,
+                    }
+                )
+                generated_count += 1
 
     # Pass 3: Only if still short, allow clearly-labeled standard retries of past mistakes
     if len(selected_items) < bounded_count:
@@ -666,16 +918,41 @@ def compose_adaptive_session_plan(
             for p in profiles:
                 if len(selected_items) >= bounded_count:
                     break
-                picked = pick_from_profile(p, allow_identical_retry=True)
+                picked = pick_from_bank(p, allow_identical_retry=True)
                 if picked:
                     selected_items.append(picked)
+                    bank_selected += 1
                     added = True
             if not added:
                 break
 
+    actual_count = len(selected_items)
+    pdf_notes_available = any(p.get("has_uploaded_notes") for p in profiles)
+    shortfall_msg = None
+    if actual_count < bounded_count:
+        if actual_count == 0 and not pdf_notes_available:
+            shortfall_msg = (
+                "No validated questions or explanatory lecture notes are available yet. "
+                "Upload lecture notes PDFs in Study Materials or add questions in Practice & Quizzes."
+            )
+        elif actual_count == 0:
+            shortfall_msg = (
+                "Uploaded materials did not contain enough topic-relevant explanatory evidence "
+                "to generate validated questions safely."
+            )
+        else:
+            shortfall_msg = (
+                f"{_plural(actual_count, 'verified question')} available out of {bounded_count} requested. "
+                "Upload more explanatory notes or add bank questions to unlock larger sessions."
+            )
+
     return {
         "requested_count": bounded_count,
-        "actual_count": len(selected_items),
+        "actual_count": actual_count,
+        "bank_selected": bank_selected,
+        "generated_count": generated_count,
+        "rejected_count": rejected_count,
+        "pdf_notes_available": pdf_notes_available,
         "recommended_difficulty": (
             difficulty_override
             or (profiles[0]["recommended_difficulty"] if profiles else "easy")
@@ -693,12 +970,8 @@ def compose_adaptive_session_plan(
             for p in profiles[:5]
         ],
         "items": selected_items,
-        "insufficient_evidence": len(selected_items) < bounded_count,
-        "message": (
-            "Add more explanatory lecture notes or validated question-bank items to unlock a larger session."
-            if len(selected_items) < bounded_count
-            else None
-        ),
+        "insufficient_evidence": actual_count < bounded_count,
+        "message": shortfall_msg,
     }
 
 
@@ -725,7 +998,7 @@ def create_adaptive_session(
     focus_topic: str | None = None,
     difficulty_override: str | None = None,
 ) -> AdaptiveSession:
-    """Persist a new AdaptiveSession with shuffled, server-controlled question snapshots."""
+    """Persist a new AdaptiveSession with bank + automatically generated PDF-grounded items."""
     if difficulty_override and difficulty_override not in ADAPTIVE_DIFFICULTIES:
         raise ValueError("difficulty must be easy, medium, or hard.")
 
@@ -735,7 +1008,14 @@ def create_adaptive_session(
         requested_count=requested_count,
         focus_topic=focus_topic,
         difficulty_override=difficulty_override,
+        allow_generate=True,
     )
+    if plan["actual_count"] == 0:
+        raise ValueError(
+            plan["message"]
+            or "No validated questions could be generated from your current study materials."
+        )
+
     session = AdaptiveSession(
         user_id=user_id,
         subject_id=subject_id,
@@ -743,7 +1023,7 @@ def create_adaptive_session(
         requested_count=plan["requested_count"],
         actual_count=plan["actual_count"],
         selected_difficulty=difficulty_override or plan["recommended_difficulty"],
-        status="in_progress" if plan["actual_count"] > 0 else "completed",
+        status="in_progress",
         correct_count=0,
         answered_count=0,
         newly_recorded_mistakes=0,
@@ -996,5 +1276,8 @@ def get_adaptive_dashboard_summary(user_id: int) -> dict[str, Any]:
             }
             for p in top
         ],
-        "has_available_questions": any(p["available_bank_questions"] > 0 for p in prof_data["profiles"]),
+        "has_available_questions": any(
+            p["available_bank_questions"] > 0 or p.get("has_uploaded_notes")
+            for p in prof_data["profiles"]
+        ),
     }

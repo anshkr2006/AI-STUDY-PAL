@@ -108,6 +108,8 @@ def preview_session():
                 "preview": {
                     "requested_count": plan["requested_count"],
                     "actual_count": plan["actual_count"],
+                    "bank_selected": plan["bank_selected"],
+                    "pdf_notes_available": plan["pdf_notes_available"],
                     "recommended_difficulty": plan["recommended_difficulty"],
                     "recommended_topics": plan["recommended_topics"],
                     "insufficient_evidence": plan["insufficient_evidence"],
@@ -150,7 +152,9 @@ def start_session():
         return jsonify({"session": session.to_detail_dict()}), 201
     except ValueError as exc:
         db.session.rollback()
-        return jsonify({"error": str(exc)}), 400
+        msg = str(exc)
+        status_code = 422 if "No validated questions" in msg or "not contain enough" in msg else 400
+        return jsonify({"error": msg}), status_code
     except SQLAlchemyError:
         db.session.rollback()
         return jsonify({"error": "Unable to start adaptive session."}), 500
@@ -220,7 +224,9 @@ def submit_answer(session_id: str):
         return jsonify({"error": str(exc)}), 409
     except ValueError as exc:
         db.session.rollback()
-        return jsonify({"error": str(exc)}), 400
+        msg = str(exc)
+        status_code = 422 if "No validated questions" in msg or "not contain enough" in msg else 400
+        return jsonify({"error": msg}), status_code
     except SQLAlchemyError:
         db.session.rollback()
         return jsonify({"error": "Unable to submit answer."}), 500

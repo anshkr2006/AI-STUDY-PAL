@@ -146,6 +146,7 @@ class AdaptiveSessionItem(db.Model):
             "answered": answered,
         }
         if answered:
+            src_ref = self.source_reference if isinstance(self.source_reference, dict) else {}
             base.update(
                 {
                     "selected_index": self.selected_index,
@@ -158,6 +159,8 @@ class AdaptiveSessionItem(db.Model):
                     "is_correct": self.is_correct,
                     "explanation": self.explanation,
                     "source_reference": self.source_reference,
+                    "question_origin": src_ref.get("origin") or ("manual_bank" if self.source_question_id else "grounded_pdf"),
+                    "practice_classification": src_ref.get("classification") or self.selection_group,
                     "submitted_at": self.submitted_at.isoformat(),
                 }
             )
