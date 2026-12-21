@@ -4,15 +4,15 @@ Use this card to orient any new AI coding assistant in under 60 seconds without 
 
 ## Where You Are
 - **Repository:** `AI-Study-Pal-V2-glass-v4` (`https://github.com/anshkr2006/AI-STUDY-PAL.git`)
-- **Current local branch:** `feature/academic-source-intelligence`
-- **Latest completed work:** Phase 7B.2 (`3e38ae6` + balanced 4-sentence Viva excerpts & sentence-scoped negation), portable context system (`8321eec`), and real-time percentage-based `TaffyUploadButton` progress (`2705d11`).
+- **Current local branch:** `feature/blueprint-experience`
+- **Latest completed work:** Phase 7C.1–7C.4B Blueprint Design System & Cinematic Landing Experience (`BlueprintIntro` 0–100% loader, `BlueprintFlashcardStack` 3D hero, GSAP `ScrollTrigger` story sections, `BlueprintRouteTransition`), plus Phase 7B.2 (`21fb8ef`), portable context system (`8321eec`), and real-time `%` `TaffyUploadButton` (`2705d11`).
 - **Baseline pushed branches on GitHub:**
   - `main` (`2ac350d`)
   - `v2-development` (`fe0c167`)
   - `feature/ai-mentor` (`9b21915`)
   - `feature/academic-quality` (`d23004d`)
   - `feature/premium-microinteractions` (`df569a8`)
-- **Unpushed local feature branches:** `feature/taffy-upload` (`d22db78`), `feature/academic-source-intelligence`
+- **Unpushed local feature branches:** `feature/taffy-upload` (`d22db78`), `feature/academic-source-intelligence` (`21fb8ef`), `feature/blueprint-experience`
 
 ## What Is Already Completed (Do Not Rebuild)
 - Full-stack Flask + SQLAlchemy + PostgreSQL + React 19 + Vite 8 + Tailwind v4 + Framer Motion app.
@@ -21,7 +21,7 @@ Use this card to orient any new AI coding assistant in under 60 seconds without 
 - Streaming RAG AI Mentor (English/Hindi/Hinglish, `gemini-3.5-flash-lite`, opt-in consent, `50`/`450` daily quota, offline fallback, unclipped mobile composer).
 - Content-aware `evidence_selector.py` prioritizing explanatory lecture notes and solved PYQs over unsolved questions/syllabus lists/metadata.
 - Micro-animations: `DayNightToggle`, `NewtonCradleLoader`, `EyeFollow` (landing navbar only), `DynamicIslandNav`, `TaffyUploadButton`.
-- Verified baseline: backend `112 passed, 3 skipped`, ESLint `0` errors, Vitest `9/9`, build `1.67s`, Playwright `8/8` across desktop/mobile × dark/light.
+- Verified baseline: backend `113 passed, 3 skipped`, ESLint `0` errors, Vitest `12/12`, build `1.34s`, Playwright `8/8` across desktop/mobile × dark/light.
 
 ## Must Preserve
 - Personal `ai_study_pal_v2` PostgreSQL database, private PDFs, and `.env` (never read/print/commit secrets).

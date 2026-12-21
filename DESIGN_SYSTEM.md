@@ -46,5 +46,25 @@ All motion runs inside `<LazyMotion features={loadMotionFeatures}>` (`domMax`) a
 
 ## 4. Accessibility & Responsiveness Standards
 
-- Verified zero horizontal overflow at `320px`, `390px`, `768px`, `1366px`, and `1920px` in both dark and light themes.
+- Verified zero horizontal overflow at `320px`, `360px`, `390px`, `430px`, `768px`, `1024px`, `1366px`, and `1920px` in both dark and light themes.
 - All interactive controls preserve keyboard navigation (`Tab`, `Enter`, `Space`, `Escape`), visible `:focus-visible` rings, `aria-busy` on async actions, and `role="status"`/`role="alert"` announcements.
+
+## 5. Blueprint Visual System (`frontend/src/styles/blueprint.css`)
+
+Introduced in Phase 7C.1–7C.4B and **scoped to `.bp-shell` / `.bp-*`** so internal dashboard and auth pages remain visually unchanged until their dedicated redesign phase:
+
+| Token | Light Theme | Dark Theme |
+|---|---|---|
+| `--bp-primary` | `#073DF3` | `#5278FF` |
+| `--bp-bg` | `#F7F9FF` | `#080D1C` |
+| `--bp-surface` | `#FFFFFF` | `#111A30` |
+| `--bp-surface-elevated` | `#FFFFFF` | `#16213B` |
+| `--bp-heading` | `#101114` | `#F5F7FF` |
+| `--bp-text-muted` | `#526078` | `#A5B4CF` |
+| `--bp-orange` | `#FF6838` | `#FF895E` |
+| `--bp-border` | `#DCE3F0` | `rgba(165,180,207,0.16)` |
+
+Blueprint components (`frontend/src/components/blueprint/`):
+- `BlueprintIntro.jsx` — Full-screen royal-blue `0–100%` wireframe-to-paper GSAP intro (portaled to `document.body`, `Skip Intro`, once per session via `sessionStorage`).
+- `BlueprintFlashcardStack.jsx` — Dimensional 3-card hero stack with blue binder clip, textured Physics card, accurate atom diagram, equations, ruled card, and royal blue bottom card (`requestAnimationFrame` parallax + ScrollTrigger layer separation).
+- `BlueprintRouteTransition.jsx` — Lightweight `340ms` CSS enter reveal (`animation-fill-mode: backwards`) for `/`, `/login`, and `/signup`.
