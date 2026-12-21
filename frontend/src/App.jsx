@@ -3,6 +3,7 @@ import { Suspense, lazy } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { BlueprintRouteTransition } from "./components/blueprint/BlueprintRouteTransition";
+import { shouldShowBlueprintIntro } from "./components/blueprint/BlueprintIntro";
 import { AmbientMesh } from "./components/ui/AmbientMesh";
 import { NewtonCradleLoader } from "./components/ui/NewtonCradleLoader";
 import { AuthProvider, useAuth } from "./context/AuthContext";
@@ -22,6 +23,34 @@ const DashboardPage = lazy(() =>
 );
 
 function PageFallback() {
+  const isLandingFirstVisit =
+    typeof window !== "undefined" &&
+    window.location.pathname === "/" &&
+    shouldShowBlueprintIntro({ isAuthenticated: false });
+
+  if (isLandingFirstVisit) {
+    return (
+      <div
+        aria-label="Preparing AI Study Pal Blueprint"
+        className="fixed inset-0 z-[100] flex h-[100dvh] w-full flex-col justify-between overflow-hidden"
+        style={{ backgroundColor: "#073DF3" }}
+      >
+        <div
+          aria-hidden="true"
+          className="bp-draft-grid pointer-events-none absolute inset-0 opacity-90"
+        />
+        <div className="relative z-10 flex items-center justify-between px-6 py-6 sm:px-10">
+          <span className="font-display text-lg font-bold tracking-tight" style={{ color: "#ffffff" }}>
+            AI Study Pal
+          </span>
+        </div>
+        <div className="relative z-10 px-6 pb-8 sm:px-10">
+          <div className="h-[2px] w-full overflow-hidden rounded-full bg-white/25" />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <main className="min-h-screen flex items-center justify-center p-6 text-text-muted">
       <div className="glass-surface w-full max-w-sm rounded-3xl p-8">

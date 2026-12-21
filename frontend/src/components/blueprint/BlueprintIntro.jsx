@@ -325,17 +325,36 @@ export function BlueprintIntro({ onComplete }) {
                 stroke="#ffffff"
                 strokeWidth="2"
               />
-              {/* Wireframe binder clip */}
+              {/* Wireframe binder clip with silver loop handles */}
+              <path
+                className="bp-draw bp-draw-detail"
+                d="M272 52V38a16 16 0 0 1 32 0v14"
+                fill="none"
+                stroke="rgba(255,255,255,0.85)"
+                strokeWidth="1.6"
+              />
               <rect
                 className="bp-draw bp-draw-detail"
-                x="266"
-                y="46"
-                width="44"
-                height="24"
+                x="262"
+                y="48"
+                width="52"
+                height="22"
                 rx="6"
                 fill="none"
                 stroke="#ffffff"
-                strokeWidth="1.6"
+                strokeWidth="1.8"
+              />
+              {/* Subtle card thickness edge */}
+              <rect
+                className="bp-draw bp-draw-detail"
+                x="156"
+                y="68"
+                width="268"
+                height="190"
+                rx="18"
+                fill="none"
+                stroke="rgba(255,255,255,0.38)"
+                strokeWidth="1"
               />
               {/* Physics atom orbits */}
               <ellipse className="bp-draw bp-draw-detail" cx="288" cy="158" rx="64" ry="22" fill="none" stroke="rgba(255,255,255,0.9)" strokeWidth="1.5" />

@@ -115,17 +115,20 @@ export function BlueprintFlashcardStack({ className = "" }) {
         className="relative h-[265px] w-[300px] sm:h-[296px] sm:w-[372px]"
         style={{ transformStyle: "preserve-3d", willChange: "transform" }}
       >
-        {/* CARD 3 (Bottom) — Solid Royal Blue Card */}
+        {/* CARD 3 (Bottom) — Solid Royal Blue Card with layered paper edge thickness */}
         <div
-          className="bp-card-back absolute inset-0 rounded-[22px] border border-white/20 p-5 text-white shadow-[0_28px_56px_-20px_rgba(7,61,243,0.48)]"
+          className="bp-card-back absolute inset-0 rounded-[22px] border border-white/25 p-5 text-white"
           style={{
-            background: "linear-gradient(135deg, #073DF3 0%, #0932c9 65%, #06229a 100%)",
-            transform: "translate3d(-30px, 34px, -40px) rotate(-10deg)",
+            background: "linear-gradient(145deg, #0b45ff 0%, #073DF3 48%, #0528a8 100%)",
+            boxShadow:
+              "0 3px 0 #04218a, 0 6px 0 #03196b, 0 34px 64px -22px rgba(7,61,243,0.52), 0 12px 24px -10px rgba(8,13,28,0.28)",
+            transform: "translate3d(-34px, 38px, -48px) rotate(-10.5deg)",
           }}
         >
           <div className="bp-draft-grid pointer-events-none absolute inset-0 rounded-[22px] opacity-35" />
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-px rounded-t-[22px] bg-white/35" />
           <div className="relative flex h-full flex-col justify-between">
-            <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.18em] text-white/80">
+            <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.18em] text-white/85">
               <span>Unit 04</span>
               <span>PYQ · 3×</span>
             </div>
@@ -133,25 +136,27 @@ export function BlueprintFlashcardStack({ className = "" }) {
               <p className="font-display text-xl font-bold tracking-tight text-white">
                 Revision Queue
               </p>
-              <p className="mt-1 text-xs text-white/75">
+              <p className="mt-1 text-xs text-white/80">
                 SM-2 adaptive recall scheduled
               </p>
             </div>
           </div>
         </div>
 
-        {/* CARD 2 (Middle) — White Ruled Sheet with Orange Index Tab */}
+        {/* CARD 2 (Middle) — White Ruled Sheet with Orange Index Tab & stacked paper edge */}
         <div
           className="bp-card-mid bp-ruled-card absolute inset-0 rounded-[22px] p-5"
           style={{
-            transform: "translate3d(-12px, 16px, -16px) rotate(-4.5deg)",
+            boxShadow:
+              "0 2px 0 #e6ecf8, 0 4px 0 #d5dff2, 0 28px 54px -24px rgba(7,61,243,0.26), 0 10px 22px -10px rgba(16,17,20,0.14)",
+            transform: "translate3d(-14px, 18px, -18px) rotate(-4.8deg)",
           }}
         >
-          {/* Orange index tab */}
+          {/* Orange stitched index tab */}
           <div
             aria-hidden="true"
-            className="absolute -top-3.5 right-10 flex h-5 items-center rounded-t-lg px-3 text-[10px] font-bold uppercase tracking-wider text-white shadow-sm"
-            style={{ backgroundColor: "#FF6838" }}
+            className="absolute -top-4 right-9 flex h-5.5 items-center rounded-t-lg border border-b-0 border-white/35 px-3.5 text-[10px] font-bold uppercase tracking-wider text-white shadow-[0_-4px_10px_-4px_rgba(255,104,56,0.45)]"
+            style={{ background: "linear-gradient(180deg, #ff7b50 0%, #FF6838 100%)" }}
           >
             Notes
           </div>
@@ -161,51 +166,65 @@ export function BlueprintFlashcardStack({ className = "" }) {
               <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#FF6838]">
                 Mechanics · Ch. 2
               </span>
-              <span className="text-[11px] font-medium text-[#526078]">p. 14</span>
+              <span className="font-mono text-[10px] font-medium text-[#526078]">p. 14</span>
             </div>
             <div className="space-y-2.5 text-[12px] font-medium text-[#1e293b]">
               <p>• Conservation of Momentum</p>
               <p>• Work–Energy Theorem</p>
               <p>• Wave–Particle Duality</p>
             </div>
-            <div className="text-[11px] font-semibold text-[#073DF3]">
-              K = ½mv²
+            <div className="flex items-center justify-between text-[11px] font-semibold text-[#073DF3]">
+              <span>K = ½mv²</span>
+              <span className="font-mono text-[10px] text-[#526078]">FIG. 02</span>
             </div>
           </div>
         </div>
 
-        {/* CARD 1 (Top) — Textured White Paper Physics Card with Realistic Blue Binder Clip */}
+        {/* CARD 1 (Top) — Textured White Paper Physics Card with Realistic Blue Binder Clip & Paper Thickness */}
         <div
           className="bp-card-front bp-paper-card bp-float-card absolute inset-0 rounded-[22px] p-5 sm:p-6"
           style={{
-            transform: "translate3d(10px, -6px, 24px) rotate(2.5deg)",
+            boxShadow:
+              "0 2px 0 #eef2fb, 0 4px 0 #dce4f5, 0 6px 0 #cad5ec, 0 38px 72px -26px rgba(7,61,243,0.34), 0 14px 28px -12px rgba(16,17,20,0.18), inset 0 1px 0 rgba(255,255,255,0.98)",
+            transform: "translate3d(12px, -8px, 28px) rotate(2.4deg)",
           }}
         >
+          {/* Cast shadow beneath binder clip onto card paper */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute top-0 left-1/2 h-4 w-14 -translate-x-1/2 rounded-b-full bg-[#073DF3]/18 blur-[4px]"
+          />
+
           {/* Realistic Blue Binder Clip */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -top-6 left-1/2 -translate-x-1/2"
+            className="pointer-events-none absolute -top-6.5 left-1/2 -translate-x-1/2 drop-shadow-[0_6px_8px_rgba(7,61,243,0.28)]"
           >
-            <svg width="62" height="44" viewBox="0 0 62 44" fill="none">
+            <svg width="68" height="48" viewBox="0 0 68 48" fill="none">
               {/* Silver wire handle loop */}
               <path
-                d="M19 20V8a12 12 0 0 1 24 0v12"
-                stroke="#94a3b8"
-                strokeWidth="3.2"
+                d="M20 22V9a14 14 0 0 1 28 0v13"
+                stroke="#64748b"
+                strokeWidth="3.6"
                 strokeLinecap="round"
               />
               <path
-                d="M21.5 20V9a9.5 9.5 0 0 1 19 0v11"
+                d="M22.5 22V10a11.5 11.5 0 0 1 23 0v12"
                 stroke="#e2e8f0"
-                strokeWidth="1.2"
+                strokeWidth="1.3"
                 strokeLinecap="round"
               />
+              {/* Back clip flange */}
+              <rect x="10" y="19" width="48" height="24" rx="6" fill="#0428a3" />
               {/* Royal blue clamped body */}
-              <rect x="8" y="18" width="46" height="22" rx="6" fill="#073DF3" />
-              <rect x="8" y="18" width="46" height="6" rx="3" fill="#2c5eff" />
-              <path d="M12 36h38" stroke="#0428a3" strokeWidth="2.4" strokeLinecap="round" />
+              <rect x="8" y="18" width="52" height="23" rx="6" fill="#073DF3" />
+              <rect x="8" y="18" width="52" height="7" rx="3.5" fill="#3263ff" />
+              <path d="M13 37h42" stroke="#042288" strokeWidth="2.4" strokeLinecap="round" />
+              {/* Side grip ridges */}
+              <circle cx="13" cy="29" r="1.3" fill="rgba(255,255,255,0.4)" />
+              <circle cx="55" cy="29" r="1.3" fill="rgba(255,255,255,0.4)" />
               {/* Subtle specular highlight */}
-              <rect x="14" y="21" width="16" height="2.4" rx="1.2" fill="rgba(255,255,255,0.45)" />
+              <rect x="16" y="21.5" width="18" height="2.4" rx="1.2" fill="rgba(255,255,255,0.5)" />
             </svg>
           </div>
 
@@ -223,12 +242,17 @@ export function BlueprintFlashcardStack({ className = "" }) {
                   Modern &amp; Classical Concepts
                 </p>
               </div>
-              <span
-                className="rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider"
-                style={{ backgroundColor: "rgba(255,104,56,0.12)", color: "#FF6838" }}
-              >
-                Core
-              </span>
+              <div className="flex flex-col items-end gap-1">
+                <span
+                  className="rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider"
+                  style={{ backgroundColor: "rgba(255,104,56,0.12)", color: "#FF6838" }}
+                >
+                  Core
+                </span>
+                <span className="font-mono text-[9px] font-medium tracking-wider text-[#526078]/80">
+                  FIG. 01
+                </span>
+              </div>
             </div>
 
             {/* Accurate Atom Diagram */}
@@ -274,6 +298,9 @@ export function BlueprintFlashcardStack({ className = "" }) {
                 {/* Nucleus */}
                 <circle cx="110" cy="60" r="10.5" fill="#FF6838" />
                 <circle cx="106.5" cy="56.5" r="3" fill="rgba(255,255,255,0.65)" />
+                {/* Subtle technical leader line */}
+                <path d="M186 52l14-14h14" stroke="#526078" strokeWidth="1" opacity="0.5" fill="none" />
+                <text x="195" y="34" fill="#526078" fontSize="9" fontFamily="monospace">e⁻</text>
               </svg>
             </div>
 
