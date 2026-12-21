@@ -224,3 +224,26 @@ def test_misleading_filename_still_classified_by_actual_content(fx):
     misleading_notes = classify_passage(fx["notes"], category="", document_title="PYQ Archive 2024")
     assert misleading_notes["is_answer_eligible"] is True
     assert misleading_notes["evidence_type"] == "explanatory_notes"
+
+
+def test_sentence_scoped_negation_handles_partial_comparative_excerpt():
+    # Reference covers only DRAM (no negation words)
+    dram_only_ref = (
+        "DRAM stores bits as electrical charge in capacitors that leak over time. "
+        "Therefore DRAM requires periodic refreshing every few milliseconds and is denser and cheaper."
+    )
+    # Valid comparative answer mentioning SRAM "never needs refresh cycles" must NOT falsely contradict DRAM
+    valid_answer = (
+        "Static RAM holds bits using latch circuits and never needs refresh cycles, making it fast for cache. "
+        "Dynamic RAM keeps electrical charge in leaking capacitors, so it must be refreshed regularly."
+    )
+    # False answer directly contradicting DRAM MUST still be caught
+    wrong_answer = (
+        "DRAM never requires refreshing and stores bits on magnetic tape reels for permanent storage."
+    )
+    good = evaluate_viva_answer(valid_answer, dram_only_ref, "RAM - Static and Dynamic")
+    bad = evaluate_viva_answer(wrong_answer, dram_only_ref, "RAM - Static and Dynamic")
+    assert good["contradiction_detected"] is False
+    assert good["score"] >= 5.0
+    assert bad["contradiction_detected"] is True
+    assert bad["score"] <= 3.5

@@ -66,7 +66,7 @@ def generate_viva_question(
         topic_name=topic_name,
         document_pages=document_pages,
         max_results=6,
-        max_sentences=2,
+        max_sentences=4,
         min_relevance=MIN_RELEVANCE,
     )
     if evidence_list:
@@ -198,7 +198,7 @@ _EXPLANATORY_VERB_RE = re.compile(
     re.IGNORECASE,
 )
 _STRONG_NEGATION_RE = re.compile(
-    r"\b(?:not|never|without|cannot|can't|doesn't|does\s+not|do\s+not|don't|is\s+not|are\s+not|unnecessary|rather\s+than|no\s+(?:need|refresh|periodic|transitive|partial|circular|deadlock|loss))\b",
+    r"\b(?:not|never|cannot|can't|doesn't|does\s+not|do\s+not|don't|is\s+not|are\s+not|unnecessary|no\s+(?:need|refresh|periodic|transitive|partial|circular|deadlock|loss))\b",
     re.IGNORECASE,
 )
 _EXCLUSIVE_CONTRADICTION_PAIRS: tuple[tuple[str, str], ...] = (
@@ -219,6 +219,32 @@ def _normalize_paraphrase(text: str) -> str:
     for src, dst in _PARAPHRASE_MAP:
         out = out.replace(src, dst)
     return out
+
+
+def _has_sentence_level_negation_contradiction(student_text: str, reference_text: str) -> bool:
+    """Detect negation mismatch only between sentence pairs describing the SAME concept."""
+    stu_sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+|\n+", student_text) if len(s.strip()) >= 12]
+    ref_sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+|\n+", reference_text) if len(s.strip()) >= 12]
+    if not stu_sents or not ref_sents:
+        return False
+
+    for ss in stu_sents:
+        s_neg = bool(_STRONG_NEGATION_RE.search(ss))
+        s_kw = tokenize_keywords(expand_academic_text(_normalize_paraphrase(ss)))
+        if len(s_kw) < 2:
+            continue
+        for rs in ref_sents:
+            r_neg = bool(_STRONG_NEGATION_RE.search(rs))
+            if s_neg == r_neg:
+                continue
+            r_kw = tokenize_keywords(expand_academic_text(_normalize_paraphrase(rs)))
+            if len(r_kw) < 2:
+                continue
+            overlap = len(s_kw & r_kw)
+            # Require strong same-concept overlap (at least 2 shared terms & >=45% of shorter sentence)
+            if overlap >= 2 and (overlap / min(len(s_kw), len(r_kw))) >= 0.45:
+                return True
+    return False
 
 
 def evaluate_viva_answer(
@@ -283,9 +309,8 @@ def evaluate_viva_answer(
         (a in stu_lower and b in ref_lower) or (b in stu_lower and a in ref_lower)
         for a, b in _EXCLUSIVE_CONTRADICTION_PAIRS
     )
-    possible_contradiction = quantifier_contradiction or (
-        bool(_STRONG_NEGATION_RE.search(cleaned)) != bool(_STRONG_NEGATION_RE.search(reference_answer))
-        and (kw_sim >= 0.30 or concept_recall >= 0.25)
+    possible_contradiction = quantifier_contradiction or _has_sentence_level_negation_contradiction(
+        cleaned, reference_answer
     )
     if possible_contradiction:
         raw_score = min(raw_score, 0.30)
