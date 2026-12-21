@@ -2,6 +2,7 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { GraduationCap } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 gsap.registerPlugin(useGSAP);
 
@@ -165,13 +166,13 @@ export function BlueprintIntro({ onComplete }) {
     { scope: containerRef }
   );
 
-  return (
+  const overlay = (
     <div
       ref={containerRef}
       role="region"
       aria-label="Blueprint introduction animation"
       data-testid="blueprint-intro"
-      className="fixed inset-0 z-50 flex flex-col justify-between overflow-hidden text-white select-none"
+      className="fixed inset-0 z-[100] flex h-[100dvh] w-full flex-col justify-between overflow-hidden text-white select-none"
       style={{ backgroundColor: "#073DF3" }}
     >
       {/* Fine drafting grid */}
@@ -387,11 +388,15 @@ export function BlueprintIntro({ onComplete }) {
             style={{ transform: `scaleX(${pct / 100})` }}
           />
         </div>
-        <div className="mt-2 flex items-center justify-between text-[11px] uppercase tracking-widest text-white/70">
+        <div className="mt-2 flex items-center justify-between gap-3 text-[10px] sm:text-[11px] uppercase tracking-wider sm:tracking-widest text-white/70">
           <span>Intro sequence</span>
-          <span>Adaptive Academic Intelligence</span>
+          <span className="hidden sm:inline">Adaptive Academic Intelligence</span>
+          <span className="sm:hidden">AI Study Pal V2</span>
         </div>
       </div>
     </div>
   );
+
+  if (typeof document === "undefined") return overlay;
+  return createPortal(overlay, document.body);
 }
