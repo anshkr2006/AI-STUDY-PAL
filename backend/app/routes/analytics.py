@@ -272,6 +272,8 @@ def get_analytics_overview():
 
     from app.services.adaptive_learning import get_adaptive_dashboard_summary
     adaptive_summary = get_adaptive_dashboard_summary(current_user.id)
+    from app.services.exam_priority_engine import get_exam_priority_dashboard_summary
+    exam_priority_summary = get_exam_priority_dashboard_summary(current_user.id)
 
     return (
         jsonify(
@@ -301,6 +303,7 @@ def get_analytics_overview():
                 "revision_summary": revision_summary,
                 "mistake_summary": mistake_summary,
                 "adaptive_summary": adaptive_summary,
+                "exam_priority_summary": exam_priority_summary,
                 "upcoming_exams": upcoming_exams,
                 "recommended_next_task": next_task,
                 "recent_activity": activity[:8],

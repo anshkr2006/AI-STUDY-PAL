@@ -11,6 +11,7 @@ from app.routes.ai import ai_bp
 from app.routes.analytics import analytics_bp
 from app.routes.auth import auth_bp
 from app.routes.documents import documents_bp
+from app.routes.exam_priority import exam_priority_bp
 from app.routes.health import health_bp
 from app.routes.mentor import mentor_bp
 from app.routes.mistakes import mistakes_bp
@@ -115,5 +116,6 @@ def create_app(config_class: type[Config] = Config) -> Flask:
     app.register_blueprint(mentor_bp, url_prefix="/api/mentor")
     app.register_blueprint(mistakes_bp, url_prefix="/api/mistakes")
     app.register_blueprint(adaptive_bp, url_prefix="/api/adaptive")
+    app.register_blueprint(exam_priority_bp, url_prefix="/api/exam-priority")
 
     return app
