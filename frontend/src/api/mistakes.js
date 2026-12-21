@@ -36,6 +36,23 @@ export function startMistakeRetry(mistakeId) {
   });
 }
 
+export function startBatchMistakeRetry({
+  subjectId = "",
+  topic = "",
+  status = "",
+  repeatedOnly = false,
+  limit = 10,
+} = {}) {
+  const body = { limit, repeated_only: Boolean(repeatedOnly) };
+  if (subjectId) body.subject_id = Number(subjectId);
+  if (topic.trim()) body.topic = topic.trim();
+  if (status) body.status = status;
+  return apiRequest("/api/mistakes/retry/batch/start", {
+    method: "POST",
+    body,
+  });
+}
+
 export function submitMistakeRetry(sessionId, selectedSlot) {
   return apiRequest(`/api/mistakes/retry/${sessionId}/submit`, {
     method: "POST",
