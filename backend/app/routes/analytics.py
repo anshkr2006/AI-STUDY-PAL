@@ -270,6 +270,9 @@ def get_analytics_overview():
         else None
     )
 
+    from app.services.adaptive_learning import get_adaptive_dashboard_summary
+    adaptive_summary = get_adaptive_dashboard_summary(current_user.id)
+
     return (
         jsonify(
             {
@@ -297,6 +300,7 @@ def get_analytics_overview():
                 },
                 "revision_summary": revision_summary,
                 "mistake_summary": mistake_summary,
+                "adaptive_summary": adaptive_summary,
                 "upcoming_exams": upcoming_exams,
                 "recommended_next_task": next_task,
                 "recent_activity": activity[:8],

@@ -6,6 +6,7 @@ from flask_wtf.csrf import CSRFError
 
 from app.config import Config, WEAK_SECRET_KEYS, parse_cors_origins
 from app.extensions import csrf, db, limiter, login_manager, migrate
+from app.routes.adaptive import adaptive_bp
 from app.routes.ai import ai_bp
 from app.routes.analytics import analytics_bp
 from app.routes.auth import auth_bp
@@ -113,5 +114,6 @@ def create_app(config_class: type[Config] = Config) -> Flask:
     app.register_blueprint(ai_bp, url_prefix="/api/ai")
     app.register_blueprint(mentor_bp, url_prefix="/api/mentor")
     app.register_blueprint(mistakes_bp, url_prefix="/api/mistakes")
+    app.register_blueprint(adaptive_bp, url_prefix="/api/adaptive")
 
     return app

@@ -241,6 +241,9 @@ def delete_subject(subject_id: int):
             MistakeRetrySession.query.filter(MistakeRetrySession.mistake_id.in_(m_ids)).delete(synchronize_session=False)
             MistakeOccurrence.query.filter(MistakeOccurrence.mistake_id.in_(m_ids)).delete(synchronize_session=False)
             MistakeRecord.query.filter(MistakeRecord.id.in_(m_ids)).delete(synchronize_session=False)
+        from app.models.adaptive import AdaptiveSession, AdaptiveSessionItem
+        AdaptiveSessionItem.query.filter_by(subject_id=subject.id).delete(synchronize_session=False)
+        AdaptiveSession.query.filter_by(subject_id=subject.id).update({"subject_id": None}, synchronize_session=False)
         cleanup_pending = delete_with_documents(subject, subject.documents, current_user.id)
         return jsonify({"message": "Subject deleted successfully.",
                         "cleanup_pending": cleanup_pending}), 200
