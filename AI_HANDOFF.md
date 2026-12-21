@@ -4,9 +4,9 @@ Use this card to orient any new AI coding assistant in under 60 seconds without 
 
 ## Where You Are
 - **Repository:** `AI-Study-Pal-V2-glass-v4` (`https://github.com/anshkr2006/AI-STUDY-PAL.git`)
-- **Current local branch:** `feature/intelligent-mistake-notebook` (local only, branched from `feature/phase8a-academic-engine` @ `2edcaa0`)
-- **Latest completed work:** **Phase 8B.1 — Mistake Notebook Hardening & PostgreSQL 17 Verification** (batch retry `POST /api/mistakes/retry/batch/start`, topic filter, pagination, skipped badge, `.populate_existing()` + `FOR UPDATE` concurrency fix, **5/5 PostgreSQL 17.12 integration tests**, 6 new Vitest tests, 13-page `AI_Study_Pal_Phase8B_1_Verified.pdf`). Personal `ai_study_pal_v2` DB has **NOT** been migrated yet.
-- **Latest verified results:** Backend `127 passed, 5 skipped`, PostgreSQL 17 **`5/5 passed (6.38s)`**, ESLint `0` errors, Vitest `7/7` (`24/24`), build OK, Playwright `mistake-notebook.spec.js` (4/4), `academic-workflows.spec.js` + `ai-mentor.spec.js` (8/8), `connected-workflow.spec.js` (`desktop-light` 1/1), overflow audit `16/16 OK`.
+- **Current local branch:** `feature/adaptive-learning-engine` (local only, branched from `feature/intelligent-mistake-notebook` @ `8541aab`)
+- **Latest completed work:** **Phase 8B.2 + Phase 8C — Adaptive Learning Engine** (`AdaptiveSession`/`AdaptiveSessionItem`, Alembic `4d7e2b9a15c8`, `adaptive_learning.py`, `/api/adaptive` API, Blueprint `AdaptivePracticeSection.jsx`, Dashboard `Your Personalized Practice`, mobile retry auto-scroll/focus, shared mobile nav helper, 12-page `AI_Study_Pal_Phase8C_Adaptive_Learning.pdf`). Personal `ai_study_pal_v2` DB has **NOT** been migrated.
+- **Latest verified results:** Backend `132 passed, 5 skipped`, PostgreSQL 17 **`5/5 passed (7.65s)`**, ESLint `0` errors, Vitest `8/8` (`27/27`), build OK (`1.25s`), overflow audit `16/16 OK`, Playwright `adaptive-practice.spec.js` `4/4`, `mistake-notebook.spec.js` `4/4`, `connected-workflow.spec.js` `desktop-light` + `mobile-dark` `2/2`.
 - **Baseline pushed branches on GitHub:**
   - `main` (`2ac350d`)
   - `v2-development` (`fe0c167`)

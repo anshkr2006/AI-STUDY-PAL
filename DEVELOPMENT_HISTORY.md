@@ -55,3 +55,12 @@
 - **PostgreSQL 17.12 Verified (5/5 in 6.38s):** Tested on disposable isolated cluster `study_pal_test_phase8b1` (`psycopg` v3), covering `0c49e46262ce -> 3c9f1a8d42e7 -> downgrade 2b8e4c7a9103 -> upgrade 3c9f1a8d42e7`, schema/FKs/constraints/indexes, concurrency races, and subject delete cascade. Personal `ai_study_pal_v2` untouched.
 - **Tests:** Backend `127 passed, 5 skipped`; PostgreSQL 17 `5/5`; ESLint `0` errors; Vitest `7/7` (`24/24`); build OK; Playwright `mistake-notebook.spec.js` `4/4`, `academic-workflows.spec.js` + `ai-mentor.spec.js` `8/8`, `connected-workflow.spec.js` `desktop-light` `1/1` (`mobile-dark` failed: existing spec does not open mobile drawer). Responsive audit `16/16 OK` (`320`–`1920px` × light/dark).
 - **Evidence PDF:** `C:\Users\Ansh Kumar\Downloads\AI_Study_Pal_Phase8B_1_Verified.pdf` (`13` pages, `1,318,356` bytes).
+
+
+## Phase 8B.2 + Phase 8C — Adaptive Learning Engine (2026-12-21, `feature/adaptive-learning-engine`)
+
+- **Phase 8B.2 (`f4508c7`):** Mobile retry auto-scroll/focus (`scroll-mt-20`, `prefers-reduced-motion`), balanced 5-card mobile stat grid (`col-span-2 sm:col-span-1`), shared `openDashboardSection` helper (`connected-workflow.spec.js` now passes on `mobile-dark`!). Confirmed CPU Scheduling/DRAM mismatch originated strictly from synthetic `capture_phase8b1.mjs`.
+- **Adaptive Models & Migration (`4d7e2b9a15c8`):** Added `AdaptiveSession` and `AdaptiveSessionItem` (`down_revision = "3c9f1a8d42e7"`), verified upgrade/downgrade/re-upgrade on SQLite and disposable PostgreSQL 17.12 (`5/5 in 7.65s`).
+- **Engine (`adaptive_learning.py`) & API (`/api/adaptive`):** Per-topic learning profiles reusing `classify_mastery_status()`, explainable `[0,1]` priority formula, small-sample dampening, stability-preserving difficulty recommendations, concept transfer deduplication (exact fingerprint + Jaccard ≥ 0.80), strict answer privacy, reload resume, and Mistake Notebook sync.
+- **Blueprint UI:** `AdaptivePracticeSection.jsx` (`/dashboard/adaptive`) and Dashboard `Your Personalized Practice` card.
+- **Verified:** Backend `132 passed, 5 skipped`; PostgreSQL 17 `5/5`; ESLint `0` errors; Vitest `8/8` (`27/27`); build `1.25s`; overflow `16/16 OK`; Playwright `adaptive-practice.spec.js` `4/4`, `mistake-notebook.spec.js` `4/4`, `connected-workflow.spec.js` `2/2` (`desktop-light` + `mobile-dark`). PDF: `AI_Study_Pal_Phase8C_Adaptive_Learning.pdf` (`12` pages).

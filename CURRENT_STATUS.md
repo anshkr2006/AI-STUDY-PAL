@@ -1,33 +1,32 @@
 # AI Study Pal V2 — Current Status
 
 > **Last Updated:** 2026-12-21  
-> **Active Branch:** `feature/intelligent-mistake-notebook` (ready for GitHub backup)  
-> **Base Branch:** `feature/phase8a-academic-engine` (`2edcaa0`, pushed to GitHub)  
-> **Latest Completed Phase:** **Phase 8B.1 — Mistake Notebook Hardening & PostgreSQL 17 Verification** (batch retry, topic filter, pagination, skipped badge, `.populate_existing()` + `FOR UPDATE` concurrency fix, 5/5 PostgreSQL 17.12 integration tests, 6 new Vitest tests, 13-page `AI_Study_Pal_Phase8B_1_Verified.pdf`)  
-> **Pushed Branches on GitHub (`origin`):** `main` (`2ac350d`), `v2-development` (`fe0c167`), `feature/ai-mentor` (`9b21915`), `feature/academic-quality` (`d23004d`), `feature/premium-microinteractions` (`df569a8`), `feature/taffy-upload` (`d22db78`), `feature/academic-source-intelligence` (`21fb8ef`), `feature/blueprint-experience` (`4db8ed8`), `feature/blueprint-workspace` (`8cff2c0`), `feature/blueprint-polish` (`fb7f8a3`), `feature/phase8a-academic-engine` (`2edcaa0`)  
-> **Personal PostgreSQL Note:** Migration `3c9f1a8d42e7` has **NOT** been applied to the personal `ai_study_pal_v2` database.
+> **Active Branch:** `feature/adaptive-learning-engine` (local, not pushed)  
+> **Base Branch:** `feature/intelligent-mistake-notebook` (`8541aab`, pushed to GitHub)  
+> **Latest Completed Phase:** **Phase 8B.2 + Phase 8C — Adaptive Learning Engine** (`AdaptiveSession`, `AdaptiveSessionItem`, Alembic `4d7e2b9a15c8`, `adaptive_learning.py`, `/api/adaptive` API, Blueprint `AdaptivePracticeSection.jsx`, Dashboard `Your Personalized Practice`, 12-page `AI_Study_Pal_Phase8C_Adaptive_Learning.pdf`)  
+> **Personal PostgreSQL Note:** Migrations `3c9f1a8d42e7` and `4d7e2b9a15c8` have **NOT** been applied to the personal `ai_study_pal_v2` database.
 
-## 1. Latest Completed Features (Phase 8B + 8B.1 — Intelligent Mistake Notebook)
+## 1. Latest Completed Features (Phase 8B.2 + 8C)
 
-- **Database Schema & Reversible Migration (`3c9f1a8d42e7`):** Added `MistakeRecord`, `MistakeOccurrence`, and `MistakeRetrySession` models (`down_revision = "2b8e4c7a9103"`), verified `0c49e46262ce → 3c9f1a8d42e7 → downgrade 2b8e4c7a9103 → upgrade 3c9f1a8d42e7` on a disposable isolated **PostgreSQL 17.12** cluster (`study_pal_test_phase8b1`, `psycopg` v3). Personal PostgreSQL `ai_study_pal_v2` was NOT touched.
-- **Concurrency & Transaction Safety (`backend/app/services/mistake_service.py`):** Nested savepoints (`begin_nested()`) handle duplicate `MistakeRecord`/`MistakeOccurrence` races cleanly. Row-level `.populate_existing().with_for_update()` fixes the SQLAlchemy identity-map staleness bug discovered by our real PostgreSQL concurrency test (`RetryAlreadySubmittedError` -> HTTP `409`).
-- **Batch Retry & REST API (`backend/app/routes/mistakes.py`):** Added `POST /api/mistakes/retry/batch/start` (filters: unresolved/improving, repeated-only, subject, topic, limit 1..25) and returned distinct `topics` in `GET /api/mistakes`. All active retry payloads strictly hide `correct_index`, `original_index`, `correct_answer_text`, `explanation`, and `is_correct`.
-- **Frontend Blueprint UI (`MistakeNotebookSection.jsx`):** Batch retry queue with Question X/Y, progress bar, correct count, and end-of-session summary; topic filter dropdown; pagination (`10`/page, invariant summary metrics across pages); distinct `Skipped` vs `Incorrect` badges; overflow-safe wrapping.
-- **Visual Evidence (outside Git in `C:\Users\Ansh Kumar\Downloads\`):**
-  - `AI_Study_Pal_Phase8B_1_Verified.pdf` (`13` pages, `1,318,356` bytes, Phase 8B.1 header + verification summary page)
+- **Phase 8B.2 (`f4508c7`):** Mobile retry auto-scroll + keyboard focus (`scroll-mt-20`, `prefers-reduced-motion`), balanced 5-card mobile stat grid (`col-span-2 sm:col-span-1`), shared `openDashboardSection` helper (`connected-workflow.spec.js` now passes on `mobile-dark`!), confirmed CPU Scheduling/DRAM mismatch originated strictly from synthetic `capture_phase8b1.mjs` script.
+- **Database Schema & Reversible Migration (`4d7e2b9a15c8`):** Added `AdaptiveSession` and `AdaptiveSessionItem` (`down_revision = "3c9f1a8d42e7"`), verified `upgrade → downgrade → re-upgrade` on both isolated SQLite and disposable **PostgreSQL 17.12** (`study_pal_test_phase8c`, `psycopg` v3).
+- **Explainable Priority & Adaptive Engine (`backend/app/services/adaptive_learning.py`):** Per-user/subject/canonical-topic profile reusing `classify_mastery_status()` (single source of truth), normalized `[0,1]` heuristic formula (`0.30*weakness*conf + 0.25*repeated + 0.15*trend + 0.12*staleness + 0.10*revision_due + 0.08*exposure`), stability-preserving difficulty recommendations (`diagnostic`, `foundational`, `conceptual`, `concept_transfer`, `application`, `retention`), concept transfer deduplication (exact fingerprint + Jaccard ≥ 0.80), strict active-payload answer privacy, and concurrency-safe submission (`populate_existing().with_for_update()`).
+- **REST API (`backend/app/routes/adaptive.py`):** `/api/adaptive/{profiles,recommendations,preview,sessions,sessions/<id>,sessions/<id>/submit,sessions/<id>/abandon}`. Incorrect adaptive answers sync cleanly to Mistake Notebook; abandoned sessions never count as failed quizzes.
+- **Blueprint Frontend UI:** `AdaptivePracticeSection.jsx` at `/dashboard/adaptive` (under `Practice`), auto-resume after reload, distraction-free active session, completed summary with topic breakdown & answer review, compact Dashboard `Your Personalized Practice` entry point.
+- **Evidence PDF (outside Git in `C:\Users\Ansh Kumar\Downloads\`):** `AI_Study_Pal_Phase8C_Adaptive_Learning.pdf` (`12` pages, `1,091,438` bytes, visually inspected).
 
-## 2. Latest Verified Test Results (Phase 8B.1)
+## 2. Latest Verified Test Results (Phase 8C)
 
-- **Backend pytest:** `127 passed, 5 skipped in 29.13s` (including `test_mistake_notebook.py`: `6 passed`).
-- **Isolated PostgreSQL 17.12 integration (`test_postgres_integration.py`):** **`5/5 passed in 6.38s`**.
+- **Backend pytest:** `132 passed, 5 skipped in 43.52s` (includes 7-profile 6-subject benchmark in `test_adaptive_learning.py`).
+- **Isolated PostgreSQL 17.12 (`4d7e2b9a15c8`):** **`5/5 passed in 7.65s`**.
 - **Frontend ESLint (`npm run lint`):** Passed (`0` errors).
-- **Frontend Vitest (`npm test`):** **`7/7` files, `24/24` tests passed (`9.86s`)**, including 6 new tests in `mistake-notebook.test.jsx`.
-- **Frontend Production Build (`npm run build`):** Passed (`3.18s`, `MistakeNotebookSection` lazy chunk `21.16 kB` / `6.10 kB` gzip).
-- **Responsive Overflow Audit (`320`–`1920px` × light/dark):** `16/16 OK` (`overflowIssues: []`).
+- **Frontend Vitest (`npm test`):** **`8/8` files, `27/27` tests passed (`4.72s`)**.
+- **Frontend Build (`npm run build`):** Passed (`1.25s`, `AdaptivePracticeSection` `18.17 kB` / `5.28 kB` gzip).
+- **Responsive Overflow Audit (`320`–`1920px` × light/dark):** **`16/16 OK` (`overflowIssues: []`)**.
 - **Playwright E2E:**
-  - `mistake-notebook.spec.js`: **`4/4` passed** (`desktop-dark`, `desktop-light`, `mobile-dark`, `mobile-light` in `49.6s`)
-  - `academic-workflows.spec.js` + `ai-mentor.spec.js`: **`8/8` passed** (`desktop-dark`, `desktop-light`, `mobile-dark`, `mobile-light` in `2.6m`)
-  - `connected-workflow.spec.js`: `desktop-light` passed (`28.3s`); `mobile-dark` failed because the existing spec does not open the mobile drawer for `"My Subjects"`.
+  - `adaptive-practice.spec.js`: **`4/4` passed** (`37.6s`)
+  - `mistake-notebook.spec.js`: **`4/4` passed**
+  - `connected-workflow.spec.js`: **`desktop-light` (`28.0s`) & `mobile-dark` (`27.3s`) passed**
 
 ## 3. Prior Completed Features (Phase 7D Summary)
 
