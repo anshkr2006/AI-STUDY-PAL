@@ -1,101 +1,124 @@
-# AI Study Pal V2 — Project Context
+# AI Study Pal V2 — Project Context & Architecture
 
-**Branch:** `feature/premium-ui-redesign` | **Latest Implementation Commit:** `5c2e2be`
+## 1. Purpose & Vision
 
-## 1. Technology Stack
+AI Study Pal V2 is a **local-first adaptive academic intelligence platform** for university students. It ingests university syllabi, lecture notes, assignments, and previous year question papers (PYQs), analyzes syllabus coverage gaps with exact page citations, clusters repeated PYQ concepts, detects weak concepts via prerequisite dependency graphs, generates grounded quizzes and SM-2 flashcards, runs an AI Viva simulator, builds prerequisite-ordered study plans, and provides a streaming, RAG-backed AI Academic Mentor (English, Hindi, and Hinglish).
 
-- **Frontend**: React 19 (`^19.3.1`), React Router DOM (`^7.18.8`), Tailwind CSS v4 (`@tailwindcss/vite`), Framer Motion (`^15.0.3`), Lucide React, Vite 8 (`^8.4.3`).
-- **Backend**: Python, Flask `3.1.3`, Flask-SQLAlchemy `3.1.1`, Flask-Migrate `4.1.0` (Alembic), Flask-Login `0.6.3`, Flask-WTF `1.3.0` (CSRF), Flask-Limiter `4.1.1`, Flask-CORS `6.0.5`, Werkzeug `3.1.9`.
-- **Database**: PostgreSQL 17 (`ai_study_pal_v2`) with `psycopg` `3.3.10`.
-- **PDF & NLP/Analytics**: PyMuPDF (`pymupdf` `2.2`), `scikit-learn` `1.10.0`, `numpy` `2.5.5`, `pandas` `3.1.2`, `networkx` `3.7`, optional `sentence-transformers` / Gemini API.
-- **Testing & CI**: `pytest` `9.2.0`, Playwright (isolated headless Chromium/Edge), GitHub Actions (`.github/workflows/ci.yml`), Docker & Docker Compose.
+Core principle: **Offline-first & privacy-preserving.** Core parsing, analytics, embeddings (optional local ONNX MiniLM), planning, quizzes, Viva heuristic grading, and SM-2 spaced repetition run locally. Optional Gemini API features are strictly opt-in behind explicit user consent and centralized daily quotas.
 
-## 2. Repository Structure
+## 2. Technology Stack
+
+| Layer | Technologies |
+|---|---|
+| **Frontend** | React 19, Vite 8, Tailwind CSS v4 (`@tailwindcss/vite`), Framer Motion 15 (`LazyMotion` + `domMax`, `m.*`), `lucide-react`, `recharts` / custom SVG, Vitest + Testing Library, ESLint, Playwright |
+| **Backend** | Python, Flask, Flask-Login, Flask-WTF (CSRF), Flask-SQLAlchemy, Flask-Migrate (Alembic), Flask-Limiter, PostgreSQL (`psycopg` v3; SQLite for isolated E2E/unit tests) |
+| **Document & NLP** | PyMuPDF (`pymupdf` / `fitz`), scikit-learn (TF-IDF), NetworkX (prerequisite DAG), optional local ONNX MiniLM embeddings (`embedding_service.py`) |
+| **External AI (Opt-in)** | Google Gen AI Python SDK (`google-genai`), default model `gemini-3.5-flash-lite` (configurable via `GEMINI_MODEL`), server-side `GEMINI_API_KEY` only |
+
+## 3. Repository Structure
 
 ```text
-AI-Study-Pal-V2/
-├── .github/workflows/ci.yml
+AI-Study-Pal-V2-glass-v4/
 ├── backend/
 │   ├── app/
-│   │   ├── __init__.py          # App factory, CORS, LoginManager, CSRF, Limiter, Blueprints
-│   │   ├── config.py            # Config classes & production secret/CORS validation
-│   │   ├── extensions.py        # db, migrate, login_manager, csrf, limiter, cors
-│   │   ├── models/              # SQLAlchemy models (17 tables)
-│   │   ├── routes/              # REST API Blueprints (/api/*)
-│   │   └── services/            # PDF, NLP, Gap, PYQ, Quiz, Weakness, Planner, Viva, SM-2, AI
-│   ├── migrations/              # Alembic database migrations
-│   ├── tests/                   # 18 pytest modules (49 tests)
-│   ├── requirements.txt
-│   └── run.py
+│   │   ├── __init__.py          # Flask app factory (create_app)
+│   │   ├── config.py            # Environment config (never commit .env)
+│   │   ├── extensions.py        # db, migrate, login_manager, csrf, limiter
+│   │   ├── models/              # SQLAlchemy ORM models (11 domain files)
+│   │   ├── routes/              # Flask blueprints under /api/* (14 files)
+│   │   └── services/            # Pure domain, NLP, RAG, and AI engines (18 files)
+│   ├── migrations/versions/     # 13 non-destructive Alembic revisions
+│   ├── tests/                   # Pytest unit, regression, Postgres integration & e2e_server.py
+│   └── run.py                   # Dev server entrypoint (http://127.0.0.1:5000)
 ├── frontend/
+│   ├── index.html               # Pre-paint theme CSS & inline theme init script
+│   ├── playwright.config.js     # 4 projects: desktop/mobile × dark/light
 │   ├── src/
-│   │   ├── api/                 # Fetch client + per-module API modules
+│   │   ├── api/                 # Feature API wrappers using client.js
 │   │   ├── components/
-│   │   │   ├── dashboard/       # Sidebar, Header, NavIcon (Lucide), AnalyticsOverview
-│   │   │   ├── motion/          # ScrollPrimitives (Aurora, SplitText, ContainerScroll, Ticker)
-│   │   │   ├── ui/              # DesignPrimitives (SurfaceCard, SectionHeader, ModalShell)
-│   │   │   └── <module>/        # materials, syllabus, pyq, quizzes, planner, viva, revision, subjects, settings
-│   │   ├── config/navigation.js # Grouped sidebar nav definitions
+│   │   │   ├── dashboard/       # AnalyticsOverview, DashboardHeader, Sidebar, NavIcon, etc.
+│   │   │   ├── materials/       # MaterialsSection, UploadDocumentModal, DocumentPreviewModal
+│   │   │   ├── mentor/          # MentorSection, MentorMessageContent
+│   │   │   ├── motion/          # ScrollPrimitives
+│   │   │   ├── planner/         # PlannerSection
+│   │   │   ├── pyq/             # PyqAnalyzerSection
+│   │   │   ├── quizzes/         # QuizzesSection, WeaknessPanel
+│   │   │   ├── revision/        # RevisionSection
+│   │   │   ├── settings/        # SettingsSection
+│   │   │   ├── subjects/        # SubjectsSection + CRUD modals
+│   │   │   ├── syllabus/        # SyllabusAnalyzerSection
+│   │   │   ├── ui/              # Glass primitives + DayNightToggle, EyeFollow,
+│   │   │   │                    # DynamicIslandNav, NewtonCradleLoader, TaffyUploadButton, AiOptInBar
+│   │   │   └── viva/            # VivaSection
 │   │   ├── context/             # AuthContext, ThemeContext
-│   │   └── pages/               # LandingPage (/), LoginPage (/login), SignupPage (/signup), DashboardPage (/dashboard/*)
-│   ├── index.html
-│   └── package.json
-├── docker-compose.yml
-├── AGENTS.md
-├── PROJECT_CONTEXT.md
-├── DEVELOPMENT_PROGRESS.md
-├── NEXT_STEPS.md
-└── SETUP.md
+│   │   ├── hooks/               # useSyllabusTopicOptions
+│   │   ├── lib/                 # motion.js, motion-features.js (domMax)
+│   │   ├── pages/               # LandingPage, LoginPage, SignupPage, DashboardPage
+│   │   └── test/                # Vitest unit tests
+│   └── e2e/                     # academic-workflows.spec.js, ai-mentor.spec.js
+├── AGENTS.md                    # Entry rules for all coding agents
+├── AI_HANDOFF.md                # Concise resume card
+├── CURRENT_STATUS.md            # Active checkpoint, known issues, next step
+├── PROJECT_CONTEXT.md           # This file
+├── DEVELOPMENT_HISTORY.md       # Completed phases & architectural decisions
+├── DESIGN_SYSTEM.md             # Visual tokens & animation inventory
+├── TESTING_GUIDE.md             # Exact commands & verified results
+└── ROADMAP.md                   # Future phases
 ```
 
-## 3. Database Schema & Relationships (PostgreSQL)
+## 4. Database Schema & Migrations
 
-- `users`: `id`, `name`, `email` (unique, indexed), `password_hash`, `default_daily_hours`, `default_quiz_difficulty`, `external_ai_consent`, `created_at`, `updated_at`.
-- `subjects`: `id`, `user_id` -> `users.id`, `name`, `subject_code`, `semester`, `description`, timestamps.
-- `study_documents` & `document_pages`: `id`, `user_id`, `subject_id`, `title`, `category` (`syllabus`, `notes`, `pyq`), `stored_filename`, `processing_status`, `page_count`; child `document_pages` stores `page_number` and `text_content`.
-- `syllabus_analyses` & `syllabus_topics`: `id`, `user_id`, `subject_id`, `syllabus_document_id`, `overall_coverage`, `covered_count`, `partial_count`, `missing_count`; child `syllabus_topics` stores `unit_name`, `topic_name`, `status`, `coverage_score`, `matched_references`, `recommendation`.
-- `pyq_analyses` & `pyq_questions`: `id`, `user_id`, `subject_id`, `analysis_summary`; child `pyq_questions` stores `exam_year`, `marks`, `topic_name`, `unit_name`, `question_text`, `cluster_id`.
-- `quiz_question_bank`, `quiz_attempts`, `quiz_responses`: stores manual & source-grounded MCQs, timed attempts, per-question responses, and scores.
-- `topic_prerequisites`: `id`, `user_id`, `subject_id`, `topic_name`, `prerequisite_topic`.
-- `study_plans` & `study_plan_tasks`: `id`, `user_id`, `subject_id`, `exam_date`, `daily_hours`, `survival_mode`; child tasks store `scheduled_date`, `topic_name`, `duration_hours`, `status`, `priority_reason`.
-- `viva_sessions` & `viva_turns`: interactive viva session metadata and turn-by-turn Q&A + rubric scores/feedback.
-- `revision_cards` & `revision_logs`: SM-2 state (`easiness_factor`, `interval_days`, `repetitions`, `next_review_date`) and review history.
+13 non-destructive Alembic revisions in `backend/migrations/versions/` (head: `2b8e4c7a9103`):
 
-## 4. API Endpoints (`/api/*`)
+| Revision | Table(s) / Change |
+|---|---|
+| `1ee3dcae15d5` | `users` (auth, `external_ai_consent`) |
+| `d5533c2f2b7c` | `subjects` (per-user courses) |
+| `f749fd514a0c` | `study_documents`, `document_pages` (page-preserved PDF text & category) |
+| `9d803833041e` | `syllabus_analyses`, `syllabus_topics` |
+| `532120e8cebc` | `pyq_analyses`, `pyq_questions` |
+| `f1d77458e7f2` | `quiz_question_bank`, `quiz_attempts`, `quiz_responses` |
+| `a3fc2bec30e6` | `topic_prerequisites` |
+| `ff4c49f6fa2f` | `study_plans`, `study_plan_tasks` |
+| `aefe600f19ed` | `viva_sessions`, `viva_turns` |
+| `26e51d30fc83` | `revision_cards`, `revision_logs` (SM-2 scheduling) |
+| `0c49e46262ce` | Study preferences columns on `users` |
+| `15a7c9e2b401` | Allow unscheduled `study_plan_tasks` (nullable date) |
+| `2b8e4c7a9103` | `mentor_conversations`, `mentor_messages`, `mentor_usage` |
 
-- **Health**: `GET /api/health`, `GET /api/health/db`
-- **Auth**: `GET /api/auth/csrf-token`, `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`, `GET /api/auth/preferences`, `PATCH /api/auth/preferences`
-- **Subjects**: `GET/POST /api/subjects`, `GET/PATCH/DELETE /api/subjects/<subject_id>`
-- **Documents**: `GET/POST /api/documents`, `GET/DELETE /api/documents/<document_id>`, `GET /api/documents/<document_id>/download`, `GET /api/documents/<document_id>/preview`
-- **Syllabus**: `POST /api/syllabus/extract`, `POST /api/syllabus/analyze`, `GET /api/syllabus/analyses`, `GET/DELETE /api/syllabus/analyses/<analysis_id>`
-- **PYQ**: `POST /api/pyq/analyze`, `GET /api/pyq/analyses`, `GET/DELETE /api/pyq/analyses/<analysis_id>`, `PATCH /api/pyq/questions/<question_id>`
-- **Quizzes**: `GET/POST /api/quizzes/questions`, `POST /api/quizzes/start`, `POST /api/quizzes/attempts/<attempt_id>/submit`, `GET /api/quizzes/attempts`, `GET /api/quizzes/attempts/<attempt_id>`
-- **Weakness**: `GET /api/weakness/subjects/<subject_id>/analysis`, `POST /api/weakness/prerequisites`, `DELETE /api/weakness/prerequisites/<prereq_id>`
-- **Planner**: `GET/POST /api/planner/plans`, `PATCH /api/planner/tasks/<task_id>`, `POST /api/planner/plans/<plan_id>/reschedule`, `DELETE /api/planner/plans/<plan_id>`
-- **Viva**: `GET/POST /api/viva/sessions`, `POST /api/viva/sessions/<session_id>/answer`, `POST /api/viva/sessions/<session_id>/complete`
-- **Revision**: `GET /api/revision/queue`, `POST /api/revision/cards`, `POST /api/revision/cards/generate`, `POST /api/revision/cards/<card_id>/review`, `DELETE /api/revision/cards/<card_id>`
-- **Analytics & AI**: `GET /api/analytics/overview`, `GET /api/ai/status`, `POST /api/ai/ask`, `POST /api/ai/search`
+All user-owned entities enforce `user_id == current_user.id` ownership checks and return `404` on cross-user access.
 
-## 5. Authentication & Security Flow
+## 5. Backend API Endpoints (`/api/*`)
 
-1. Frontend calls `GET /api/auth/csrf-token` and attaches `X-CSRFToken` on state-changing requests (`credentials: "include"`).
-2. `POST /api/auth/login` (rate-limited) verifies Werkzeug password hash and sets an `HttpOnly`, `SameSite=Lax` (`Secure` in production) Flask-Login session cookie.
-3. Protected routes use `@login_required` and scope all SQLAlchemy queries by `current_user.id`.
+- **Health (`health.py`):** `GET /api/health`, `GET /api/health/db`
+- **Auth (`auth.py`):** `GET /api/auth/csrf-token`, `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`, `GET|PATCH /api/auth/preferences`
+- **Subjects (`subjects.py`):** `GET|POST /api/subjects`, `GET|PATCH|DELETE /api/subjects/<id>`
+- **Documents (`documents.py`):** `GET|POST /api/documents`, `GET|DELETE /api/documents/<id>`, `GET /api/documents/<id>/download`, `GET /api/documents/<id>/preview`
+- **Syllabus (`syllabus.py`):** `POST /api/syllabus/extract`, `POST /api/syllabus/analyze`, `GET /api/syllabus/analyses`, `GET|DELETE /api/syllabus/analyses/<id>`
+- **PYQ (`pyq.py`):** `POST /api/pyq/analyze`, `GET /api/pyq/analyses`, `GET|DELETE /api/pyq/analyses/<id>`, `PATCH /api/pyq/questions/<id>`
+- **Quizzes (`quizzes.py`):** `GET|POST /api/quizzes/questions`, `POST /api/quizzes/start`, `POST /api/quizzes/attempts/<id>/submit`, `GET /api/quizzes/attempts`, `GET /api/quizzes/attempts/<id>`
+- **Weakness (`weakness.py`):** `GET /api/weakness/subjects/<id>/analysis`, `POST /api/weakness/prerequisites`, `DELETE /api/weakness/prerequisites/<id>`
+- **Planner (`planner.py`):** `GET|POST /api/planner/plans`, `PATCH /api/planner/tasks/<id>`, `POST /api/planner/plans/<id>/reschedule`, `DELETE /api/planner/plans/<id>`
+- **Viva (`viva.py`):** `GET|POST /api/viva/sessions`, `POST /api/viva/sessions/<id>/answer`, `POST /api/viva/sessions/<id>/complete`
+- **Revision (`revision.py`):** `GET /api/revision/queue`, `POST /api/revision/cards`, `POST /api/revision/cards/generate`, `POST /api/revision/cards/<id>/review`, `DELETE /api/revision/cards/<id>`
+- **Analytics (`analytics.py`):** `GET /api/analytics/overview`
+- **AI Search/Ask (`ai.py`):** `GET /api/ai/status`, `POST /api/ai/ask`, `POST /api/ai/search`
+- **AI Mentor (`mentor.py`):** `GET /api/mentor/status`, `GET|POST /api/mentor/conversations`, `GET|PATCH|DELETE /api/mentor/conversations/<id>`, `POST /api/mentor/conversations/<id>/context-preview`, `POST /api/mentor/conversations/<id>/messages` (SSE streaming), `POST /api/mentor/conversations/<id>/messages/<msg_id>/{stop,retry,continue}`
 
-## 6. NLP Algorithms & Scoring Formulas
+## 6. AI & Domain Services (`backend/app/services/`)
 
-- **Syllabus Extraction (`nlp_service.py`)**: Parses `Unit X:` and `Unit Number: X` / `Title:` / `Content Summary:` blocks, rejoins hyphenated line breaks (`UV-\nEPROM`), preserves category-qualified single-letter topics (`Latches: D`, `Latches: T`), and stops before Books/Practical/CO-PO sections.
-- **Keyword & TF-IDF Matching (`nlp_service.py`)**: `_stem_token()` normalizes plurals (`Adders` -> `adder`, `K-maps` -> `k-map`), splits hyphenated sub-terms (`UV-EPROM` -> `eprom` at `0.7` partial credit), and powers both `keyword_overlap_score()` and `TfidfVectorizer`.
-- **Syllabus Coverage Formula (`syllabus_analyzer.py`)**:
-  - `raw_score(t, c) = min(1.0, 0.55 * semantic_sim + 0.45 * keyword_overlap)`
-  - Chunks detected as assignments/question sheets (`is_assignment_or_question_chunk`) cannot grant `"covered"` status; assignment-only matches are marked `status="partial"`, `coverage_type="assignment_mention"`, capped at `0.39`.
-  - Explanatory thresholds: `covered >= 0.45`, `partial >= 0.20`, `missing < 0.20`.
-  - Summary: `overall_coverage = round((sum(coverage_score) / total_topics) * 100, 1)`; `covered_rate = round((covered_count / total_topics) * 100, 1)`.
-- **PYQ Classification (`pyq_analyzer.py`)**: Combines stemmed TF-IDF (`0.40`), full-question keyword overlap (`0.45`), and first-sentence overlap (`0.15`), with a `0.85` multiplier on generic qualifier topics (`Concepts`, `Basics`, `Overview`).
-- **Quiz Generation (`quiz_generator.py`)**: Skips assignment/question-sheet chunks and header/imperative lines; returns `[]` when explanatory prose is insufficient.
-
-## 7. Frontend Design System
-
-- **Palette (Dark Primary)**: Background `#080B14`, Secondary `#0D1220`, Surface Cards `#111827`, Primary Accent `#6366F1`, Secondary Accent `#A78BFA`, Success `#34D399`, Primary Text `#F8FAFC`, Secondary Text `#A1A9BC` (plus Light Theme via `data-theme="light"`).
-- **Typography & Icons**: `Space Grotesk` headings, `Inter` body text, `lucide-react` icons.
-- **Motion**: Framer Motion with `<MotionConfig reducedMotion="user">`, compositor-only `transform`/`opacity` animations (`120-200ms` interactions, `400-600ms` reveals).
+| Service | Responsibility |
+|---|---|
+| `pdf_extractor.py`, `document_storage.py` | Page-preserved PDF extraction (PyMuPDF) and private file storage outside web root |
+| `nlp_service.py`, `embedding_service.py` | Chunking, keyword overlap, TF-IDF similarity, optional local ONNX MiniLM embeddings |
+| `evidence_selector.py` | Content-aware passage classification (`explanatory_notes`, `worked_example`, `solved_question`, `unsolved_question`, `syllabus_list`, `metadata`), declarative prose filter, solved-PYQ answer extraction |
+| `topic_matcher.py` | Canonical syllabus topic matching, alias expansion, and punctuation-safe deduplication |
+| `syllabus_analyzer.py` | Unit/topic extraction (preserves terms like `8085`, `Excess-3`, `3NF`) and weighted coverage analysis |
+| `pyq_analyzer.py` | Multi-line question parsing, marks/year extraction, repeated concept clustering, topic disambiguation |
+| `weakness_engine.py` | Authoritative `classify_mastery_status` (`MIN_QUESTIONS_FOR_STRONG = 3`) shared with `analytics.py`, plus NetworkX prerequisite DAG |
+| `quiz_generator.py` | Quality-controlled offline and optional Gemini MCQ generation |
+| `viva_engine.py` | Grounded non-repetitive Viva question generation, offline heuristic grading (negation/paraphrase/contradiction), optional Gemini rubric grading |
+| `sm2.py` | SM-2 spaced repetition intervals + evidence-filtered offline & Gemini flashcard generation |
+| `planner_engine.py` | Prerequisite-ordered scheduling, exam-day exclusion, Survival Mode, priority labels (`High`/`Medium`/`Low`), missed-task rescheduling |
+| `mentor_context.py`, `mentor_service.py` | Per-user/subject RAG context builder (notes, syllabus gaps, PYQs, quizzes, plan, revision) with categorized source labels & streaming fallback |
+| `gemini_provider.py`, `ai_service.py`, `ai_quota.py` | Google Gen AI SDK wrapper (`gemini-3.5-flash-lite`), SSE streaming, timeouts, and shared daily quota (`50` user / `450` global) |

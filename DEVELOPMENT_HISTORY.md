@@ -1,0 +1,39 @@
+# AI Study Pal V2 — Development History
+
+## Branch Lineage (Key Milestones)
+
+| Phase | Branch | Key Commit | Summary |
+|---|---|---|---|
+| V2 Foundation & Auth | `v2-development` | `fe0c167` | Flask factory, PostgreSQL, auth/CSRF, subjects, materials, scroll-animated landing page |
+| Core Correctness & Testing | `fix/core-correctness` | `854419f` | Private PDF cleanup retry, testing infrastructure, Playwright baseline |
+| Academic Intelligence | `feature/academic-intelligence` / `fix/academic-reliability` | `a1d33d8` / `44dcff4` | Phase 3 & 3.1 benchmarks and reliability regression tests |
+| Semantic & Neural Embeddings | `feature/semantic-intelligence` / `feature/neural-embeddings` | `e66f9d0` / `c6504b0` | Optional local ONNX MiniLM semantic embeddings & benchmark docs |
+| Glassmorphism UI Redesign | `feature/premium-ui-redesign` / `feature/glassmorphism-ui` | `fdca76d` / `959c09e` | Dark/light design tokens, glass surfaces, ambient mesh, light modals |
+| **Phase 5 & 5.2 — AI Mentor** | `feature/ai-mentor` | `9b21915` *(pushed)* | Gemini SDK integration (`gemini-3.5-flash-lite`), SSE streaming, RAG context, multi-turn history, stop/retry/continue, Markdown/KaTeX, quotas |
+| **Phase 6 & 6.1 — Academic Quality** | `feature/academic-quality` | `d23004d` *(pushed)* | `topic_matcher.py`, centralized `ai_quota.py` (50/450), Viva/Quiz/Revision Gemini opt-in, PYQ disambiguation, Planner exam-day exclusion, Syllabus accordions, theme contrast fixes, syllabus list-number cleanup, Mentor source labels |
+| **Phase 7A — Micro-Interactions** | `feature/premium-microinteractions` | `b003549` | `DayNightToggle`, `NewtonCradleLoader`, `EyeFollow`, `DynamicIslandNav` |
+| **Phase 7A.1 — Polish & Mastery Unification** | `feature/premium-microinteractions` | `df569a8` *(pushed)* | Pre-paint dark background CSS fix (zero white flash), Dynamic Island elastic breathing, light-mode eye outline, unified `classify_mastery_status`, deterministic E2E login selector fix |
+| **Phase 7B.1 — Taffy Upload Button** | `feature/taffy-upload` | `d22db78` *(local)* | Deformable SVG Bézier membrane `TaffyUploadButton` integrated into `UploadDocumentModal` |
+| **Phase 7B.2 — Source Intelligence & Mobile Composer** | `feature/academic-source-intelligence` | `3e38ae6` *(local, current)* | Centralized content-aware `evidence_selector.py` wired into Viva & Smart Revision, mobile AI Mentor composer placeholder fix, 16 unseen-subject regression tests |
+
+## Notable Bugs Discovered & Fixed
+
+1. **Deprecated Gemini model (`gemini-2.5-flash` → 404):** Switched configurable default `GEMINI_MODEL` to `gemini-3.5-flash-lite`.
+2. **AI Mentor follow-up stream interruption:** Fixed multi-turn serialization, DB session handling during SSE streaming, and incorrect fallback badge on failed responses (`feature/ai-mentor`).
+3. **Syllabus topic list numbering leaked into names (`RAM - Static and Dynamic 5`):** Fixed boundary stripping while preserving real numerical terms (`8085`, `Excess-3`, `3NF`, `IPv4`, `RAID 5`) in `nlp_service.py` (Phase 6.1).
+4. **Mastery classification mismatch (Dashboard `Strong` vs Weakness `Developing` for 1/1 = 100%):** Extracted shared `classify_mastery_status(accuracy_percent, total_questions)` with `MIN_QUESTIONS_FOR_STRONG = 3` in `weakness_engine.py`, reused in `analytics.py`, and updated `AnalyticsOverview.jsx` copy (`e34acbf`).
+5. **Pre-mount white flash on dark reload:** Added synchronous `<style>` theme background colors (`#070a14` dark, `#eef2ff` light) in `frontend/index.html` before the theme-init script (`96764b8`).
+6. **Light-mode transitional `.bg-slate-900` / `.text-white` overrides:** Turned `EyeFollow` pupils white (`b003549`) and `TaffyUploadButton` text dark (`d22db78`) in light mode. Fixed with explicit inline colors (`#0f172a` for pupils, `#ffffff` for Taffy text).
+7. **Signup-to-login Playwright transition race:** Both `/signup` and `/login` share `label="Email address"`; updated `academic-workflows.spec.js` and `ai-mentor.spec.js` to wait for `"Sign in to your account"` heading and target `#login-email` / `#login-password` (`df569a8`).
+8. **Upload modal reset cancelling Taffy success state:** Refreshing `subjects` in `MaterialsSection.fetchAll()` after upload created a new array reference, re-running the modal reset `useEffect`. Changed reset to fire only when `isOpen` transitions to `true`, with a separate default-subject selector effect (`d22db78`).
+9. **Viva citing PYQs & Smart Revision revealing PYQ questions:** `viva.py` and `revision.py` did not pass `doc.category`, and `sm2.py` didn't filter period-ended exam imperatives. Resolved with centralized content-aware `evidence_selector.py` (`b52897f`).
+10. **Mobile AI Mentor placeholder clipping:** `rows={1}` + inline `scrollHeight` ignored wrapped 2-line placeholder text when `draft === ""`. Fixed with `rows={2}`, `min-h-[60px] sm:min-h-[48px]`, and clearing inline `style.height` when empty (`a552648`).
+
+## Key Architectural Decisions
+
+- **Local-first core, opt-in Gemini:** External AI is strictly behind `external_ai_consent` and centralized daily quotas (`ai_quota.py`: `50` user / `450` global).
+- **Content-aware evidence selection:** Passage classification checks actual text structure rather than trusting filenames or category labels alone.
+- **Single mastery rule:** `MIN_QUESTIONS_FOR_STRONG = 3` is defined once in `weakness_engine.py` and reused by both Weakness Detection and Dashboard Analytics.
+- **Real XHR upload progress:** `TaffyUploadButton` wraps the existing `uploadDocument` `XMLHttpRequest` transport without altering validation or adding artificial delays.
+- **GPU-composited / `LazyMotion` animations:** App uses `domMax` via `LazyMotion` and `<MotionConfig reducedMotion="user">`; components always use `m.*` (not `motion.*`).
+- **Safety backup branches:** Local `backup-*` branches are kept strictly local and never pushed to GitHub.
