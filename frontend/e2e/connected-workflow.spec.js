@@ -252,27 +252,47 @@ test("strict connected DECA academic workflow with zero empty-form false positiv
     await snap("11-flashcard-reviewed.jpg", "Smart Revision Reviewed & Scheduled");
   }
 
-  // 9. Real Study Planner (dynamic future date, generate, complete task, persist across reload)
+  // 9. Real Study Planner (dynamic future date, generate, complete task via checkbox, persist across reload)
   await page.getByRole("button", { name: "Study Planner" }).click();
-  const examDate = getLocalFutureDateIso(7);
+  const examDate = getLocalFutureDateIso(10); // > 7 days so Survival Mode is not auto-activated
   await page.locator("#planner-exam-date").fill(examDate);
   await expect(page.locator("#planner-exam-date")).toHaveValue(examDate);
   await page.locator("#planner-daily-hours").fill("3");
   await page.getByRole("button", { name: /Generate Study Plan/i }).click();
+  await expect(page.getByText(/0\/\d+ completed \(0%\)/)).toBeVisible();
   await expect(page.getByText(/High|Medium|Low/).first()).toBeVisible();
   await snap("12-planner-generated.jpg", "Generated Study Plan");
-  const completeTaskBtn = page.getByRole("button", { name: /Mark Done|Complete/i }).first();
-  if (await completeTaskBtn.isVisible().catch(() => false)) {
-    await completeTaskBtn.click();
-    await page.waitForTimeout(500);
-  }
-  await snap("13-planner-completed.jpg", "Completed Study Planner Task");
 
-  // 10. Populated Dashboard (Light + Dark + SVG Trend Chart)
+  // Strictly click the first scheduled task checkbox and verify API + state + reload persistence
+  const planSection = page.locator("section").filter({ hasText: /Reschedule Missed Tasks/ });
+  const taskCheckbox = planSection.locator("input[type='checkbox']").first();
+  await expect(taskCheckbox).toBeVisible();
+  await expect(taskCheckbox).not.toBeChecked();
+  const patchPromise = page.waitForResponse(
+    (res) => res.url().includes("/api/planner/tasks/") && res.request().method() === "PATCH"
+  );
+  await taskCheckbox.click();
+  const patchRes = await patchPromise;
+  expect(patchRes.status()).toBe(200);
+  await expect(taskCheckbox).toBeChecked();
+  await expect(page.getByText(/1\/\d+ completed \([1-9]\d*%\)/)).toBeVisible();
+  await snap("13-planner-completed.jpg", "Completed Study Planner Task (1 completed)");
+
+  // Reload and verify completed task persists!
+  await page.reload();
+  await expect(page.getByText(/1\/\d+ completed \([1-9]\d*%\)/)).toBeVisible();
+  const persistedCheckbox = page.locator("section").filter({ hasText: /Reschedule Missed Tasks/ }).locator("input[type='checkbox']").first();
+  await expect(persistedCheckbox).toBeChecked();
+
+  // 10. Populated Dashboard (Light + Dark + Matching Progress + Fully Visible SVG Trend Chart)
   await page.getByRole("button", { name: "Dashboard" }).click();
-  await expect(page.getByText(/33\.1%|Weighted Syllabus Coverage/i).first()).toBeVisible();
-  await expect(page.getByRole("img", { name: /Quiz accuracy trend across 2 attempts/i })).toBeVisible();
-  await snap("14-dashboard-populated-light.jpg", "Populated Dashboard (Light) with Trend Chart");
+  await expect(page.getByText(/Weighted Syllabus Coverage/i).first()).toBeVisible();
+  await expect(page.getByText(/[1-9]\d*%/)).not.toHaveCount(0);
+  const trendChart = page.getByRole("img", { name: /Quiz accuracy trend across 2 attempts/i });
+  await expect(trendChart).toBeVisible();
+  await snap("14-dashboard-populated-light.jpg", "Populated Dashboard (Light) with Matching Progress");
+  await trendChart.scrollIntoViewIfNeeded();
+  await snap("14b-dashboard-trend-graph.jpg", "Quiz Accuracy Trend Graph");
   await page.getByRole("switch").first().click();
   await page.waitForTimeout(400);
   await snap("15-dashboard-populated-dark.jpg", "Populated Dashboard (Dark)");

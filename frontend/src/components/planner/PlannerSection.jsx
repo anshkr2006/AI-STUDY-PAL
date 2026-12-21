@@ -364,7 +364,7 @@ export function PlannerSection() {
                         type="checkbox"
                         checked={done}
                         onChange={() => handleToggleTask(task)}
-                        className="mt-1 accent-indigo-500"
+                        className="mt-1 accent-[#073DF3]"
                       />
                       <div>
                         <p
