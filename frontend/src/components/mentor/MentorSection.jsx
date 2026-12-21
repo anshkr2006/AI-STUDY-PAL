@@ -137,10 +137,14 @@ export function MentorSection() {
     };
   }, [loadBootstrap]);
 
-  // Auto-resize composer textarea
+  // Auto-resize composer textarea (keep CSS min-height intact when empty so mobile placeholder never clips)
   useEffect(() => {
     const el = textareaRef.current;
     if (!el) return;
+    if (!draft) {
+      el.style.height = "";
+      return;
+    }
     el.style.height = "auto";
     el.style.height = `${Math.min(el.scrollHeight, 168)}px`;
   }, [draft]);
@@ -1150,13 +1154,13 @@ export function MentorSection() {
           <div className="mx-auto max-w-4xl flex items-end gap-2">
             <textarea
               ref={textareaRef}
-              rows={1}
+              rows={2}
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder="Ask in English, Hindi, or Hinglish…"
               aria-label="Message AI Mentor"
-              className="flex-1 min-w-0 resize-none rounded-2xl border border-border-token bg-surface px-3.5 py-2.5 text-sm text-text-primary placeholder:text-text-muted focus:border-accent focus:outline-none max-h-44"
+              className="flex-1 min-w-0 min-h-[60px] sm:min-h-[48px] resize-none rounded-2xl border border-border-token bg-surface px-3.5 py-2.5 text-sm leading-snug text-text-primary placeholder:text-text-muted focus:border-accent focus:outline-none max-h-44 overflow-y-auto"
             />
             {isStreaming ? (
               <button
