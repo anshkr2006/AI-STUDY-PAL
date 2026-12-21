@@ -184,10 +184,10 @@ export function TaffyUploadButton({
         // 260..540ms: PDF drops into membrane pocket and clips inside
         // 540..760ms: membrane snaps shut with damped elastic overshoot
         const t = Math.min(1, elapsed / 760);
-        let stretchTop = 0;
+        let stretchTop;
         let topSpread = 52;
-        let docY = -36;
-        let docOpacity = 1;
+        let docY;
+        let docOpacity;
         let docScale = 1;
         let squashY = 0;
 

@@ -1,7 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { uploadDocument } from "../../api/documents";
+import { TaffyUploadButton } from "../ui/TaffyUploadButton";
 
 const MAX_SIZE_BYTES = 20 * 1024 * 1024;
+const ABSORB_MS = 720;
+const SUCCESS_HOLD_MS = 900;
 
 export function UploadDocumentModal({ isOpen, subjects, onClose, onUploaded }) {
   const [subjectId, setSubjectId] = useState("");
@@ -10,43 +13,82 @@ export function UploadDocumentModal({ isOpen, subjects, onClose, onUploaded }) {
   const [file, setFile] = useState(null);
   const [progress, setProgress] = useState(0);
   const [isUploading, setIsUploading] = useState(false);
+  const [taffyState, setTaffyState] = useState("idle"); // idle | absorbing | uploading | success | error
   const [error, setError] = useState("");
 
+  const mountedRef = useRef(true);
+  const inFlightRef = useRef(false);
+  const absorbTimerRef = useRef(0);
+  const closeTimerRef = useRef(0);
+  const uploadDoneRef = useRef(false);
+
+  const clearTimers = () => {
+    if (absorbTimerRef.current) {
+      window.clearTimeout(absorbTimerRef.current);
+      absorbTimerRef.current = 0;
+    }
+    if (closeTimerRef.current) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = 0;
+    }
+  };
+
   useEffect(() => {
-    if (!isOpen) return;
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      clearTimers();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen) {
+      clearTimers();
+      inFlightRef.current = false;
+      uploadDoneRef.current = false;
+      return;
+    }
+    clearTimers();
+    inFlightRef.current = false;
+    uploadDoneRef.current = false;
     setSubjectId(subjects[0]?.id ? String(subjects[0].id) : "");
     setCategory("notes");
     setTitle("");
     setFile(null);
     setProgress(0);
+    setIsUploading(false);
+    setTaffyState("idle");
     setError("");
   }, [isOpen, subjects]);
 
   useEffect(() => {
     if (!isOpen) return undefined;
     const onKey = (e) => {
-      if (e.key === "Escape" && !isUploading) onClose();
+      if (e.key === "Escape" && !isUploading && taffyState !== "success") onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [isOpen, isUploading, onClose]);
+  }, [isOpen, isUploading, taffyState, onClose]);
 
   if (!isOpen) return null;
 
   const handleFileChange = (event) => {
     const selected = event.target.files?.[0] || null;
     setError("");
+    if (taffyState === "error") setTaffyState("idle");
     if (!selected) {
       setFile(null);
       return;
     }
     if (!selected.name.toLowerCase().endsWith(".pdf")) {
       setError("Only PDF files (.pdf) are allowed.");
+      setTaffyState("error");
       setFile(null);
       return;
     }
     if (selected.size > MAX_SIZE_BYTES) {
       setError("File size must be 20 MB or smaller.");
+      setTaffyState("error");
       setFile(null);
       return;
     }
@@ -55,33 +97,68 @@ export function UploadDocumentModal({ isOpen, subjects, onClose, onUploaded }) {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    if (inFlightRef.current || taffyState === "success") return;
+
     setError("");
 
     if (!subjectId) {
       setError("Please select a subject first.");
+      setTaffyState("error");
       return;
     }
     if (!file) {
       setError("Please select a PDF file to upload.");
+      setTaffyState("error");
       return;
     }
 
+    clearTimers();
+    inFlightRef.current = true;
+    uploadDoneRef.current = false;
     setIsUploading(true);
     setProgress(0);
+    setTaffyState("absorbing");
+
+    // Advance from absorption into liquid transfer bulge once the membrane closes
+    absorbTimerRef.current = window.setTimeout(() => {
+      if (!mountedRef.current || uploadDoneRef.current) return;
+      setTaffyState("uploading");
+    }, ABSORB_MS);
+
     try {
       const res = await uploadDocument({
         file,
         subjectId,
         category,
         title,
-        onProgress: setProgress,
+        onProgress: (pct) => {
+          if (mountedRef.current) setProgress(pct);
+        },
       });
+      uploadDoneRef.current = true;
+      clearTimers();
+      if (!mountedRef.current) return;
+
+      setProgress(100);
+      setTaffyState("success");
       onUploaded(res.document);
-      onClose();
+
+      // Keep the emerald flood + drawn checkmark visible briefly before closing
+      closeTimerRef.current = window.setTimeout(() => {
+        if (!mountedRef.current) return;
+        inFlightRef.current = false;
+        setIsUploading(false);
+        onClose();
+      }, SUCCESS_HOLD_MS);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Upload failed.");
-    } finally {
+      uploadDoneRef.current = true;
+      clearTimers();
+      inFlightRef.current = false;
+      if (!mountedRef.current) return;
+
       setIsUploading(false);
+      setTaffyState("error");
+      setError(err instanceof Error ? err.message : "Upload failed.");
     }
   };
 
@@ -90,7 +167,7 @@ export function UploadDocumentModal({ isOpen, subjects, onClose, onUploaded }) {
       <div
         style={{ backgroundColor: "var(--modal-overlay)" }}
         className="fixed inset-0 backdrop-blur-[8px]"
-        onClick={() => !isUploading && onClose()}
+        onClick={() => !isUploading && taffyState !== "success" && onClose()}
         aria-hidden="true"
       />
 
@@ -98,7 +175,7 @@ export function UploadDocumentModal({ isOpen, subjects, onClose, onUploaded }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="upload-doc-title"
-        className="glass-modal relative z-10 w-full max-w-lg rounded-3xl p-6"
+        className="glass-modal relative z-10 w-full max-w-lg rounded-3xl p-6 overflow-visible"
       >
         <div className="flex items-center justify-between border-b border-border-token pb-4">
           <h2 id="upload-doc-title" className="text-lg font-semibold text-text-primary">
@@ -107,7 +184,7 @@ export function UploadDocumentModal({ isOpen, subjects, onClose, onUploaded }) {
           <button
             type="button"
             onClick={onClose}
-            disabled={isUploading}
+            disabled={isUploading || taffyState === "success"}
             aria-label="Close upload modal"
             className="rounded-lg p-1.5 text-text-muted hover:bg-[var(--glass-bg-subtle)] hover:text-text-primary cursor-pointer"
           >
@@ -121,7 +198,7 @@ export function UploadDocumentModal({ isOpen, subjects, onClose, onUploaded }) {
         {error && (
           <div
             role="alert"
-            className="mt-4 rounded-lg border border-rose-300 dark:border-rose-500/35 bg-rose-100 dark:bg-rose-100 dark:bg-rose-500/15 px-3.5 py-2.5 text-sm text-rose-800 dark:text-rose-300"
+            className="mt-4 rounded-lg border border-rose-300 dark:border-rose-500/35 bg-rose-100 dark:bg-rose-500/15 px-3.5 py-2.5 text-sm text-rose-800 dark:text-rose-300"
           >
             {error}
           </div>
@@ -204,45 +281,28 @@ export function UploadDocumentModal({ isOpen, subjects, onClose, onUploaded }) {
               type="file"
               accept=".pdf,application/pdf"
               onChange={handleFileChange}
-              className="w-full rounded-lg border border-dashed border-border-token bg-[var(--glass-bg-subtle)] px-3.5 py-3 text-sm text-text-muted file:mr-3 file:rounded-md file:border-0 file:bg-indigo-600 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-text-primary hover:file:bg-indigo-500 cursor-pointer"
+              className="w-full rounded-lg border border-dashed border-border-token bg-[var(--glass-bg-subtle)] px-3.5 py-3 text-sm text-text-muted file:mr-3 file:rounded-md file:border-0 file:bg-indigo-600 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-white hover:file:bg-indigo-500 cursor-pointer"
             />
           </div>
 
-          {isUploading && (
-            <div className="space-y-1.5">
-              <div className="flex justify-between text-xs text-text-muted">
-                <span>
-                  {progress < 100
-                    ? "Uploading PDF..."
-                    : "Extracting pages with PyMuPDF..."}
-                </span>
-                <span>{progress}%</span>
-              </div>
-              <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--glass-bg-subtle)]">
-                <div
-                  className="h-full bg-indigo-500 transition-[width] duration-150"
-                  style={{ width: `${progress}%` }}
-                />
-              </div>
-            </div>
-          )}
-
-          <div className="flex items-center justify-end gap-3 pt-2">
+          <div className="flex flex-wrap items-center justify-end gap-3 pt-6">
             <button
               type="button"
               onClick={onClose}
-              disabled={isUploading}
-              className="rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-4 py-2 text-sm font-medium text-text-muted hover:bg-[var(--glass-bg-subtle)] cursor-pointer"
+              disabled={isUploading || taffyState === "success"}
+              className="rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-4 py-2 text-sm font-medium text-text-muted hover:text-text-primary disabled:opacity-50 cursor-pointer"
             >
               Cancel
             </button>
-            <button
+            <TaffyUploadButton
               type="submit"
-              disabled={isUploading || subjects.length === 0}
-              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-60 cursor-pointer"
-            >
-              {isUploading ? "Processing..." : "Upload & Extract"}
-            </button>
+              status={taffyState}
+              progress={progress}
+              disabled={subjects.length === 0}
+              idleLabel="Upload & Extract"
+              errorLabel="Retry Upload"
+              successLabel="Uploaded"
+            />
           </div>
         </form>
       </div>
