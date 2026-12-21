@@ -265,6 +265,9 @@ export function AdaptivePracticeSection() {
 
   const topRec = recommendations[0] || null;
   const hasBankQuestions = recommendations.some((r) => r.available_bank_questions > 0);
+  const hasUploadedNotes = recommendations.some((r) => r.has_uploaded_notes);
+  const canPractice = hasBankQuestions || hasUploadedNotes;
+  const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
   const progressPct =
     session && session.actual_count > 0
       ? Math.round((session.answered_count / session.actual_count) * 100)
@@ -283,12 +286,13 @@ export function AdaptivePracticeSection() {
                 <Play className="h-3.5 w-3.5" aria-hidden="true" />
                 Resume Session ({activeSummary.answered_count}/{activeSummary.actual_count})
               </BlueprintButton>
-            ) : !session && hasBankQuestions ? (
+            ) : !session && canPractice ? (
               <BlueprintButton
                 variant="primary"
                 size="sm"
                 onClick={() => handleStart()}
                 disabled={busy}
+                title="Start an adaptive practice session using your highest-priority topics and available notes/bank questions."
               >
                 <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                 Start Adaptive Session
@@ -330,10 +334,31 @@ export function AdaptivePracticeSection() {
                     Concept Transfer Question
                   </span>
                 )}
+                {!currentItem.is_concept_transfer && currentItem.selection_group === "related_topic" && (
+                  <span className="inline-block rounded-full border border-white/30 bg-white/12 px-2.5 py-0.5 text-[10px] font-semibold text-white">
+                    Related Topic Practice
+                  </span>
+                )}
+                {currentItem.selection_group === "diagnostic" && (
+                  <span className="inline-block rounded-full border border-white/30 bg-white/12 px-2.5 py-0.5 text-[10px] font-semibold text-white">
+                    Diagnostic Check
+                  </span>
+                )}
+                {currentItem.selection_group === "retention" && (
+                  <span className="inline-block rounded-full border border-white/30 bg-white/12 px-2.5 py-0.5 text-[10px] font-semibold text-white">
+                    Retention Check
+                  </span>
+                )}
                 {currentItem.is_identical_retry && (
                   <span className="inline-block rounded-full border border-amber-300/40 bg-amber-500/20 px-2.5 py-0.5 text-[10px] font-semibold text-white">
                     Standard Retry
                   </span>
+                )}
+                {session.actual_count < session.requested_count && (
+                  <p className="text-[11px] text-amber-100">
+                    {plural(session.actual_count, "verified question")} available out of{" "}
+                    {session.requested_count} requested.
+                  </p>
                 )}
               </div>
               <div className="flex items-center gap-2 shrink-0">
@@ -421,10 +446,20 @@ export function AdaptivePracticeSection() {
                 {currentItem.explanation && (
                   <p className="text-xs text-white/90 break-words">{currentItem.explanation}</p>
                 )}
-                {currentItem.source_reference && (
+                {currentItem.source_reference && currentItem.source_reference.document_title && (
                   <p className="font-mono text-[11px] text-white/80">
-                    Source: {currentItem.source_reference.document_title} (p.{" "}
-                    {currentItem.source_reference.page_number})
+                    {currentItem.question_origin === "grounded_pdf"
+                      ? "Generated from notes: "
+                      : "Source: "}
+                    {currentItem.source_reference.document_title}
+                    {currentItem.source_reference.page_number
+                      ? ` (p. ${currentItem.source_reference.page_number})`
+                      : ""}
+                  </p>
+                )}
+                {!currentItem.source_reference?.document_title && currentItem.question_origin && (
+                  <p className="font-mono text-[11px] text-white/80">
+                    Origin: {currentItem.question_origin === "grounded_pdf" ? "Generated from uploaded notes" : "Question Bank"}
                   </p>
                 )}
                 {lastFeedback?.saved_to_mistake_notebook && (
@@ -461,7 +496,7 @@ export function AdaptivePracticeSection() {
                 Score: {session.correct_count}/{session.actual_count} ({session.score_percent}%)
               </h3>
               <p className="mt-1 text-sm text-text-muted">
-                {session.newly_recorded_mistakes} newly recorded mistake(s) added to your Mistake Notebook.
+                {plural(session.newly_recorded_mistakes, "newly recorded mistake")} added to your Mistake Notebook.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -562,7 +597,7 @@ export function AdaptivePracticeSection() {
               <Skeleton className="h-36 w-full rounded-2xl" />
               <Skeleton className="h-28 w-full rounded-2xl" />
             </div>
-          ) : !hasBankQuestions ? (
+          ) : !canPractice ? (
             <BlueprintPanel className="p-6">
               <BlueprintEmptyState
                 icon={<Brain className="h-5 w-5" aria-hidden="true" />}
@@ -727,12 +762,16 @@ export function AdaptivePracticeSection() {
                         </div>
                         <div className="flex items-center justify-between gap-2 pt-1">
                           <span className="text-[11px] text-text-muted">
-                            {rec.available_bank_questions} bank question(s)
+                            {rec.available_bank_questions > 0
+                              ? plural(rec.available_bank_questions, "bank question")
+                              : rec.has_uploaded_notes
+                              ? "Auto-generates from notes"
+                              : "No evidence yet"}
                           </span>
                           <BlueprintButton
                             variant="secondary"
                             size="sm"
-                            disabled={busy || rec.available_bank_questions === 0}
+                            disabled={busy || (rec.available_bank_questions === 0 && !rec.has_uploaded_notes)}
                             onClick={() =>
                               handleStart({
                                 subjectId: String(rec.subject_id),
