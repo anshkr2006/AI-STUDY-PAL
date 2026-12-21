@@ -12,6 +12,7 @@ from app.routes.auth import auth_bp
 from app.routes.documents import documents_bp
 from app.routes.health import health_bp
 from app.routes.mentor import mentor_bp
+from app.routes.mistakes import mistakes_bp
 from app.routes.planner import planner_bp
 from app.routes.pyq import pyq_bp
 from app.routes.quizzes import quizzes_bp
@@ -111,5 +112,6 @@ def create_app(config_class: type[Config] = Config) -> Flask:
     app.register_blueprint(analytics_bp, url_prefix="/api/analytics")
     app.register_blueprint(ai_bp, url_prefix="/api/ai")
     app.register_blueprint(mentor_bp, url_prefix="/api/mentor")
+    app.register_blueprint(mistakes_bp, url_prefix="/api/mistakes")
 
     return app
