@@ -4,9 +4,9 @@ Use this card to orient any new AI coding assistant in under 60 seconds without 
 
 ## Where You Are
 - **Repository:** `AI-Study-Pal-V2-glass-v4` (`https://github.com/anshkr2006/AI-STUDY-PAL.git`)
-- **Current local branch:** `feature/adaptive-learning-engine` (local only, branched from `feature/intelligent-mistake-notebook` @ `8541aab`)
-- **Latest completed work:** **Phase 8B.2 + Phase 8C — Adaptive Learning Engine** (`AdaptiveSession`/`AdaptiveSessionItem`, Alembic `4d7e2b9a15c8`, `adaptive_learning.py`, `/api/adaptive` API, Blueprint `AdaptivePracticeSection.jsx`, Dashboard `Your Personalized Practice`, mobile retry auto-scroll/focus, shared mobile nav helper, 12-page `AI_Study_Pal_Phase8C_Adaptive_Learning.pdf`). Personal `ai_study_pal_v2` DB has **NOT** been migrated.
-- **Latest verified results:** Backend `132 passed, 5 skipped`, PostgreSQL 17 **`5/5 passed (7.65s)`**, ESLint `0` errors, Vitest `8/8` (`27/27`), build OK (`1.25s`), overflow audit `16/16 OK`, Playwright `adaptive-practice.spec.js` `4/4`, `mistake-notebook.spec.js` `4/4`, `connected-workflow.spec.js` `desktop-light` + `mobile-dark` `2/2`.
+- **Current local branch:** `feature/adaptive-learning-engine` (branched from `feature/intelligent-mistake-notebook` @ `8541aab`, backed up to GitHub)
+- **Latest completed work:** **Phase 8C.1 — Automatic PDF-Based Adaptive Generation & Validation** (PDF-only students generate grounded MCQs offline with zero manual bank rows; fixed `DocumentPage.text_content` bug; entity/intent `concept_transfer` vs `related_topic` vs `exact_retry` classification; shortfall transparency banner; HTTP `422` empty-evidence guard; pluralization polish; 7-page `AI_Study_Pal_Phase8C_1_Verified.pdf`). Personal `ai_study_pal_v2` DB has **NOT** been migrated.
+- **Latest verified results:** Backend `134 passed, 5 skipped (42.31s)`, PostgreSQL 17.12 **`5/5 passed (6.83s)`**, ESLint `0` errors, Vitest `8/8` (`27/27`, `4.74s`), build OK (`1.36s`), Playwright `adaptive-practice.spec.js` (including PDF-only E2E) `4/4` (`desktop-light` + `mobile-dark`, `49.6s`).
 - **Baseline pushed branches on GitHub:**
   - `main` (`2ac350d`)
   - `v2-development` (`fe0c167`)

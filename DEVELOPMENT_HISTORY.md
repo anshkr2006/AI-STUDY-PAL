@@ -64,3 +64,12 @@
 - **Engine (`adaptive_learning.py`) & API (`/api/adaptive`):** Per-topic learning profiles reusing `classify_mastery_status()`, explainable `[0,1]` priority formula, small-sample dampening, stability-preserving difficulty recommendations, concept transfer deduplication (exact fingerprint + Jaccard ≥ 0.80), strict answer privacy, reload resume, and Mistake Notebook sync.
 - **Blueprint UI:** `AdaptivePracticeSection.jsx` (`/dashboard/adaptive`) and Dashboard `Your Personalized Practice` card.
 - **Verified:** Backend `132 passed, 5 skipped`; PostgreSQL 17 `5/5`; ESLint `0` errors; Vitest `8/8` (`27/27`); build `1.25s`; overflow `16/16 OK`; Playwright `adaptive-practice.spec.js` `4/4`, `mistake-notebook.spec.js` `4/4`, `connected-workflow.spec.js` `2/2` (`desktop-light` + `mobile-dark`). PDF: `AI_Study_Pal_Phase8C_Adaptive_Learning.pdf` (`12` pages).
+
+
+## Phase 8C.1 — Automatic PDF-Based Adaptive Generation & Validation (2026-12-21)
+
+- Integrated `quiz_generator.generate_grounded_mcqs()` into `adaptive_learning.compose_adaptive_session_plan(..., allow_generate=True)` so PDF-only students with zero manual bank items generate grounded MCQs offline with real `{document_title, page_number}` provenance and zero Gemini quota consumption.
+- Fixed real `DocumentPage.text_content` bug (previously `extracted_text`) and `chunk_document_pages` `"text_content"` key mismatch in `adaptive_learning.py`.
+- Upgraded `classify_practice_relation()` to distinguish `concept_transfer` (shared entity anchor + different intent) from `related_topic` (same broad topic, different concept) and `exact_retry`.
+- Added HTTP `422` guard for empty evidence (never persists `0/0` completed sessions), shortfall transparency banner, post-submit `question_origin`/`practice_classification`, and pluralization fixes.
+- Verified: backend `134 passed, 5 skipped`, PostgreSQL 17.12 `5/5`, ESLint `0` errors, Vitest `8/8` (`27/27`), build `1.36s`, Playwright `adaptive-practice.spec.js` (including PDF-only test) `4/4`. Evidence PDF: `AI_Study_Pal_Phase8C_1_Verified.pdf` (`7` pages).
