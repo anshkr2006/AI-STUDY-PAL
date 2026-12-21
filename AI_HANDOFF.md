@@ -5,8 +5,8 @@ Use this card to orient any new AI coding assistant in under 60 seconds without 
 ## Where You Are
 - **Repository:** `AI-Study-Pal-V2-glass-v4` (`https://github.com/anshkr2006/AI-STUDY-PAL.git`)
 - **Current local branch:** `feature/intelligent-mistake-notebook` (local only, branched from `feature/phase8a-academic-engine` @ `2edcaa0`)
-- **Latest completed work:** **Phase 8B — Intelligent Mistake Notebook** (`MistakeRecord`, `MistakeOccurrence`, `MistakeRetrySession`, Alembic migration `3c9f1a8d42e7`, `/api/mistakes` REST API, server-controlled answer-hidden retry lifecycle `unresolved` → `improving` → `resolved` → `reopened`, duplicate-safe Smart Revision flashcard conversion, Blueprint `MistakeNotebookSection.jsx` at `/dashboard/mistakes`, Quiz saved banner, Dashboard card & `UP NEXT` integration, 12-page `AI_Study_Pal_Phase8B_Mistake_Notebook.pdf`).
-- **Latest verified results:** Backend `126 passed, 3 skipped`, ESLint `0` errors, Vitest `6/6` (`18/18`), build OK, Playwright `mistake-notebook.spec.js` (3/3), `connected-workflow.spec.js` (1/1), `academic-workflows.spec.js` + `ai-mentor.spec.js` (4/4).
+- **Latest completed work:** **Phase 8B.1 — Mistake Notebook Hardening & PostgreSQL 17 Verification** (batch retry `POST /api/mistakes/retry/batch/start`, topic filter, pagination, skipped badge, `.populate_existing()` + `FOR UPDATE` concurrency fix, **5/5 PostgreSQL 17.12 integration tests**, 6 new Vitest tests, 13-page `AI_Study_Pal_Phase8B_1_Verified.pdf`). Personal `ai_study_pal_v2` DB has **NOT** been migrated yet.
+- **Latest verified results:** Backend `127 passed, 5 skipped`, PostgreSQL 17 **`5/5 passed (6.38s)`**, ESLint `0` errors, Vitest `7/7` (`24/24`), build OK, Playwright `mistake-notebook.spec.js` (4/4), `academic-workflows.spec.js` + `ai-mentor.spec.js` (8/8), `connected-workflow.spec.js` (`desktop-light` 1/1), overflow audit `16/16 OK`.
 - **Baseline pushed branches on GitHub:**
   - `main` (`2ac350d`)
   - `v2-development` (`fe0c167`)

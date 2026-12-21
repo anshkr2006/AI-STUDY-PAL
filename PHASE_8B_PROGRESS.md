@@ -25,3 +25,13 @@
   - Playwright `e2e/academic-workflows.spec.js` + `e2e/ai-mentor.spec.js`: `desktop-dark` + `desktop-light` (`4 passed, 1.6m`)
 - [x] **Step 17 — Evidence PDF:** `C:\Users\Ansh Kumar\Downloads\AI_Study_Pal_Phase8B_Mistake_Notebook.pdf` (12 pages, `1,173,394` bytes), visually inspected.
 - [x] **Step 18 — Logical Commits & Documentation:** Documentation updated and committed locally in logical stages (not pushed).
+
+
+## Phase 8B.1 Hardening & Verification Complete
+
+- [x] Audited Phase 8B requirements; added batch retry (`POST /api/mistakes/retry/batch/start`), topic filter, pagination (`10`/page), and `Skipped` vs `Incorrect` badges.
+- [x] Fixed real PostgreSQL concurrency bug: `.populate_existing()` on all `.with_for_update()` queries in `mistake_service.py` + `begin_nested()` savepoints + `RetryAlreadySubmittedError` (`409`).
+- [x] Isolated **PostgreSQL 17.12** verification: `5/5 passed in 6.38s` on disposable `study_pal_test_phase8b1` (`psycopg` v3). Personal `ai_study_pal_v2` untouched.
+- [x] Added 26-mistake multi-subject backend test + 6 new Vitest tests (`mistake-notebook.test.jsx`).
+- [x] Full regression: backend `127 passed, 5 skipped`, ESLint `0` errors, Vitest `7/7` (`24/24`), build OK, Playwright `mistake-notebook.spec.js` `4/4`, `academic-workflows.spec.js` + `ai-mentor.spec.js` `8/8`, `connected-workflow.spec.js` `desktop-light` `1/1`. Overflow audit `16/16 OK`.
+- [x] Evidence PDF: `C:\Users\Ansh Kumar\Downloads\AI_Study_Pal_Phase8B_1_Verified.pdf` (`13` pages, `1,318,356` bytes).

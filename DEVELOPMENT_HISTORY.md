@@ -46,3 +46,12 @@
 - Added `/api/mistakes` Blueprint API with ownership (`404`) and CSRF checks; wired into `quizzes.py`, `analytics.py`, and explicit SQLite cascade cleanup in `subjects.py`.
 - Added Blueprint `MistakeNotebookSection.jsx` (`/dashboard/mistakes`), quiz post-submit saved banner, and dashboard overview integration.
 - Verified: backend `126 passed, 3 skipped`, ESLint `0` errors, Vitest `18/18`, build OK, Playwright `mistake-notebook.spec.js` (desktop-light, mobile-dark, mobile-light), `connected-workflow.spec.js`, `academic-workflows.spec.js`, `ai-mentor.spec.js` all passing. Evidence PDF: `AI_Study_Pal_Phase8B_Mistake_Notebook.pdf` (12 pages).
+
+
+## Phase 8B.1 — Hardening, PostgreSQL 17 & Concurrency Verification (2026-12-21)
+
+- **Batch Retry & Missing Phase 8B Requirements:** Implemented `start_batch_retry_sessions` / `POST /api/mistakes/retry/batch/start`, distinct `topics` filter list in `GET /api/mistakes`, frontend pagination (`10`/page with invariant summary metrics), topic filter dropdown, batch retry progress/summary panel, and `Skipped` vs `Incorrect` visual badges.
+- **Real Concurrency Bug Fixed:** Added `.populate_existing()` to every `.with_for_update()` query in `mistake_service.py` after real PostgreSQL 17.12 testing caught SQLAlchemy returning cached `status='active'` rows after waiting on a concurrent commit. Added `begin_nested()` savepoints and `RetryAlreadySubmittedError` (`409`).
+- **PostgreSQL 17.12 Verified (5/5 in 6.38s):** Tested on disposable isolated cluster `study_pal_test_phase8b1` (`psycopg` v3), covering `0c49e46262ce -> 3c9f1a8d42e7 -> downgrade 2b8e4c7a9103 -> upgrade 3c9f1a8d42e7`, schema/FKs/constraints/indexes, concurrency races, and subject delete cascade. Personal `ai_study_pal_v2` untouched.
+- **Tests:** Backend `127 passed, 5 skipped`; PostgreSQL 17 `5/5`; ESLint `0` errors; Vitest `7/7` (`24/24`); build OK; Playwright `mistake-notebook.spec.js` `4/4`, `academic-workflows.spec.js` + `ai-mentor.spec.js` `8/8`, `connected-workflow.spec.js` `desktop-light` `1/1` (`mobile-dark` failed: existing spec does not open mobile drawer). Responsive audit `16/16 OK` (`320`–`1920px` × light/dark).
+- **Evidence PDF:** `C:\Users\Ansh Kumar\Downloads\AI_Study_Pal_Phase8B_1_Verified.pdf` (`13` pages, `1,318,356` bytes).

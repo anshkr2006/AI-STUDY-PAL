@@ -1,33 +1,33 @@
 # AI Study Pal V2 — Current Status
 
 > **Last Updated:** 2026-12-21  
-> **Active Branch:** `feature/intelligent-mistake-notebook` (local, not pushed)  
+> **Active Branch:** `feature/intelligent-mistake-notebook` (ready for GitHub backup)  
 > **Base Branch:** `feature/phase8a-academic-engine` (`2edcaa0`, pushed to GitHub)  
-> **Latest Completed Phase:** **Phase 8B — Intelligent Mistake Notebook** (`MistakeRecord`, `MistakeOccurrence`, `MistakeRetrySession`, Alembic `3c9f1a8d42e7`, `/api/mistakes` API, Blueprint `MistakeNotebookSection`, Quiz/Dashboard/Smart Revision integrations, 12-page `AI_Study_Pal_Phase8B_Mistake_Notebook.pdf`)  
+> **Latest Completed Phase:** **Phase 8B.1 — Mistake Notebook Hardening & PostgreSQL 17 Verification** (batch retry, topic filter, pagination, skipped badge, `.populate_existing()` + `FOR UPDATE` concurrency fix, 5/5 PostgreSQL 17.12 integration tests, 6 new Vitest tests, 13-page `AI_Study_Pal_Phase8B_1_Verified.pdf`)  
 > **Pushed Branches on GitHub (`origin`):** `main` (`2ac350d`), `v2-development` (`fe0c167`), `feature/ai-mentor` (`9b21915`), `feature/academic-quality` (`d23004d`), `feature/premium-microinteractions` (`df569a8`), `feature/taffy-upload` (`d22db78`), `feature/academic-source-intelligence` (`21fb8ef`), `feature/blueprint-experience` (`4db8ed8`), `feature/blueprint-workspace` (`8cff2c0`), `feature/blueprint-polish` (`fb7f8a3`), `feature/phase8a-academic-engine` (`2edcaa0`)  
-> **Local-only Branch (not yet pushed):** `feature/intelligent-mistake-notebook` (current)
+> **Personal PostgreSQL Note:** Migration `3c9f1a8d42e7` has **NOT** been applied to the personal `ai_study_pal_v2` database.
 
-## 1. Latest Completed Features (Phase 8B — Intelligent Mistake Notebook)
+## 1. Latest Completed Features (Phase 8B + 8B.1 — Intelligent Mistake Notebook)
 
-- **Database Schema & Reversible Migration (`3c9f1a8d42e7`):** Added `MistakeRecord`, `MistakeOccurrence`, and `MistakeRetrySession` models (`down_revision = "2b8e4c7a9103"`), tested `upgrade → downgrade → upgrade` on isolated SQLite only. Personal PostgreSQL `ai_study_pal_v2` was not touched.
-- **Mistake Service & Lifecycle (`backend/app/services/mistake_service.py`):** Negation/number/operator-preserving fingerprinting, idempotent extraction inside `submit_quiz()` transaction, lifecycle `unresolved` → `improving` → `resolved` (2 consecutive correct retries), automatic reopen on incorrect retry or quiz miss, duplicate-safe flashcard conversion to Smart Revision, and explicit dry-run `backfill_historical_mistakes` helper.
-- **REST API (`backend/app/routes/mistakes.py`):** Mounted at `/api/mistakes` with `@login_required`, `X-CSRFToken`, and strict `user_id` ownership (`404` for other users): `/summary`, list/filter/search/sort/paginate, `/<id>`, `/<id>/retry/start` (hides `correct_index`, shuffles options), `/retry/<session_id>/submit`, `/<id>/reopen`, `/<id>/flashcard`.
-- **Integrations:** `routes/quizzes.py` saves mistakes transactionally and returns `mistake_summary`; `routes/analytics.py` exposes `mistake_summary` and adds repeated unresolved mistakes to `UP NEXT`; `routes/subjects.py` performs explicit SQLite-safe cascade cleanup on subject deletion.
-- **Frontend Blueprint UI:** `MistakeNotebookSection.jsx` at `/dashboard/mistakes` (under `Practice` nav), post-submit Quiz saved banner (`Open Mistake Notebook →`), and Dashboard overview card.
+- **Database Schema & Reversible Migration (`3c9f1a8d42e7`):** Added `MistakeRecord`, `MistakeOccurrence`, and `MistakeRetrySession` models (`down_revision = "2b8e4c7a9103"`), verified `0c49e46262ce → 3c9f1a8d42e7 → downgrade 2b8e4c7a9103 → upgrade 3c9f1a8d42e7` on a disposable isolated **PostgreSQL 17.12** cluster (`study_pal_test_phase8b1`, `psycopg` v3). Personal PostgreSQL `ai_study_pal_v2` was NOT touched.
+- **Concurrency & Transaction Safety (`backend/app/services/mistake_service.py`):** Nested savepoints (`begin_nested()`) handle duplicate `MistakeRecord`/`MistakeOccurrence` races cleanly. Row-level `.populate_existing().with_for_update()` fixes the SQLAlchemy identity-map staleness bug discovered by our real PostgreSQL concurrency test (`RetryAlreadySubmittedError` -> HTTP `409`).
+- **Batch Retry & REST API (`backend/app/routes/mistakes.py`):** Added `POST /api/mistakes/retry/batch/start` (filters: unresolved/improving, repeated-only, subject, topic, limit 1..25) and returned distinct `topics` in `GET /api/mistakes`. All active retry payloads strictly hide `correct_index`, `original_index`, `correct_answer_text`, `explanation`, and `is_correct`.
+- **Frontend Blueprint UI (`MistakeNotebookSection.jsx`):** Batch retry queue with Question X/Y, progress bar, correct count, and end-of-session summary; topic filter dropdown; pagination (`10`/page, invariant summary metrics across pages); distinct `Skipped` vs `Incorrect` badges; overflow-safe wrapping.
 - **Visual Evidence (outside Git in `C:\Users\Ansh Kumar\Downloads\`):**
-  - `AI_Study_Pal_Phase8B_Mistake_Notebook.pdf` (`12` pages, `1,173,394` bytes)
+  - `AI_Study_Pal_Phase8B_1_Verified.pdf` (`13` pages, `1,318,356` bytes, Phase 8B.1 header + verification summary page)
 
-## 2. Latest Verified Test Results (Phase 8B)
+## 2. Latest Verified Test Results (Phase 8B.1)
 
-- **Backend pytest:** `126 passed, 3 skipped in 39.97s` (includes `test_mistake_notebook.py`: `5 passed`).
-- **Isolated PostgreSQL 17 integration:** Last passed `3/3` in `3.80s` on `d23004d` (Phase 8B migration `3c9f1a8d42e7` verified on isolated SQLite; not yet run against personal PostgreSQL).
+- **Backend pytest:** `127 passed, 5 skipped in 29.13s` (including `test_mistake_notebook.py`: `6 passed`).
+- **Isolated PostgreSQL 17.12 integration (`test_postgres_integration.py`):** **`5/5 passed in 6.38s`**.
 - **Frontend ESLint (`npm run lint`):** Passed (`0` errors).
-- **Frontend Vitest (`npm test`):** `6/6` files, `18/18` tests passed (`7.01s`).
-- **Frontend Production Build (`npm run build`):** Passed (`2.26s`, `MistakeNotebookSection` lazy chunk `15.54 KB` / `4.80 KB` gzip).
+- **Frontend Vitest (`npm test`):** **`7/7` files, `24/24` tests passed (`9.86s`)**, including 6 new tests in `mistake-notebook.test.jsx`.
+- **Frontend Production Build (`npm run build`):** Passed (`3.18s`, `MistakeNotebookSection` lazy chunk `21.16 kB` / `6.10 kB` gzip).
+- **Responsive Overflow Audit (`320`–`1920px` × light/dark):** `16/16 OK` (`overflowIssues: []`).
 - **Playwright E2E:**
-  - `mistake-notebook.spec.js`: `desktop-light` (`1 passed, 23.8s`), `mobile-dark` (`1 passed, 9.7s`), `mobile-light` (`1 passed, 9.1s`)
-  - `connected-workflow.spec.js`: `desktop-light` (`1 passed, 27.4s`)
-  - `academic-workflows.spec.js` + `ai-mentor.spec.js`: `desktop-dark` + `desktop-light` (`4 passed, 1.6m`)
+  - `mistake-notebook.spec.js`: **`4/4` passed** (`desktop-dark`, `desktop-light`, `mobile-dark`, `mobile-light` in `49.6s`)
+  - `academic-workflows.spec.js` + `ai-mentor.spec.js`: **`8/8` passed** (`desktop-dark`, `desktop-light`, `mobile-dark`, `mobile-light` in `2.6m`)
+  - `connected-workflow.spec.js`: `desktop-light` passed (`28.3s`); `mobile-dark` failed because the existing spec does not open the mobile drawer for `"My Subjects"`.
 
 ## 3. Prior Completed Features (Phase 7D Summary)
 
