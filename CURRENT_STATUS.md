@@ -30,11 +30,21 @@
 - **Playwright E2E (`academic-workflows.spec.js` + `ai-mentor.spec.js` across all 4 projects):** `8 passed (2.4m)`.
 - **Responsive Overflow Matrix (`320`–`1920` × light/dark):** `16/16 OK`.
 
-## 3. Known Issues & Honest Limitations
+## 3. Known Issues & Honest Limitations (Phase 8A Backlog)
 
-1. Transitional light-mode `.text-white` / `.bg-slate-900` rules remain in `frontend/src/index.css` as safety nets (explicitly excluding `.bp-on-primary`, `.bp-cobalt-panel *`, and `.bp-cta-capsule`).
-2. `TaffyUploadButton` intentionally retains its signature violet-indigo idle gradient to preserve its verified SVG membrane animations untouched.
-3. Offline Viva heuristic scoring ceiling documented in Phase 7B.2 remains unchanged (no backend edits in Phase 7D).
+1. Offline quiz generation uses syllabus metadata and unrelated topic lists.
+2. Gray Code quizzes can include unrelated EPROM questions.
+3. Viva evidence mixes SRAM with K-Maps and Adders on single-page PDFs.
+4. Missing-concept feedback includes irrelevant terms from neighboring passages.
+5. Comparative flashcards sometimes explain only one side.
+6. Generic context-dependent flashcards still appear occasionally.
+7. Offline AI Mentor retrieval includes unrelated PYQ passages ahead of explanatory notes.
+8. Weighted syllabus coverage formula requires an independent audit.
+9. Transitional light-mode `.text-white` / `.bg-slate-900` rules remain in `frontend/src/index.css` as safety nets (explicitly excluding `.bp-on-primary`, `.bp-cobalt-panel *`, and `.bp-cta-capsule`).
+10. `TaffyUploadButton` intentionally retains its signature violet-indigo idle gradient to preserve its verified SVG membrane animations untouched.
+
+### Survival Mode Behavior Note
+- `backend/app/services/planner_engine.py:38` intentionally auto-activates Survival Mode when `days_remaining <= 7` (`effective_survival = survival_mode or (days_remaining <= 7)`). Exams > 7 prep days out generate standard schedules without Survival Mode.
 
 ## 4. Exact Next Development Step
 
