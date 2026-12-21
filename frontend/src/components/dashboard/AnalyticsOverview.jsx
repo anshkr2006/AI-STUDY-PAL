@@ -250,6 +250,7 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
     revision_summary,
     mistake_summary,
     adaptive_summary,
+    exam_priority_summary,
     upcoming_exams,
     recommended_next_task,
     recent_activity,
@@ -753,6 +754,35 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
           )}
         </BlueprintPanel>
       </div>
+
+      {/* Compact Exam Priorities Overview (Phase 8D) */}
+      {exam_priority_summary && exam_priority_summary.total_topics > 0 && (
+        <BlueprintPanel className="p-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-1">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent-text">
+              Your Exam Priorities
+            </p>
+            <p className="text-sm font-semibold text-text-primary">
+              {exam_priority_summary.days_remaining !== null
+                ? `Exam in ${exam_priority_summary.days_remaining} day${exam_priority_summary.days_remaining === 1 ? "" : "s"} · `
+                : ""}
+              {exam_priority_summary.critical_count} critical topic{exam_priority_summary.critical_count === 1 ? "" : "s"} &middot; ~{exam_priority_summary.estimated_total_hours}h est.
+            </p>
+            {exam_priority_summary.top_topic && (
+              <p className="text-xs text-text-muted">
+                Top focus: <span className="font-medium text-text-primary">{exam_priority_summary.top_topic}</span>
+              </p>
+            )}
+          </div>
+          <BlueprintButton
+            variant="secondary"
+            size="sm"
+            onClick={() => navigate("/dashboard/exam-priorities")}
+          >
+            View priorities →
+          </BlueprintButton>
+        </BlueprintPanel>
+      )}
 
       {/* Compact Personalized Practice Overview (Phase 8C) */}
       {adaptive_summary &&

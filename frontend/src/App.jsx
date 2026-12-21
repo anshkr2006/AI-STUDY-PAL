@@ -207,6 +207,14 @@ function App() {
                   }
                 />
                 <Route
+                  path="/dashboard/exam-priorities"
+                  element={
+                    <ProtectedRoute>
+                      <DashboardPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
                   path="/dashboard/planner"
                   element={
                     <ProtectedRoute>

@@ -70,6 +70,13 @@ export const DASHBOARD_NAV_ITEMS = [
     comingSoon: false,
   },
   {
+    id: "exam-priorities",
+    group: "Planning",
+    label: "Exam Priorities",
+    description: "Rank what to study first using PYQs, mastery gaps, coverage, and exam time.",
+    comingSoon: false,
+  },
+  {
     id: "planner",
     group: "Planning",
     label: "Study Planner",
