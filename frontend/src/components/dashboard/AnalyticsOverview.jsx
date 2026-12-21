@@ -248,6 +248,7 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
     strong_concepts,
     plan_completion,
     revision_summary,
+    mistake_summary,
     upcoming_exams,
     recommended_next_task,
     recent_activity,
@@ -751,6 +752,32 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
           )}
         </BlueprintPanel>
       </div>
+
+      {/* Compact Mistake Notebook Overview (Phase 8B) */}
+      {mistake_summary && mistake_summary.total_unique_mistakes > 0 && (
+        <BlueprintPanel className="p-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-1">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent-text">
+              Mistake Notebook
+            </p>
+            <p className="text-sm font-semibold text-text-primary">
+              {mistake_summary.unresolved_count} unresolved &middot; {mistake_summary.repeated_count} repeated &middot; {mistake_summary.improving_count} improving
+            </p>
+            {mistake_summary.top_missed_topic && (
+              <p className="text-xs text-text-muted">
+                Most missed: <span className="font-medium text-text-primary">{mistake_summary.top_missed_topic.canonical_topic}</span> ({mistake_summary.top_missed_topic.total_occurrences} occurrences)
+              </p>
+            )}
+          </div>
+          <BlueprintButton
+            variant="secondary"
+            size="sm"
+            onClick={() => navigate("/dashboard/mistakes")}
+          >
+            Open Mistake Notebook
+          </BlueprintButton>
+        </BlueprintPanel>
+      )}
 
       {/* Recent Academic Activity */}
       <BlueprintPanel className="p-6">

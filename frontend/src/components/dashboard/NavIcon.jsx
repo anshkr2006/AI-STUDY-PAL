@@ -1,5 +1,6 @@
 import {
   BookOpen,
+  BookOpenCheck,
   CalendarDays,
   FileQuestion,
   FileText,
@@ -20,6 +21,7 @@ const ICON_MAP = {
   pyq: FileQuestion,
   mentor: Sparkles,
   quizzes: Target,
+  mistakes: BookOpenCheck,
   planner: CalendarDays,
   viva: Mic,
   revision: RotateCw,

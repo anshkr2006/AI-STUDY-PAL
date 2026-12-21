@@ -42,6 +42,13 @@ export const DASHBOARD_NAV_ITEMS = [
     comingSoon: false,
   },
   {
+    id: "mistakes",
+    group: "Practice",
+    label: "Mistake Notebook",
+    description: "Learn from your mistakes and practise what needs another look.",
+    comingSoon: false,
+  },
+  {
     id: "viva",
     group: "Practice",
     label: "AI Viva",

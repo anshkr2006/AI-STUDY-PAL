@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { NewtonCradleLoader } from "../ui/NewtonCradleLoader";
 import { Skeleton } from "../ui";
 import { AiOptInBar } from "../ui/AiOptInBar";
@@ -16,6 +17,8 @@ import { NavIcon } from "../dashboard/NavIcon";
 import { WeaknessPanel } from "./WeaknessPanel";
 
 export function QuizzesSection() {
+  const navigate = useNavigate();
+  const [mistakeBanner, setMistakeBanner] = useState(null);
   const { user } = useAuth();
   const [subjects, setSubjects] = useState([]);
   const [attempts, setAttempts] = useState([]);
@@ -133,6 +136,11 @@ export function QuizzesSection() {
       });
       setActiveAttempt(res.attempt);
       setNotice(`Quiz submitted! Score: ${res.attempt.score_percent}%`);
+      if (res.mistake_summary) {
+        setMistakeBanner(res.mistake_summary);
+      } else {
+        setMistakeBanner(null);
+      }
       const attRes = await listQuizAttempts();
       setAttempts(attRes.attempts || []);
       setTopicAccuracy(attRes.topic_accuracy || []);
@@ -379,13 +387,33 @@ export function QuizzesSection() {
                     type="checkbox"
                     checked={reviewFilterIncorrect}
                     onChange={(e) => setReviewFilterIncorrect(e.target.checked)}
-                    className="accent-indigo-500"
+                    className="accent-[#073DF3]"
                   />
                   <span>Incorrect only</span>
                 </label>
               </div>
             )}
           </div>
+
+          {activeAttempt.status === "submitted" && mistakeBanner && (
+            <div
+              role="status"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent/25 bg-accent-soft px-4 py-3 text-xs text-text-primary"
+            >
+              <span>
+                {mistakeBanner.total_mistakes_saved > 0
+                  ? `${mistakeBanner.total_mistakes_saved} incorrect/skipped answer(s) saved to your Mistake Notebook (${mistakeBanner.new_mistakes} new, ${mistakeBanner.updated_mistakes} repeated).`
+                  : "Great job! No incorrect answers from this quiz needed to be saved."}
+              </span>
+              <button
+                type="button"
+                onClick={() => navigate("/dashboard/mistakes")}
+                className="font-semibold text-accent-text hover:underline cursor-pointer shrink-0"
+              >
+                Open Mistake Notebook &rarr;
+              </button>
+            </div>
+          )}
 
           <div className="space-y-4">
             {activeAttempt.items

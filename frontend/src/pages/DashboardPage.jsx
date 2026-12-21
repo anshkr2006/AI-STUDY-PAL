@@ -36,6 +36,11 @@ const QuizzesSection = lazy(() =>
     default: m.QuizzesSection,
   }))
 );
+const MistakeNotebookSection = lazy(() =>
+  import("../components/mistakes/MistakeNotebookSection").then((m) => ({
+    default: m.MistakeNotebookSection,
+  }))
+);
 const RevisionSection = lazy(() =>
   import("../components/revision/RevisionSection").then((m) => ({
     default: m.RevisionSection,
@@ -86,6 +91,7 @@ export function DashboardPage() {
   const isPyqRoute = location.pathname.startsWith("/dashboard/pyq");
   const isMentorRoute = location.pathname.startsWith("/dashboard/mentor");
   const isQuizzesRoute = location.pathname.startsWith("/dashboard/quizzes");
+  const isMistakesRoute = location.pathname.startsWith("/dashboard/mistakes");
   const isPlannerRoute = location.pathname.startsWith("/dashboard/planner");
   const isVivaRoute = location.pathname.startsWith("/dashboard/viva");
   const isRevisionRoute = location.pathname.startsWith("/dashboard/revision");
@@ -104,6 +110,8 @@ export function DashboardPage() {
       ? "mentor"
       : isQuizzesRoute
       ? "quizzes"
+      : isMistakesRoute
+      ? "mistakes"
       : isPlannerRoute
       ? "planner"
       : isVivaRoute
@@ -153,6 +161,8 @@ export function DashboardPage() {
       setActiveNavId("mentor");
     } else if (location.pathname.startsWith("/dashboard/quizzes")) {
       setActiveNavId("quizzes");
+    } else if (location.pathname.startsWith("/dashboard/mistakes")) {
+      setActiveNavId("mistakes");
     } else if (location.pathname.startsWith("/dashboard/planner")) {
       setActiveNavId("planner");
     } else if (location.pathname.startsWith("/dashboard/viva")) {
@@ -170,6 +180,7 @@ export function DashboardPage() {
           "pyq",
           "mentor",
           "quizzes",
+          "mistakes",
           "planner",
           "viva",
           "revision",
@@ -218,6 +229,8 @@ export function DashboardPage() {
       navigate("/dashboard/mentor");
     } else if (id === "quizzes") {
       navigate("/dashboard/quizzes");
+    } else if (id === "mistakes") {
+      navigate("/dashboard/mistakes");
     } else if (id === "planner") {
       navigate("/dashboard/planner");
     } else if (id === "viva") {
@@ -295,6 +308,8 @@ export function DashboardPage() {
               <MentorSection />
             ) : activeItem.id === "quizzes" ? (
               <QuizzesSection />
+            ) : activeItem.id === "mistakes" ? (
+              <MistakeNotebookSection />
             ) : activeItem.id === "planner" ? (
               <PlannerSection />
             ) : activeItem.id === "viva" ? (
