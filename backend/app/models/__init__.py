@@ -2,6 +2,7 @@
 
 from app.models.document import DocumentPage, StudyDocument
 from app.models.mentor import MentorConversation, MentorMessage, MentorUsage
+from app.models.adaptive import AdaptiveSession, AdaptiveSessionItem
 from app.models.mistake import MistakeOccurrence, MistakeRecord, MistakeRetrySession
 from app.models.planner import StudyPlan, StudyPlanTask
 from app.models.prerequisite import TopicPrerequisite
