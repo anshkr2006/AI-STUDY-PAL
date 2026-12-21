@@ -322,50 +322,46 @@ export function AdaptivePracticeSection() {
       {/* Active Distraction-Free Adaptive Session */}
       {session && session.status === "in_progress" && currentItem && (
         <div ref={activePanelRef} tabIndex={-1} className="scroll-mt-20 outline-none">
-          <BlueprintPanel cobalt className="p-5 sm:p-6 space-y-5">
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <div className="min-w-0 flex-1 space-y-1">
-                <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-white/80">
-                  Question {currentOrder + 1} of {session.actual_count} · {currentItem.subject_name} ·{" "}
-                  {currentItem.canonical_topic} · {DIFF_LABELS[currentItem.difficulty] || currentItem.difficulty}
-                </p>
+          <BlueprintPanel cobalt className="p-4 sm:p-6 space-y-4 sm:space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                <span className="rounded-full bg-white/18 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-white">
+                  Q{currentOrder + 1}/{session.actual_count}
+                </span>
+                <span className="rounded-full border border-white/25 bg-white/10 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-white/95">
+                  {DIFF_LABELS[currentItem.difficulty] || currentItem.difficulty}
+                </span>
                 {currentItem.is_concept_transfer && (
-                  <span className="inline-block rounded-full border border-white/30 bg-white/15 px-2.5 py-0.5 text-[10px] font-semibold text-white">
-                    Concept Transfer Question
+                  <span className="rounded-full border border-white/30 bg-white/15 px-2 py-0.5 text-[10px] font-semibold text-white">
+                    Concept Transfer
                   </span>
                 )}
                 {!currentItem.is_concept_transfer && currentItem.selection_group === "related_topic" && (
-                  <span className="inline-block rounded-full border border-white/30 bg-white/12 px-2.5 py-0.5 text-[10px] font-semibold text-white">
-                    Related Topic Practice
+                  <span className="rounded-full border border-white/30 bg-white/12 px-2 py-0.5 text-[10px] font-semibold text-white">
+                    Related Topic
                   </span>
                 )}
                 {currentItem.selection_group === "diagnostic" && (
-                  <span className="inline-block rounded-full border border-white/30 bg-white/12 px-2.5 py-0.5 text-[10px] font-semibold text-white">
-                    Diagnostic Check
+                  <span className="rounded-full border border-white/30 bg-white/12 px-2 py-0.5 text-[10px] font-semibold text-white">
+                    Diagnostic
                   </span>
                 )}
                 {currentItem.selection_group === "retention" && (
-                  <span className="inline-block rounded-full border border-white/30 bg-white/12 px-2.5 py-0.5 text-[10px] font-semibold text-white">
-                    Retention Check
+                  <span className="rounded-full border border-white/30 bg-white/12 px-2 py-0.5 text-[10px] font-semibold text-white">
+                    Retention
                   </span>
                 )}
                 {currentItem.is_identical_retry && (
-                  <span className="inline-block rounded-full border border-amber-300/40 bg-amber-500/20 px-2.5 py-0.5 text-[10px] font-semibold text-white">
+                  <span className="rounded-full border border-amber-300/40 bg-amber-500/20 px-2 py-0.5 text-[10px] font-semibold text-white">
                     Standard Retry
                   </span>
                 )}
-                {session.actual_count < session.requested_count && (
-                  <p className="text-[11px] text-amber-100">
-                    {plural(session.actual_count, "verified question")} available out of{" "}
-                    {session.requested_count} requested.
-                  </p>
-                )}
               </div>
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
                   onClick={handleExit}
-                  className="rounded-full border border-white/30 bg-white/15 px-3 py-1 text-xs font-semibold text-white hover:bg-white/25 cursor-pointer"
+                  className="rounded-full border border-white/30 bg-white/15 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-white/25 cursor-pointer"
                 >
                   Save &amp; Exit
                 </button>
@@ -373,11 +369,23 @@ export function AdaptivePracticeSection() {
                   type="button"
                   onClick={handleAbandon}
                   disabled={busy}
-                  className="rounded-full border border-white/25 bg-transparent px-3 py-1 text-xs font-medium text-white/85 hover:bg-white/15 cursor-pointer"
+                  className="rounded-full border border-white/25 bg-transparent px-2.5 py-1 text-[11px] font-medium text-white/85 hover:bg-white/15 cursor-pointer"
                 >
-                  End Session
+                  End
                 </button>
               </div>
+            </div>
+            <div className="space-y-0.5">
+              <p className="text-[11px] font-medium text-white/85 break-words">
+                <span className="sr-only">Question {currentOrder + 1} of {session.actual_count} · </span>
+                {currentItem.subject_name} &middot; {currentItem.canonical_topic}
+              </p>
+              {session.actual_count < session.requested_count && (
+                <p className="text-[11px] text-amber-100">
+                  {plural(session.actual_count, "source-grounded question")} available out of{" "}
+                  {session.requested_count} requested.
+                </p>
+              )}
             </div>
 
             <div className="space-y-1">
@@ -393,8 +401,8 @@ export function AdaptivePracticeSection() {
               </div>
             </div>
 
-            <h3 className="font-display text-lg sm:text-xl font-bold text-white leading-snug break-words">
-              {currentItem.question_text}
+            <h3 className="font-display text-base sm:text-xl font-bold text-white leading-snug break-words">
+              {currentItem.question_text.replace(/^\[[^\]]+\]\s*/, "")}
             </h3>
             <p className="text-xs text-white/80">{currentItem.selection_reason}</p>
 

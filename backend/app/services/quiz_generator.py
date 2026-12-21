@@ -376,6 +376,8 @@ def generate_grounded_mcqs(
                 if blk == sent or blk in used_questions:
                     continue
                 cand_class = _grammatical_class(cand)
+                local_terms = set(tokenize_keywords(ev_text))
+                topic_header_terms = set(tokenize_keywords(topic_name))
                 pool = [
                     t
                     for t in corpus_terms
@@ -388,6 +390,15 @@ def generate_grounded_mcqs(
                     and not is_junk_distractor(t)
                     and _grammatical_class(t) == cand_class
                 ]
+                # Prefer distractors from the SAME explanatory excerpt, not bare topic header words,
+                # and with comparable word length for more plausible academic options.
+                pool.sort(
+                    key=lambda t: (
+                        t.lower() not in local_terms,
+                        t.lower() in topic_header_terms,
+                        abs(len(t) - len(cand)),
+                    )
+                )
                 if len(pool) >= 3:
                     selected_target = cand
                     selected_blanked = blk

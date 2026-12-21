@@ -942,7 +942,7 @@ def compose_adaptive_session_plan(
             )
         else:
             shortfall_msg = (
-                f"{_plural(actual_count, 'verified question')} available out of {bounded_count} requested. "
+                f"{_plural(actual_count, 'source-grounded question')} available out of {bounded_count} requested. "
                 "Upload more explanatory notes or add bank questions to unlock larger sessions."
             )
 
