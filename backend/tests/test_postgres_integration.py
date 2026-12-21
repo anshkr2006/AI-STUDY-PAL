@@ -81,7 +81,7 @@ def postgres_app(tmp_path_factory):
 def test_migration_preserves_records_and_planner_api(postgres_app):
     user_id, subject_id, plan_id = postgres_app.test_ids
     with postgres_app.app_context():
-        assert db.session.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "3c9f1a8d42e7"
+        assert db.session.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "4d7e2b9a15c8"
         existing = db.session.get(StudyPlan, plan_id)
         assert existing.user_id == user_id
         assert existing.tasks[0].topic_name == "Existing task"
@@ -210,11 +210,14 @@ def test_mistake_notebook_postgres_schema_and_reversible_migration(postgres_app)
         assert db.session.get(User, user_id).email == "migration@example.test"
         assert db.session.get(StudyPlan, plan_id).tasks[0].status == "completed"
 
-        # Upgrade back to head 3c9f1a8d42e7
+        # Upgrade back to head 4d7e2b9a15c8 (includes Phase 8C adaptive tables)
         db.session.remove()
-        upgrade(directory=MIGRATIONS, revision="3c9f1a8d42e7")
-        assert db.session.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "3c9f1a8d42e7"
-        assert "mistake_records" in set(inspect(db.engine).get_table_names())
+        upgrade(directory=MIGRATIONS, revision="4d7e2b9a15c8")
+        assert db.session.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "4d7e2b9a15c8"
+        tables_after_up = set(inspect(db.engine).get_table_names())
+        assert "mistake_records" in tables_after_up
+        assert "adaptive_sessions" in tables_after_up
+        assert "adaptive_session_items" in tables_after_up
 
 
 def test_mistake_notebook_postgres_concurrency_and_cascade(postgres_app):
