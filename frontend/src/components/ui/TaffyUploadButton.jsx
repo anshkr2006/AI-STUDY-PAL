@@ -97,12 +97,15 @@ export function TaffyUploadButton({
   const reducedMotion = useReducedMotion();
   const uid = useId().replace(/:/g, "");
   const gradId = `taffy-grad-${uid}`;
+  const gradTrackId = `taffy-track-${uid}`;
+  const fillId = `taffy-fill-${uid}`;
   const emeraldId = `taffy-emerald-${uid}`;
   const errorId = `taffy-error-${uid}`;
   const shineId = `taffy-shine-${uid}`;
   const clipId = `taffy-clip-${uid}`;
 
   const [isHovered, setIsHovered] = useState(false);
+  const [displayProgress, setDisplayProgress] = useState(0);
   const [geom, setGeom] = useState({
     stretchTop: 0,
     topSpread: 48,
@@ -118,6 +121,26 @@ export function TaffyUploadButton({
 
   const rafRef = useRef(0);
   const phaseStartRef = useRef(0);
+  const displayProgressRef = useRef(0);
+  const actualProgressRef = useRef(0);
+  actualProgressRef.current = Number.isFinite(progress)
+    ? Math.max(0, Math.min(100, progress))
+    : 0;
+
+  // Reset displayProgress cleanly when returning to idle/error, or lock to 100 on confirmed success
+  useEffect(() => {
+    if (status === "idle" || status === "error") {
+      displayProgressRef.current = 0;
+      setDisplayProgress(0);
+    } else if (status === "success") {
+      displayProgressRef.current = 100;
+      setDisplayProgress(100);
+    } else if (reducedMotion && status === "uploading") {
+      const clamped = Math.round(actualProgressRef.current);
+      displayProgressRef.current = clamped;
+      setDisplayProgress(clamped);
+    }
+  }, [status, progress, reducedMotion]);
 
   // Drive smooth organic membrane geometry via requestAnimationFrame per phase
   useEffect(() => {
@@ -237,13 +260,29 @@ export function TaffyUploadButton({
       }
 
       if (status === "uploading") {
-        // Real progress positions the bulge along the pill when available (0 < progress < 100);
+        // Real progress positions both the liquid fill and the traveling bulge (strictly <= reported progress);
         // otherwise use smooth indeterminate elastic glide without fake percentages.
-        const hasReal = Number.isFinite(progress) && progress > 0 && progress < 100;
+        const reported = actualProgressRef.current;
+        const hasReal = reported > 0 && reported < 100;
+        if (hasReal) {
+          const cur = displayProgressRef.current;
+          const next = cur < reported ? Math.min(reported, cur + Math.max(0.35, (reported - cur) * 0.22)) : reported;
+          if (Math.round(next) !== Math.round(cur)) {
+            setDisplayProgress(Math.min(reported, Math.floor(next)));
+          }
+          displayProgressRef.current = next;
+        } else if (reported >= 100) {
+          displayProgressRef.current = 100;
+          setDisplayProgress(100);
+        }
+
         const cycle = (elapsed % 1650) / 1650;
         const wave = 0.5 - 0.5 * Math.cos(cycle * Math.PI * 2);
-        const targetX = hasReal ? 36 + (progress / 100) * 148 : 38 + wave * 144;
-        const bulgePulse = 7.5 + Math.sin(elapsed * 0.008) * 1.8;
+        const syncedPct = hasReal ? Math.min(reported, displayProgressRef.current) : 0;
+        const targetX = hasReal ? 36 + (syncedPct / 100) * 148 : 38 + wave * 144;
+        const bulgePulse = hasReal
+          ? 7.2 + Math.sin(elapsed * 0.008) * 1.4
+          : 7.5 + Math.sin(elapsed * 0.008) * 1.8;
 
         setGeom((prev) => ({
           ...prev,
@@ -299,16 +338,18 @@ export function TaffyUploadButton({
   const pathD = useMemo(() => buildTaffyPath(geom), [geom]);
 
   const isBusy = status === "absorbing" || status === "uploading";
-  const hasRealPercent =
-    status === "uploading" && Number.isFinite(progress) && progress > 0 && progress < 100;
+  const clampedActual = Number.isFinite(progress) ? Math.max(0, Math.min(100, Math.round(progress))) : 0;
+  const shownPct = Math.min(clampedActual, Math.max(0, Math.round(displayProgress)));
+  const hasRealPercent = status === "uploading" && clampedActual > 0 && clampedActual < 100;
+  const isExtracting = status === "uploading" && clampedActual >= 100;
 
   const displayedLabel = (() => {
     if (status === "absorbing") return "Absorbing...";
     if (status === "uploading") {
-      if (progress >= 100) return "Extracting...";
-      return hasRealPercent ? `Uploading ${progress}%` : "Uploading...";
+      if (isExtracting) return "Extracting PDF...";
+      return hasRealPercent ? `Uploading ${shownPct}%` : "Uploading...";
     }
-    if (status === "success") return successLabel;
+    if (status === "success") return `${successLabel} 100%`;
     if (status === "error") return errorLabel;
     return idleLabel;
   })();
@@ -316,10 +357,14 @@ export function TaffyUploadButton({
   const announcement = (() => {
     if (status === "absorbing") return "Preparing PDF upload";
     if (status === "uploading") {
-      if (progress >= 100) return "Extracting pages from PDF";
-      return hasRealPercent ? `Uploading PDF, ${progress} percent complete` : "Uploading PDF";
+      if (isExtracting) return "Upload complete. Extracting PDF pages.";
+      if (hasRealPercent) {
+        const milestone = Math.floor(shownPct / 25) * 25;
+        return milestone > 0 ? `Uploading PDF, ${milestone} percent complete` : "Uploading PDF";
+      }
+      return "Uploading PDF";
     }
-    if (status === "success") return "PDF uploaded successfully";
+    if (status === "success") return "Uploaded 100 percent successfully";
     if (status === "error") return "PDF upload failed. Retry available.";
     return "";
   })();
@@ -365,6 +410,18 @@ export function TaffyUploadButton({
               <stop offset="0%" stopColor="#4f46e5" />
               <stop offset="52%" stopColor="#6366f1" />
               <stop offset="100%" stopColor="#7c3aed" />
+            </linearGradient>
+
+            <linearGradient id={gradTrackId} x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#312e81" />
+              <stop offset="55%" stopColor="#3730a3" />
+              <stop offset="100%" stopColor="#4c1d95" />
+            </linearGradient>
+
+            <linearGradient id={fillId} x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#4f46e5" />
+              <stop offset="60%" stopColor="#7c3aed" />
+              <stop offset="100%" stopColor="#818cf8" />
             </linearGradient>
 
             <linearGradient id={emeraldId} x1="0%" y1="0%" x2="100%" y2="100%">
@@ -415,10 +472,38 @@ export function TaffyUploadButton({
           {/* Base deformable membrane capsule */}
           <path
             d={pathD}
-            fill={status === "error" ? `url(#${errorId})` : `url(#${gradId})`}
+            fill={
+              status === "error"
+                ? `url(#${errorId})`
+                : hasRealPercent || isExtracting
+                ? `url(#${gradTrackId})`
+                : `url(#${gradId})`
+            }
             stroke="rgba(255, 255, 255, 0.38)"
             strokeWidth="1.25"
           />
+
+          {/* Real-time animated liquid progress fill inside capsule */}
+          {(hasRealPercent || isExtracting) && (
+            <g clipPath={`url(#${clipId})`}>
+              <rect
+                x="0"
+                y="-44"
+                width={isExtracting ? 220 : Math.max(12, (220 * shownPct) / 100).toFixed(1)}
+                height="110"
+                fill={`url(#${fillId})`}
+              />
+              {hasRealPercent && (
+                <rect
+                  x={Math.max(0, (220 * shownPct) / 100 - 18).toFixed(1)}
+                  y="-44"
+                  width="20"
+                  height="110"
+                  fill="rgba(255, 255, 255, 0.2)"
+                />
+              )}
+            </g>
+          )}
 
           {/* Emerald green liquid flood sweeping across on backend-confirmed success */}
           {geom.floodProgress > 0.005 && (
