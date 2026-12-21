@@ -41,17 +41,26 @@ export function UploadDocumentModal({ isOpen, subjects, onClose, onUploaded }) {
     };
   }, []);
 
+  const prevOpenRef = useRef(false);
+  const subjectsRef = useRef(subjects);
+  subjectsRef.current = subjects;
+
   useEffect(() => {
+    const justOpened = isOpen && !prevOpenRef.current;
+    prevOpenRef.current = isOpen;
+
     if (!isOpen) {
       clearTimers();
       inFlightRef.current = false;
       uploadDoneRef.current = false;
       return;
     }
+    if (!justOpened) return;
+
     clearTimers();
     inFlightRef.current = false;
     uploadDoneRef.current = false;
-    setSubjectId(subjects[0]?.id ? String(subjects[0].id) : "");
+    setSubjectId(subjectsRef.current[0]?.id ? String(subjectsRef.current[0].id) : "");
     setCategory("notes");
     setTitle("");
     setFile(null);
@@ -59,7 +68,14 @@ export function UploadDocumentModal({ isOpen, subjects, onClose, onUploaded }) {
     setIsUploading(false);
     setTaffyState("idle");
     setError("");
-  }, [isOpen, subjects]);
+  }, [isOpen]);
+
+  // If subjects finish loading after the modal opens, select the first one without resetting upload state
+  useEffect(() => {
+    if (isOpen && !subjectId && subjects[0]?.id) {
+      setSubjectId(String(subjects[0].id));
+    }
+  }, [isOpen, subjectId, subjects]);
 
   useEffect(() => {
     if (!isOpen) return undefined;

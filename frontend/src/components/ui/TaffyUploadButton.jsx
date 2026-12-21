@@ -346,8 +346,9 @@ export function TaffyUploadButton({
         onPointerLeave={() => setIsHovered(false)}
         whileTap={!disabled && !isBusy && !reducedMotion ? { scale: 0.96 } : undefined}
         transition={{ type: "spring", stiffness: 420, damping: 28 }}
-        className="group relative inline-flex h-12 w-[220px] items-center justify-center rounded-full text-sm font-semibold text-white outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)] disabled:cursor-not-allowed cursor-pointer select-none"
+        className="group relative inline-flex h-12 w-[220px] items-center justify-center rounded-full text-sm font-semibold outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)] disabled:cursor-not-allowed cursor-pointer select-none"
         style={{
+          color: "#ffffff",
           filter: disabled
             ? "grayscale(0.35) opacity(0.62)"
             : `drop-shadow(0 10px 22px ${glowColor})`,
