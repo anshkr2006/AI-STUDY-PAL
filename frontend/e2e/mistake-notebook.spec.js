@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
+import { openDashboardSection } from "./helpers/nav";
 
 test("Mistake Notebook end-to-end lifecycle, Smart Revision conversion, and user isolation", async ({
   page,
@@ -28,13 +29,7 @@ test("Mistake Notebook end-to-end lifecycle, Smart Revision conversion, and user
     window.localStorage.setItem("ai-study-pal-theme", t);
   }, theme);
 
-  const openNav = async (label) => {
-    const mobileMenuBtn = page.getByRole("button", { name: "Open navigation menu" });
-    if (await mobileMenuBtn.isVisible()) {
-      await mobileMenuBtn.click();
-    }
-    await page.getByRole("button", { name: label }).click();
-  };
+  const openNav = (label) => openDashboardSection(page, label);
 
   // 1. Register & Login
   await page.goto("/signup");

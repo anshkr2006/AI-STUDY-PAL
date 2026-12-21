@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
+import { openDashboardSection } from "./helpers/nav";
 
 function makePdfBuffer(lines) {
   const esc = (s) =>
@@ -107,7 +108,7 @@ test("strict connected DECA academic workflow with zero empty-form false positiv
   await expect(page.getByText(/Getting Started Checklist/i)).toBeVisible();
 
   // 2. Create Subject
-  await page.getByRole("button", { name: "My Subjects" }).click();
+  await openDashboardSection(page, "My Subjects");
   await page.getByRole("button", { name: /Add Subject|New Subject|\+ Add/i }).first().click();
   await page.locator("#subject-name").fill(subjectName);
   const codeField = page.locator("#subject-code");
@@ -116,7 +117,7 @@ test("strict connected DECA academic workflow with zero empty-form false positiv
   await expect(page.getByRole("heading", { name: subjectName })).toBeVisible();
 
   // 3. Upload 4 PDFs with EXACT #doc-category selection & verify persistence across reload
-  await page.getByRole("button", { name: "Study Materials" }).click();
+  await openDashboardSection(page, "Study Materials");
   const uploads = [
     { name: "DECA_Syllabus.pdf", buffer: sBuf, category: "syllabus", title: "DECA Syllabus" },
     { name: "DECA_Lecture_Notes.pdf", buffer: nBuf, category: "notes", title: "DECA Lecture Notes" },
@@ -153,7 +154,7 @@ test("strict connected DECA academic workflow with zero empty-form false positiv
   await expect(page.getByText("DECA PYQ 2025")).toBeVisible();
 
   // 4. Syllabus extraction + weighted gap analysis
-  await page.getByRole("button", { name: "Syllabus Analyzer" }).click();
+  await openDashboardSection(page, "Syllabus Analyzer");
   await expect(page.getByText("Select Notes PDFs to Compare")).toBeVisible();
   await page.getByLabel(/DECA Lecture Notes/i).check();
   await page.getByRole("button", { name: /1\. Extract & Edit Topics/i }).click();
@@ -163,7 +164,7 @@ test("strict connected DECA academic workflow with zero empty-form false positiv
   await snap("02-weighted-coverage.jpg", "Weighted Syllabus Coverage Report");
 
   // 5. PYQ analysis (both papers)
-  await page.getByRole("button", { name: "PYQ Analyzer" }).click();
+  await openDashboardSection(page, "PYQ Analyzer");
   await expect(page.getByText("Select PYQ PDFs")).toBeVisible();
   await page.getByLabel(/DECA PYQ 2024/i).check();
   await page.getByLabel(/DECA PYQ 2025/i).check();
@@ -172,7 +173,7 @@ test("strict connected DECA academic workflow with zero empty-form false positiv
   await snap("03-pyq-analysis.jpg", "PYQ Analysis Report (2 Papers)");
 
   // 6. Real Quiz #1 & #2 + Weakness verification
-  await page.getByRole("button", { name: "Practice & Quizzes" }).click();
+  await openDashboardSection(page, "Practice & Quizzes");
   await expect(page.locator("#quiz-topic")).toBeVisible();
   await page.locator("#quiz-topic").fill("RAM - Static and Dynamic");
   await expect(page.locator("#quiz-topic")).toHaveValue("RAM - Static and Dynamic");
@@ -212,7 +213,7 @@ test("strict connected DECA academic workflow with zero empty-form false positiv
   await snap("07-quiz-attempt-2.jpg", "Second Quiz Attempt Results (Gray Code)");
 
   // 7. Real AI Viva (correct paraphrase + incorrect answer)
-  await page.getByRole("button", { name: "AI Viva" }).click();
+  await openDashboardSection(page, "AI Viva");
   const vivaTopic = page.locator('input[placeholder="Topic (e.g. BCNF)"]');
   await expect(vivaTopic).toBeVisible();
   await vivaTopic.fill("RAM - Static and Dynamic");
@@ -237,7 +238,7 @@ test("strict connected DECA academic workflow with zero empty-form false positiv
   }
 
   // 8. Real Smart Revision (auto-generate, reveal, review)
-  await page.getByRole("button", { name: "Smart Revision" }).click();
+  await openDashboardSection(page, "Smart Revision");
   const revTopic = page.locator('input[placeholder="Topic (e.g. BCNF)"]');
   await expect(revTopic).toBeVisible();
   await revTopic.fill("RAM - Static and Dynamic");
@@ -253,7 +254,7 @@ test("strict connected DECA academic workflow with zero empty-form false positiv
   }
 
   // 9. Real Study Planner (dynamic future date, generate, complete task via checkbox, persist across reload)
-  await page.getByRole("button", { name: "Study Planner" }).click();
+  await openDashboardSection(page, "Study Planner");
   const examDate = getLocalFutureDateIso(10); // > 7 days so Survival Mode is not auto-activated
   await page.locator("#planner-exam-date").fill(examDate);
   await expect(page.locator("#planner-exam-date")).toHaveValue(examDate);
@@ -285,7 +286,7 @@ test("strict connected DECA academic workflow with zero empty-form false positiv
   await expect(persistedCheckbox).toBeChecked();
 
   // 10. Populated Dashboard (Light + Dark + Matching Progress + Fully Visible SVG Trend Chart)
-  await page.getByRole("button", { name: "Dashboard" }).click();
+  await openDashboardSection(page, "Dashboard");
   await expect(page.getByText(/Weighted Syllabus Coverage/i).first()).toBeVisible();
   await expect(page.getByText(/[1-9]\d*%/)).not.toHaveCount(0);
   const trendChart = page.getByRole("img", { name: /Quiz accuracy trend across 2 attempts/i });
@@ -300,7 +301,7 @@ test("strict connected DECA academic workflow with zero empty-form false positiv
   await page.waitForTimeout(300);
 
   // 11. AI Mentor targeted offline response (no Gemini consent)
-  await page.getByRole("button", { name: "AI Mentor" }).click();
+  await openDashboardSection(page, "AI Mentor");
   const mentorBox = page.locator("textarea").first();
   await expect(mentorBox).toBeVisible();
   await mentorBox.fill(

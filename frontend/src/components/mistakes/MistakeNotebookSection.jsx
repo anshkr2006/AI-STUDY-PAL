@@ -10,7 +10,7 @@ import {
   RotateCcw,
   Search,
 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   addMistakeToFlashcards,
@@ -82,6 +82,31 @@ export function MistakeNotebookSection() {
   // {sessions: [...], index: 0, selectedSlot: null, results: [], showSummary: false, isBatch: false}
   const [busyId, setBusyId] = useState(null);
   const [startingBatch, setStartingBatch] = useState(false);
+  const retryPanelRef = useRef(null);
+  const lastFocusedTriggerRef = useRef(null);
+  const lastScrolledSessionKeyRef = useRef(null);
+
+  useEffect(() => {
+    const key = retryQueue && !retryQueue.showSummary ? retryQueue.sessions[0]?.session_id : null;
+    if (!key || lastScrolledSessionKeyRef.current === key) return;
+    lastScrolledSessionKeyRef.current = key;
+    const node = retryPanelRef.current;
+    if (!node) return;
+    const reduced =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    node.scrollIntoView?.({ behavior: reduced ? "auto" : "smooth", block: "start" });
+    node.focus?.({ preventScroll: true });
+  }, [retryQueue]);
+
+  const closeRetry = useCallback(() => {
+    setRetryQueue(null);
+    lastScrolledSessionKeyRef.current = null;
+    const trigger = lastFocusedTriggerRef.current;
+    if (trigger && typeof trigger.focus === "function") {
+      setTimeout(() => trigger.focus(), 0);
+    }
+  }, []);
 
   const fetchAll = useCallback(async () => {
     setIsLoading(true);
@@ -144,7 +169,8 @@ export function MistakeNotebookSection() {
     }
   };
 
-  const handleStartRetry = async (mistakeId) => {
+  const handleStartRetry = async (mistakeId, triggerEl = null) => {
+    lastFocusedTriggerRef.current = triggerEl || document.activeElement;
     setBusyId(mistakeId);
     setError("");
     setNotice(null);
@@ -165,7 +191,8 @@ export function MistakeNotebookSection() {
     }
   };
 
-  const handleStartBatchRetry = async () => {
+  const handleStartBatchRetry = async (e) => {
+    lastFocusedTriggerRef.current = e?.currentTarget || document.activeElement;
     setStartingBatch(true);
     setError("");
     setNotice(null);
@@ -353,15 +380,23 @@ export function MistakeNotebookSection() {
           sublabel="2 consecutive correct"
           tone="success"
         />
-        <BlueprintStat
-          label="Repeated"
-          value={summary.repeated_count}
-          sublabel="Missed 2+ times"
-        />
+        <div className="col-span-2 sm:col-span-1">
+          <BlueprintStat
+            label="Repeated"
+            value={summary.repeated_count}
+            sublabel="Missed 2+ times"
+          />
+        </div>
       </div>
 
       {/* Active Retry Panel (supports both single and batch retry sessions) */}
       {retryQueue && !retryQueue.showSummary && activeSession && (
+        <div
+          ref={retryPanelRef}
+          tabIndex={-1}
+          className="scroll-mt-20 outline-none"
+          aria-label="Active retry session"
+        >
         <BlueprintPanel cobalt className="p-5 sm:p-6 space-y-4">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0 flex-1">
@@ -377,7 +412,7 @@ export function MistakeNotebookSection() {
             </div>
             <button
               type="button"
-              onClick={() => setRetryQueue(null)}
+              onClick={closeRetry}
               className="rounded-full border border-white/30 bg-white/15 px-3 py-1 text-xs font-semibold text-white hover:bg-white/25 cursor-pointer shrink-0"
             >
               Close
@@ -477,6 +512,7 @@ export function MistakeNotebookSection() {
             </div>
           )}
         </BlueprintPanel>
+        </div>
       )}
 
       {/* Batch Retry End-of-Session Summary */}
@@ -728,7 +764,7 @@ export function MistakeNotebookSection() {
                       variant="primary"
                       size="sm"
                       disabled={busyId === m.id}
-                      onClick={() => handleStartRetry(m.id)}
+                      onClick={(e) => handleStartRetry(m.id, e.currentTarget)}
                     >
                       <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                       Retry
