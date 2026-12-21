@@ -32,6 +32,7 @@ def _subject_pages(subject_id: int) -> list[dict[str, object]]:
                 {
                     "document_id": doc.id,
                     "document_title": doc.title,
+                    "category": doc.category,
                     "page_number": p.page_number,
                     "text_content": p.text_content,
                 }

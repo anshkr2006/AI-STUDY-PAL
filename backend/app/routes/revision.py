@@ -136,6 +136,7 @@ def generate_cards():
         {
             "document_id": d.id,
             "document_title": d.title,
+            "category": d.category,
             "page_number": p.page_number,
             "text_content": p.text_content,
         }

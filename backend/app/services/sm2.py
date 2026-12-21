@@ -6,7 +6,10 @@ from datetime import date, timedelta
 import re
 from typing import Sequence
 
-from app.services.nlp_service import chunk_document_pages, compute_similarity_matrix
+from app.services.evidence_selector import (
+    is_usable_answer_sentence,
+    select_explanatory_evidence,
+)
 
 
 def apply_sm2(
@@ -76,31 +79,33 @@ def generate_flashcards_from_pages(
     document_pages: Sequence[dict[str, object]],
     existing_prompts: Sequence[str] | None = None,
 ) -> list[dict[str, object]]:
-    """Generate unique, study-material-grounded flashcards for a topic."""
-    chunks = chunk_document_pages(document_pages, chunk_size=750, overlap=80)
-    if not chunks:
-        return []
+    """Generate unique, study-material-grounded flashcards for a topic.
 
-    sim_matrix, _ = compute_similarity_matrix([topic_name], [c.text for c in chunks])
-    ranked = sorted(
-        [(float(sim_matrix[0, i]), i) for i in range(len(chunks))],
-        key=lambda x: x[0],
-        reverse=True,
+    Uses centralized content-aware evidence selection so unsolved PYQs,
+    imperative prompts, syllabus lists, and metadata are never placed on the
+    back of a flashcard.
+    """
+    evidence_list = select_explanatory_evidence(
+        topic_name=topic_name,
+        document_pages=document_pages,
+        max_results=8,
+        max_sentences=4,
+        min_relevance=0.10,
     )
+    if not evidence_list:
+        return []
 
     seen_fronts = {_norm_text(p) for p in (existing_prompts or []) if p}
     seen_backs: set[str] = set()
     cards: list[dict[str, object]] = []
-    for _, idx in ranked:
+    for ev in evidence_list:
         if len(cards) >= count:
             break
-        chunk = chunks[idx]
-        if "syllabus" in (chunk.document_title or "").lower() and len(ranked) > 1:
-            continue
+        raw_text = str(ev.get("clean_text") or ev.get("excerpt") or "")
         sentences = [
             re.sub(r"\s+", " ", s).strip()
-            for s in re.split(r"(?<=[.!?])\s+|\n+", chunk.text)
-            if 35 <= len(s.strip()) <= 300 and not s.strip().endswith("?")
+            for s in re.split(r"(?<=[.!?])\s+|\n+", raw_text)
+            if 30 <= len(s.strip()) <= 320 and is_usable_answer_sentence(s)
         ]
         for fact in sentences:
             if len(cards) >= count:
@@ -110,7 +115,8 @@ def generate_flashcards_from_pages(
                 continue
             prompt = _build_specific_prompt(topic_name, fact, len(cards))
             front_norm = _norm_text(prompt)
-            if front_norm in seen_fronts:
+            # Never duplicate an existing front or echo the front as the back
+            if front_norm in seen_fronts or back_norm == front_norm:
                 continue
             seen_fronts.add(front_norm)
             seen_backs.add(back_norm)
@@ -120,8 +126,9 @@ def generate_flashcards_from_pages(
                     "front_prompt": prompt,
                     "back_answer": fact,
                     "source_reference": {
-                        "document_title": chunk.document_title,
-                        "page_number": chunk.page_number,
+                        "document_title": ev["document_title"],
+                        "page_number": ev["page_number"],
+                        "evidence_type": ev["evidence_type"],
                     },
                 }
             )

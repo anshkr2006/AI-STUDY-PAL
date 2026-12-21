@@ -5,14 +5,13 @@ from __future__ import annotations
 import re
 from typing import Sequence
 
+from app.services.evidence_selector import select_explanatory_evidence
 from app.services.nlp_service import (
-    chunk_document_pages,
     compute_similarity_matrix,
     expand_academic_text,
     keyword_overlap_score,
     tokenize_keywords,
 )
-from app.services.syllabus_analyzer import is_assignment_or_question_chunk
 
 MIN_RELEVANCE = 0.15
 
@@ -60,47 +59,35 @@ def generate_viva_question(
     previous_questions: Sequence[str] | None = None,
 ) -> dict[str, object]:
     """Generate a single grounded, non-repetitive viva question and reference answer."""
-    chunks = chunk_document_pages(document_pages, chunk_size=750, overlap=100)
     reference_answer = None
     source_ref = None
 
-    if chunks:
-        sim_matrix, _ = compute_similarity_matrix([topic_name], [c.text for c in chunks])
-        ranked = sorted(
-            [
-                (float(sim_matrix[0, i]), i)
-                for i, chunk in enumerate(chunks)
-                if 0.55 * float(sim_matrix[0, i]) + 0.45 * keyword_overlap_score(topic_name, chunk.text) >= MIN_RELEVANCE
-                and not is_assignment_or_question_chunk(chunk.document_title, chunk.text)
-                and "syllabus" not in (chunk.document_title or "").lower()
-            ],
-            key=lambda x: x[0],
-            reverse=True,
-        )
-        # Fall back to non-question chunks only if no pure lecture-note chunk matched
-        if not ranked:
-            ranked = sorted(
-                [
-                    (float(sim_matrix[0, i]), i)
-                    for i, chunk in enumerate(chunks)
-                    if 0.55 * float(sim_matrix[0, i]) + 0.45 * keyword_overlap_score(topic_name, chunk.text) >= MIN_RELEVANCE
-                    and not is_assignment_or_question_chunk(chunk.document_title, chunk.text)
-                ],
-                key=lambda x: x[0],
-                reverse=True,
-            )
-        if ranked:
-            pick_idx = ranked[min(turn_number - 1, len(ranked) - 1)][1]
-            chosen = chunks[pick_idx]
-            reference_answer = _select_evidence_sentences(chosen.text, topic_name, max_sentences=2)
-            source_ref = {
-                "document_title": chosen.document_title,
-                "page_number": chosen.page_number,
-            }
+    evidence_list = select_explanatory_evidence(
+        topic_name=topic_name,
+        document_pages=document_pages,
+        max_results=6,
+        max_sentences=2,
+        min_relevance=MIN_RELEVANCE,
+    )
+    if evidence_list:
+        pick = evidence_list[min(max(0, turn_number - 1), len(evidence_list) - 1)]
+        reference_answer = str(pick["excerpt"])
+        source_ref = {
+            "document_title": pick["document_title"],
+            "page_number": pick["page_number"],
+            "evidence_type": pick["evidence_type"],
+        }
     if not reference_answer:
-        return {"question_text": None, "reference_answer": None, "source_reference": None,
-                "is_prerequisite_check": is_prerequisite_check,
-                "error": "Insufficient relevant evidence in the uploaded study materials."}
+        return {
+            "question_text": None,
+            "reference_answer": None,
+            "source_reference": None,
+            "is_prerequisite_check": is_prerequisite_check,
+            "error": (
+                "Insufficient explanatory evidence in the uploaded study materials. "
+                "Upload lecture notes or solved explanations (unsolved PYQs and syllabus lists cannot be used as grading references)."
+            ),
+        }
 
     prefix = "[Prerequisite Check] " if is_prerequisite_check else ""
     candidates = [
@@ -211,7 +198,7 @@ _EXPLANATORY_VERB_RE = re.compile(
     re.IGNORECASE,
 )
 _STRONG_NEGATION_RE = re.compile(
-    r"\b(?:not|never|cannot|can't|doesn't|does\s+not|do\s+not|don't|is\s+not|are\s+not|unnecessary|no\s+(?:need|refresh|periodic|transitive|partial|circular|deadlock|loss))\b",
+    r"\b(?:not|never|without|cannot|can't|doesn't|does\s+not|do\s+not|don't|is\s+not|are\s+not|unnecessary|rather\s+than|no\s+(?:need|refresh|periodic|transitive|partial|circular|deadlock|loss))\b",
     re.IGNORECASE,
 )
 _EXCLUSIVE_CONTRADICTION_PAIRS: tuple[tuple[str, str], ...] = (
@@ -219,6 +206,10 @@ _EXCLUSIVE_CONTRADICTION_PAIRS: tuple[tuple[str, str], ...] = (
     ("all three", "two or more"),
     ("never leaks", "leakage"),
     ("refresh is unnecessary", "periodic refresh"),
+    ("dram never requires refreshing", "dram requires periodic refreshing"),
+    ("dram never needs refresh", "dram requires periodic refreshing"),
+    ("never uses primary key", "primary key"),
+    ("allows duplicate", "removes"),
 )
 
 
