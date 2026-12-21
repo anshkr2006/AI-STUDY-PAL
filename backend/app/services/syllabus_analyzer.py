@@ -3,12 +3,12 @@
 Coverage Scoring Formula
 ------------------------
 For each syllabus topic ``t`` and each document chunk ``c``:
-    raw_score(t, c) = min(1.0, 0.55 * semantic_sim(t, c) + 0.45 * keyword_overlap(t, c))
+    raw_score(t, c) = min(1.0, 0.50 * semantic_sim(t, c) + 0.50 * keyword_overlap(t, c))
 
 Chunks are classified as either **explanatory** (lecture notes / textbooks) or
 **assignment_mention** (tutorial sheets, problem sets, or question papers).
-- If explanatory chunks reach ``>= 0.45``, status is ``"covered"`` (``coverage_type="explanatory"``).
-- If explanatory chunks reach ``0.20..0.449``, status is ``"partial"`` (``coverage_type="explanatory"``).
+- If explanatory chunks reach ``>= 0.42``, status is ``"covered"`` (``coverage_type="explanatory"``).
+- If explanatory chunks reach ``0.20..0.419``, status is ``"partial"`` (``coverage_type="explanatory"``).
 - If no explanatory chunk reaches ``0.20`` but an assignment/question chunk reaches ``>= 0.20``,
   the topic is marked ``"partial"`` with ``coverage_type="assignment_mention"`` and its
   ``coverage_score`` is capped at ``0.39`` so assignment prompts are never mistaken for
@@ -48,9 +48,9 @@ _PROMPT_VERB_RE = re.compile(
 
 SCORING_FORMULA_DOC = (
     "overall_coverage = mean(per-topic coverage_score) * 100; "
-    "coverage_score = min(1.0, 0.55 * semantic_sim + 0.45 * keyword_overlap), "
+    "coverage_score = min(1.0, 0.50 * semantic_sim + 0.50 * keyword_overlap), "
     "capped at 0.39 for assignment-only mentions; "
-    "covered >= 0.45 (explanatory), partial >= 0.20, missing < 0.20."
+    "covered >= 0.42 (explanatory), partial >= 0.20, missing < 0.20."
 )
 
 

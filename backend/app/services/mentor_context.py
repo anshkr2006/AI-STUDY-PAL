@@ -132,26 +132,56 @@ def _retrieve_note_chunks(
             "onnx_minilm_l6_v2",
         )
 
-    # Fallback: existing TF-IDF / hybrid matrix
+    # Purpose-aware category ranking: prefer explanatory notes unless user explicitly asks about PYQs
+    q_lower = query.lower()
+    asks_for_pyq = any(
+        kw in q_lower
+        for kw in ("pyq", "previous year", "past paper", "exam paper", "question paper", "repeated question")
+    )
+    asks_for_syllabus = any(kw in q_lower for kw in ("syllabus", "unit list", "missing topic"))
+
+    def _category_bonus(cat: str) -> float:
+        c = (cat or "notes").lower()
+        if asks_for_pyq:
+            return 0.25 if c == "pyq" else 0.0
+        if asks_for_syllabus:
+            return 0.15 if c == "syllabus" else (0.10 if c == "notes" else -0.10)
+        # Conceptual / explanation queries: strongly prefer lecture notes over unsolved PYQs
+        if c == "notes":
+            return 0.28
+        if c == "pyq":
+            return -0.22
+        if c == "syllabus":
+            return -0.12
+        return 0.0
+
+    # Fallback: existing TF-IDF / hybrid matrix with purpose-aware category ranking
     sim_matrix, method = compute_similarity_matrix([query], [c["text_content"] for c in chunk_dicts])
     scored = sorted(
-        [(float(sim_matrix[0, i]), i) for i in range(len(chunk_dicts))],
+        [
+            (float(sim_matrix[0, i]) + _category_bonus(str(chunk_dicts[i].get("category") or "notes")), float(sim_matrix[0, i]), i)
+            for i in range(len(chunk_dicts))
+        ],
         key=lambda x: x[0],
         reverse=True,
     )[:top_k]
     hits: list[dict[str, object]] = []
-    for score, idx in scored:
-        if score < 0.05 and hits:
-            continue
+    for _ranked_score, raw_score, idx in scored:
         ch = chunk_dicts[idx]
+        cat = str(ch.get("category") or "notes")
+        # Exclude unrelated PYQs from conceptual answers when explanatory notes were already retrieved
+        if not asks_for_pyq and cat == "pyq" and any(h["category"] == "notes" for h in hits):
+            continue
+        if raw_score < 0.05 and hits:
+            continue
         hits.append(
             {
                 "document_id": ch["document_id"],
                 "document_title": ch["document_title"],
-                "category": ch.get("category") or "notes",
+                "category": cat,
                 "subject_id": ch["subject_id"],
                 "page_number": ch["page_number"],
-                "score": round(score, 3),
+                "score": round(raw_score, 3),
                 "excerpt": sanitize_untrusted_excerpt(str(ch["text_content"])[:MAX_CHUNK_CHARS]),
                 "backend": method,
             }

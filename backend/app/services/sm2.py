@@ -44,26 +44,26 @@ _FORMULA_RE = re.compile(r"\b[a-zA-Z]\s*=\s*[a-zA-Z0-9(][\w\s+\-*/^()]{2,}")
 
 
 def _build_specific_prompt(topic_name: str, fact: str, card_index: int) -> str:
-    """Create a specific, answerable active-recall prompt matched to the actual fact content."""
+    """Create a specific, self-contained active-recall prompt matched to the actual fact content."""
     fl = fact.lower()
-    if any(k in fl for k in ("whereas", "unlike", "while ", "compared to", "faster than")):
-        if "sram" in fl and "dram" in fl:
-            return f"How do SRAM and DRAM differ in storage mechanism and refresh requirement ({topic_name})?"
-        return f"What key contrast is described for {topic_name} in this concept?"
+    if "sram" in fl and "dram" in fl:
+        return f"Compare SRAM and DRAM in storage mechanism and refresh requirement ({topic_name})."
+    if any(k in fl for k in ("whereas", "unlike", "compared to", "faster than")):
+        return f"What key contrast characterizes {topic_name}?"
     if any(k in fl for k in ("capacitor", "leak", "refresh")):
-        return f"Why does refreshing become necessary in this memory technology ({topic_name})?"
+        return f"Why does refreshing become necessary in {topic_name}?"
     if any(k in fl for k in ("sum", "carry")) and "adder" in fl:
         return f"Which outputs does a {topic_name} circuit compute from its input bits?"
-    if any(k in fl for k in ("used for", "used to", "application", "allows", "prevents", "ensures", "simplif")):
+    if any(k in fl for k in ("used for", "used to", "application", "prevents", "ensures", "simplif")):
         return f"What problem does {topic_name} solve, and how does it work?"
     if _FORMULA_RE.search(fact):
         return f"Write the mathematical expression or relationship used in {topic_name}."
     if " is a " in fl or " is an " in fl or " refers to " in fl or " defined as " in fl:
         return f"Define {topic_name} and state its primary role."
     templates = [
-        f"Explain the core mechanism behind {topic_name}.",
+        f"Explain how {topic_name} works according to your lecture notes.",
         f"What specific property or behavior characterizes {topic_name}?",
-        f"Why is this behavior important when designing or analyzing {topic_name}?",
+        f"How is {topic_name} applied in practice?",
         f"Summarize the key operational detail of {topic_name}.",
     ]
     return templates[card_index % len(templates)]
@@ -101,12 +101,25 @@ def generate_flashcards_from_pages(
     for ev in evidence_list:
         if len(cards) >= count:
             break
-        raw_text = str(ev.get("clean_text") or ev.get("excerpt") or "")
+        raw_text = str(ev.get("excerpt") or "")
         sentences = [
             re.sub(r"\s+", " ", s).strip()
             for s in re.split(r"(?<=[.!?])\s+|\n+", raw_text)
             if 30 <= len(s.strip()) <= 320 and is_usable_answer_sentence(s)
         ]
+        # Pair complementary comparative sentences (e.g., SRAM + DRAM) into one complete answer
+        if len(sentences) >= 2:
+            combined_low = " ".join(sentences[:2]).lower()
+            s0_low, s1_low = sentences[0].lower(), sentences[1].lower()
+            if (
+                ("sram" in s0_low and "dram" not in s0_low and "dram" in s1_low)
+                or ("dram" in s0_low and "sram" not in s0_low and "sram" in s1_low)
+                or ("moore" in s0_low and "mealy" in s1_low)
+                or ("tcp" in s0_low and "udp" in s1_low)
+                or ("stack" in s0_low and "queue" in s1_low)
+            ) and len(combined_low) <= 620:
+                paired = f"{sentences[0]} {sentences[1]}"
+                sentences = [paired, *sentences[2:]]
         for fact in sentences:
             if len(cards) >= count:
                 break
