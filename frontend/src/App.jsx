@@ -2,6 +2,7 @@ import { LazyMotion, MotionConfig } from "framer-motion";
 import { Suspense, lazy } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { ProtectedRoute } from "./components/ProtectedRoute";
+import { BlueprintRouteTransition } from "./components/blueprint/BlueprintRouteTransition";
 import { AmbientMesh } from "./components/ui/AmbientMesh";
 import { NewtonCradleLoader } from "./components/ui/NewtonCradleLoader";
 import { AuthProvider, useAuth } from "./context/AuthContext";
@@ -62,12 +63,21 @@ function App() {
           <AuthProvider>
             <Suspense fallback={<PageFallback />}>
               <Routes>
-                <Route path="/" element={<LandingPage />} />
+                <Route
+                  path="/"
+                  element={
+                    <BlueprintRouteTransition>
+                      <LandingPage />
+                    </BlueprintRouteTransition>
+                  }
+                />
                 <Route
                   path="/login"
                   element={
                     <GuestRoute>
-                      <LoginPage />
+                      <BlueprintRouteTransition>
+                        <LoginPage />
+                      </BlueprintRouteTransition>
                     </GuestRoute>
                   }
                 />
@@ -75,7 +85,9 @@ function App() {
                   path="/signup"
                   element={
                     <GuestRoute>
-                      <SignupPage />
+                      <BlueprintRouteTransition>
+                        <SignupPage />
+                      </BlueprintRouteTransition>
                     </GuestRoute>
                   }
                 />
