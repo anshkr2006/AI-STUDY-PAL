@@ -319,23 +319,31 @@ def compute_exam_priorities(
         hist_marks = pyq_info.get("historical_marks")
         cov_score = cov_map.get((sid, t_name), p.get("syllabus_coverage"))
 
-        # Component A: PYQ Importance [0, 1] (0 when no PYQs analyzed — reported honestly as unknown)
-        if total_papers > 0 and distinct_papers > 0:
+        # Component A: PYQ Importance [0, 1] (distinguish missing PYQs from zero frequency)
+        pyq_available = total_papers > 0
+        if pyq_available and distinct_papers > 0:
             paper_ratio = min(1.0, distinct_papers / float(total_papers))
             marks_bonus = min(0.30, (float(hist_marks) / 25.0) * 0.30) if hist_marks is not None else 0.0
             pyq_comp = min(1.0, 0.70 * paper_ratio + marks_bonus)
         else:
             pyq_comp = 0.0
 
-        # Component B: Learning Gap [0, 1] (small-sample dampened; no double-counting)
-        tot_ind = int(p["quiz_total"] or 0) + int(p["adaptive_independent_total"] or 0)
-        eff_acc = p["quiz_accuracy"]
-        if p["adaptive_independent_total"] > 0 and p["quiz_total"] == 0:
-            eff_acc = round((p["adaptive_independent_correct"] / p["adaptive_independent_total"]) * 100.0, 1)
+        # Component B: Learning Gap [0, 1] (combined independent accuracy, small-sample dampened, no double-counting)
+        quiz_tot = int(p["quiz_total"] or 0)
+        quiz_cor = int(p["quiz_correct"] or 0)
+        adp_tot = int(p["adaptive_independent_total"] or 0)
+        adp_cor = int(p["adaptive_independent_correct"] or 0)
+        tot_ind = quiz_tot + adp_tot
+        eff_acc = (
+            round(((quiz_cor + adp_cor) / float(tot_ind)) * 100.0, 1)
+            if tot_ind > 0
+            else None
+        )
         conf_scale = min(1.0, tot_ind / 3.0)
         weakness_part = ((100.0 - float(eff_acc)) / 100.0) * conf_scale if (eff_acc is not None and tot_ind > 0) else 0.0
-        mistake_part = min(0.45, int(p["unresolved_mistakes"] or 0) * 0.18 + int(p["repeated_mistakes"] or 0) * 0.14)
-        learning_comp = min(1.0, max(weakness_part, mistake_part * 0.9) + (0.20 if weakness_part > 0 and mistake_part > 0 else 0.0))
+        mistake_part = min(0.65, int(p["unresolved_mistakes"] or 0) * 0.16 + int(p["repeated_mistakes"] or 0) * 0.18)
+        # Use max() rather than adding weakness + mistake bonus so a single wrong quiz answer is never double-counted
+        learning_comp = min(1.0, max(weakness_part, mistake_part))
 
         # Component C: Preparation Gap [0, 1] (coverage gap + untested + revision due)
         cov_gap = (1.0 - max(0.0, min(1.0, float(cov_score)))) if cov_score is not None else 0.0
@@ -347,16 +355,27 @@ def compute_exam_priorities(
         days_since = p.get("days_since_independent")
         stale_comp = min(1.0, float(days_since) / 21.0) if (days_since is not None and tot_ind > 0) else 0.0
 
-        priority_score = round(
-            min(
-                1.0,
+        # When no PYQs exist for the subject, re-normalize remaining weights so missing PYQs
+        # do not unfairly suppress priority compared to subjects with uploaded papers.
+        if pyq_available:
+            raw_score = (
                 EXAM_PRIORITY_WEIGHTS["pyq_importance"] * pyq_comp
                 + EXAM_PRIORITY_WEIGHTS["learning_gap"] * learning_comp
                 + EXAM_PRIORITY_WEIGHTS["preparation_gap"] * prep_comp
-                + EXAM_PRIORITY_WEIGHTS["staleness"] * stale_comp,
-            ),
-            4,
-        )
+                + EXAM_PRIORITY_WEIGHTS["staleness"] * stale_comp
+            )
+        else:
+            active_w = (
+                EXAM_PRIORITY_WEIGHTS["learning_gap"]
+                + EXAM_PRIORITY_WEIGHTS["preparation_gap"]
+                + EXAM_PRIORITY_WEIGHTS["staleness"]
+            )
+            raw_score = (
+                (EXAM_PRIORITY_WEIGHTS["learning_gap"] / active_w) * learning_comp
+                + (EXAM_PRIORITY_WEIGHTS["preparation_gap"] / active_w) * prep_comp
+                + (EXAM_PRIORITY_WEIGHTS["staleness"] / active_w) * stale_comp
+            )
+        priority_score = round(min(1.0, raw_score), 4)
 
         tier = classify_exam_priority(
             priority_score,
@@ -409,6 +428,7 @@ def compute_exam_priorities(
             "revision_cards_due": p["revision_cards_due"],
             "coverage_score": round(cov_score, 3) if cov_score is not None else None,
             "pyq_evidence": {
+                "pyq_available": pyq_available,
                 "total_analyzed_papers": total_papers,
                 "distinct_papers_count": distinct_papers,
                 "question_count": int(pyq_info.get("question_count") or 0),
@@ -420,8 +440,11 @@ def compute_exam_priorities(
             "estimated_duration_label": f"~{est_minutes} min (est.)",
             "recommended_mode": p["recommended_mode"],
             "recommended_difficulty": p["recommended_difficulty"],
+            "effective_accuracy": eff_acc,
+            "independent_attempts_total": tot_ind,
             "reasons": reasons,
             "score_breakdown": {
+                "pyq_available": pyq_available,
                 "pyq_importance": round(pyq_comp, 3),
                 "learning_gap": round(learning_comp, 3),
                 "preparation_gap": round(prep_comp, 3),

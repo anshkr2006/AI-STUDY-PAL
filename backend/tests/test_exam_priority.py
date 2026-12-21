@@ -270,3 +270,117 @@ def test_six_subject_including_non_cs_held_out_benchmark(app):
         for t in res["topics"]:
             assert 0.0 <= t["priority_score"] <= 1.0
             assert t["priority_tier"] in ("critical", "high", "medium", "low", "revision_ready")
+
+
+def test_three_unit_valid_deca_syllabus_classification():
+    """Verify exact separation and correct unit assignment for valid 3-unit DECA syllabus."""
+    pages = [
+        {
+            "text_content": (
+                "Unit 1: Number Systems and Codes\n"
+                "Gray Code Conversion\n"
+                "BCD\n"
+                "Excess-3\n"
+                "Unit 2: Semiconductor Memories\n"
+                "RAM - Static and Dynamic\n"
+                "ROM\n"
+                "EPROM\n"
+                "Unit 3: Sequential Circuits and FSM\n"
+                "Moore and Mealy Machines\n"
+                "Flip-Flops\n"
+                "Counters\n"
+            )
+        }
+    ]
+    units = extract_syllabus_units_and_topics(pages)
+    assert len(units) == 3
+    by_unit = {u["unit_name"]: u["topics"] for u in units}
+    assert by_unit["Unit 1: Number Systems and Codes"] == ["Gray Code Conversion", "BCD", "Excess-3"]
+    assert by_unit["Unit 2: Semiconductor Memories"] == ["RAM - Static and Dynamic", "ROM", "EPROM"]
+    assert by_unit["Unit 3: Sequential Circuits and FSM"] == ["Moore and Mealy Machines", "Flip-Flops", "Counters"]
+
+
+def test_independent_priority_formula_audit_and_missing_pyq_fairness(app):
+    """Audit priority formula invariants: no double-count, combined accuracy, missing PYQ re-weighting, tie order."""
+    from app.models.mistake import MistakeRecord
+    from app.models.adaptive import AdaptiveSession, AdaptiveSessionItem
+
+    with app.app_context():
+        u = User(name="Formula Audit", email="formula@example.com")
+        u.set_password("Password123!")
+        db.session.add(u)
+        db.session.flush()
+
+        # Subject A: NO PYQs analyzed (missing PYQ must NOT suppress priority)
+        s_nopyq = Subject(user_id=u.id, name="Operating Systems")
+        db.session.add(s_nopyq)
+        db.session.flush()
+        d_os = _make_doc(u.id, s_nopyq.id, "OS Syl", "syllabus")
+        an_os = SyllabusAnalysis(user_id=u.id, subject_id=s_nopyq.id, syllabus_document_id=d_os.id, overall_coverage=50.0, total_topics=2, covered_count=1, partial_count=0, missing_count=1)
+        db.session.add(an_os)
+        db.session.flush()
+        db.session.add(SyllabusTopic(analysis_id=an_os.id, unit_name="Unit 1", topic_name="Deadlocks", coverage_score=0.10, status="missing"))
+        db.session.add(SyllabusTopic(analysis_id=an_os.id, unit_name="Unit 1", topic_name="Paging", coverage_score=0.90, status="covered"))
+
+        # Single wrong quiz answer on Deadlocks -> creates 1 MistakeRecord
+        q1 = QuizQuestionBank(user_id=u.id, subject_id=s_nopyq.id, topic_name="Deadlocks", difficulty="medium", question_text="What causes deadlock?", options=["A", "B", "C", "D"], correct_index=0, explanation="Coffman.")
+        db.session.add(q1)
+        db.session.flush()
+        att_one = QuizAttempt(user_id=u.id, subject_id=s_nopyq.id, topic_name="Deadlocks", difficulty="medium", total_questions=1, correct_count=0, score_percent=0.0, status="submitted", submitted_at=datetime.now(timezone.utc))
+        db.session.add(att_one)
+        db.session.flush()
+        db.session.add(QuizResponse(attempt_id=att_one.id, question_id=q1.id, selected_index=1, is_correct=False))
+        db.session.add(MistakeRecord(user_id=u.id, subject_id=s_nopyq.id, canonical_topic="Deadlocks", fingerprint="fp-deadlock-1", question_text="What causes deadlock?", options=["A", "B", "C", "D"], correct_index=0, correct_answer_text="A", mistake_count=1, status="unresolved"))
+
+        # 20 independent wrong/mixed attempts on Paging (complete notes, poor performance)
+        p_att = QuizAttempt(user_id=u.id, subject_id=s_nopyq.id, topic_name="Paging", difficulty="medium", total_questions=20, correct_count=4, score_percent=20.0, status="submitted", submitted_at=datetime.now(timezone.utc))
+        db.session.add(p_att)
+        db.session.flush()
+        for i in range(20):
+            qp = QuizQuestionBank(user_id=u.id, subject_id=s_nopyq.id, topic_name="Paging", difficulty="medium", question_text=f"Paging Q{i}?", options=["A", "B", "C", "D"], correct_index=0, explanation="Paging.")
+            db.session.add(qp)
+            db.session.flush()
+            db.session.add(QuizResponse(attempt_id=p_att.id, question_id=qp.id, selected_index=(0 if i < 4 else 1), is_correct=(i < 4)))
+
+        db.session.commit()
+
+        before = compute_exam_priorities(u.id, subject_id=s_nopyq.id)
+        by_t = {t["canonical_topic"]: t for t in before["topics"]}
+
+        # Missing PYQs are honestly flagged and do NOT suppress learning_gap
+        assert by_t["Deadlocks"]["pyq_evidence"]["pyq_available"] is False
+        assert by_t["Deadlocks"]["score_breakdown"]["pyq_available"] is False
+        # Single wrong answer is dampened: weakness = 1.0 * (1/3) = 0.333 (NOT 0.533 double-count!)
+        assert abs(by_t["Deadlocks"]["score_breakdown"]["learning_gap"] - 0.333) <= 0.01
+        # 20 independent attempts at 20% acc has full confidence: learning_gap = 0.80
+        assert abs(by_t["Paging"]["score_breakdown"]["learning_gap"] - 0.80) <= 0.01
+        assert by_t["Paging"]["priority_score"] > by_t["Deadlocks"]["priority_score"]
+
+        # Connected lifecycle: add 3 independent CORRECT adaptive answers on Deadlocks
+        sess = AdaptiveSession(user_id=u.id, subject_id=s_nopyq.id, focus_topic="Deadlocks", selected_difficulty="medium", requested_count=3, actual_count=3, status="completed", completed_at=datetime.now(timezone.utc))
+        db.session.add(sess)
+        db.session.flush()
+        for i in range(3):
+            db.session.add(AdaptiveSessionItem(
+                session_id=sess.id,
+                order_index=i + 1,
+                subject_id=s_nopyq.id,
+                canonical_topic="Deadlocks",
+                question_text=f"Deadlock transfer Q{i}?",
+                fingerprint=f"fp-dl-adp-{i}",
+                options=["A", "B", "C", "D"],
+                correct_index=0,
+                selected_index=0,
+                is_correct=True,
+                is_identical_retry=False,
+                submitted_at=datetime.now(timezone.utc),
+            ))
+        db.session.commit()
+
+        after = compute_exam_priorities(u.id, subject_id=s_nopyq.id)
+        dl_after = {t["canonical_topic"]: t for t in after["topics"]}["Deadlocks"]
+        # Combined independent accuracy: 3 correct / 4 total = 75.0% (NOT stuck at 0%!)
+        assert dl_after["independent_attempts_total"] == 4
+        assert dl_after["effective_accuracy"] == 75.0
+        assert dl_after["priority_score"] < by_t["Deadlocks"]["priority_score"]
+

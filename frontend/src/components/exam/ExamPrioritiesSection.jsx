@@ -64,11 +64,13 @@ export function ExamPrioritiesSection() {
     effective_survival_mode: false,
   });
 
-  // Filters & exam config
+  // Filters & exam config (temporary preview settings unless saved via Planner/Subjects)
   const [subjectId, setSubjectId] = useState("");
   const [examDate, setExamDate] = useState("");
   const [dailyHours, setDailyHours] = useState("3");
   const [reserveHours, setReserveHours] = useState("0");
+  const [totalMarks, setTotalMarks] = useState("");
+  const [targetMarks, setTargetMarks] = useState("");
   const [priorityFilter, setPriorityFilter] = useState("");
   const [masteryFilter, setMasteryFilter] = useState("");
   const [repeatedPyqOnly, setRepeatedPyqOnly] = useState(false);
@@ -82,7 +84,44 @@ export function ExamPrioritiesSection() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
 
+  const validateConfig = useCallback(() => {
+    const dh = Number(dailyHours);
+    if (dailyHours !== "" && (Number.isNaN(dh) || dh < 0 || dh > 24)) {
+      return "Daily study hours must be between 0 and 24.";
+    }
+    const rh = Number(reserveHours);
+    if (reserveHours !== "" && (Number.isNaN(rh) || rh < 0 || rh > 200)) {
+      return "Revision reserve must be between 0 and 200 hours.";
+    }
+    const tm = totalMarks !== "" ? Number(totalMarks) : null;
+    const tg = targetMarks !== "" ? Number(targetMarks) : null;
+    if (tm !== null && (Number.isNaN(tm) || tm <= 0)) {
+      return "Max exam marks must be greater than 0.";
+    }
+    if (tg !== null && (Number.isNaN(tg) || tg < 0)) {
+      return "Target marks cannot be negative.";
+    }
+    if (tm !== null && tg !== null && tg > tm) {
+      return "Target marks cannot exceed max exam marks.";
+    }
+    return "";
+  }, [dailyHours, reserveHours, totalMarks, targetMarks]);
+
+  const buildContextRoute = (route, topic) => {
+    const qs = new URLSearchParams();
+    if (topic?.subject_id) qs.set("subject_id", String(topic.subject_id));
+    if (topic?.canonical_topic) qs.set("topic", topic.canonical_topic);
+    const s = qs.toString();
+    return s ? `${route}?${s}` : route;
+  };
+
   const loadData = useCallback(async () => {
+    const cfgErr = validateConfig();
+    if (cfgErr) {
+      setError(cfgErr);
+      setIsLoading(false);
+      return;
+    }
     setIsLoading(true);
     setError("");
     try {
@@ -93,6 +132,8 @@ export function ExamPrioritiesSection() {
           exam_date: examDate,
           daily_hours: dailyHours,
           revision_reserve_hours: reserveHours,
+          total_marks: totalMarks,
+          target_marks: targetMarks,
           priority: priorityFilter,
           mastery: masteryFilter,
           repeated_pyq: repeatedPyqOnly ? "true" : "",
@@ -109,13 +150,31 @@ export function ExamPrioritiesSection() {
     } finally {
       setIsLoading(false);
     }
-  }, [subjectId, examDate, dailyHours, reserveHours, priorityFilter, masteryFilter, repeatedPyqOnly, search, sort]);
+  }, [
+    subjectId,
+    examDate,
+    dailyHours,
+    reserveHours,
+    totalMarks,
+    targetMarks,
+    priorityFilter,
+    masteryFilter,
+    repeatedPyqOnly,
+    search,
+    sort,
+    validateConfig,
+  ]);
 
   useEffect(() => {
     loadData();
   }, [loadData]);
 
   const handlePreviewPlan = async () => {
+    const cfgErr = validateConfig();
+    if (cfgErr) {
+      setError(cfgErr);
+      return;
+    }
     setPreviewBusy(true);
     setError("");
     try {
@@ -124,6 +183,8 @@ export function ExamPrioritiesSection() {
         exam_date: examDate || examContext.exam_date || null,
         daily_hours: Number(dailyHours) || 3,
         revision_reserve_hours: Number(reserveHours) || 0,
+        total_marks: totalMarks !== "" ? Number(totalMarks) : null,
+        target_marks: targetMarks !== "" ? Number(targetMarks) : null,
       });
       setPreview(res.preview);
     } catch (err) {
@@ -166,54 +227,115 @@ export function ExamPrioritiesSection() {
           }
         />
 
-        {/* Compact Exam Config Bar */}
-        <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <select
-            aria-label="Exam priority subject"
-            value={subjectId}
-            onChange={(e) => setSubjectId(e.target.value)}
-            className="glass-input rounded-xl px-3 py-2 text-sm"
-          >
-            <option value="">All Subjects</option>
-            {subjects.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
+        {/* Labeled Exam Config Bar (temporary preview settings) */}
+        <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="space-y-1">
+            <label htmlFor="ep-subject" className="block text-[11px] font-semibold uppercase tracking-wide text-text-muted">
+              Subject
+            </label>
+            <select
+              id="ep-subject"
+              aria-label="Exam priority subject"
+              value={subjectId}
+              onChange={(e) => setSubjectId(e.target.value)}
+              className="glass-input w-full rounded-xl px-3 py-2 text-sm"
+            >
+              <option value="">All Subjects</option>
+              {subjects.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+          </div>
 
-          <input
-            type="date"
-            aria-label="Exam date"
-            value={examDate}
-            onChange={(e) => setExamDate(e.target.value)}
-            className="glass-input rounded-xl px-3 py-2 text-sm"
-          />
+          <div className="space-y-1">
+            <label htmlFor="ep-exam-date" className="block text-[11px] font-semibold uppercase tracking-wide text-text-muted">
+              Exam date
+            </label>
+            <input
+              id="ep-exam-date"
+              type="date"
+              aria-label="Exam date"
+              value={examDate}
+              onChange={(e) => setExamDate(e.target.value)}
+              className="glass-input w-full rounded-xl px-3 py-2 text-sm"
+            />
+          </div>
 
-          <input
-            type="number"
-            min="0.5"
-            max="16"
-            step="0.5"
-            aria-label="Daily study hours"
-            value={dailyHours}
-            onChange={(e) => setDailyHours(e.target.value)}
-            placeholder="Hours/day"
-            className="glass-input rounded-xl px-3 py-2 text-sm"
-          />
+          <div className="space-y-1">
+            <label htmlFor="ep-daily-hours" className="block text-[11px] font-semibold uppercase tracking-wide text-text-muted">
+              Daily study hours (hrs/day)
+            </label>
+            <input
+              id="ep-daily-hours"
+              type="number"
+              min="0"
+              max="24"
+              step="0.5"
+              aria-label="Daily study hours"
+              value={dailyHours}
+              onChange={(e) => setDailyHours(e.target.value)}
+              placeholder="e.g. 3"
+              className="glass-input w-full rounded-xl px-3 py-2 text-sm"
+            />
+          </div>
 
-          <input
-            type="number"
-            min="0"
-            max="100"
-            step="0.5"
-            aria-label="Revision reserve hours"
-            value={reserveHours}
-            onChange={(e) => setReserveHours(e.target.value)}
-            placeholder="Revision reserve (hrs)"
-            className="glass-input rounded-xl px-3 py-2 text-sm"
-          />
+          <div className="space-y-1">
+            <label htmlFor="ep-reserve-hours" className="block text-[11px] font-semibold uppercase tracking-wide text-text-muted">
+              Revision reserve (hrs)
+            </label>
+            <input
+              id="ep-reserve-hours"
+              type="number"
+              min="0"
+              max="200"
+              step="0.5"
+              aria-label="Revision reserve hours"
+              value={reserveHours}
+              onChange={(e) => setReserveHours(e.target.value)}
+              placeholder="e.g. 2"
+              className="glass-input w-full rounded-xl px-3 py-2 text-sm"
+            />
+          </div>
+
+          <div className="space-y-1">
+            <label htmlFor="ep-total-marks" className="block text-[11px] font-semibold uppercase tracking-wide text-text-muted">
+              Max exam marks (optional)
+            </label>
+            <input
+              id="ep-total-marks"
+              type="number"
+              min="1"
+              step="1"
+              aria-label="Max exam marks"
+              value={totalMarks}
+              onChange={(e) => setTotalMarks(e.target.value)}
+              placeholder="e.g. 100"
+              className="glass-input w-full rounded-xl px-3 py-2 text-sm"
+            />
+          </div>
+
+          <div className="space-y-1">
+            <label htmlFor="ep-target-marks" className="block text-[11px] font-semibold uppercase tracking-wide text-text-muted">
+              Target marks (optional)
+            </label>
+            <input
+              id="ep-target-marks"
+              type="number"
+              min="0"
+              step="1"
+              aria-label="Target marks"
+              value={targetMarks}
+              onChange={(e) => setTargetMarks(e.target.value)}
+              placeholder="e.g. 80"
+              className="glass-input w-full rounded-xl px-3 py-2 text-sm"
+            />
+          </div>
         </div>
+        <p className="mt-2.5 text-[11px] text-text-muted">
+          Temporary preview settings (does not overwrite saved plans). Exam date &amp; daily hours set your prep budget (exam day excluded); revision reserve is held back for final review; target marks guide planning only and never guarantee exam scores.
+        </p>
 
         {examContext.effective_survival_mode && (
           <div className="mt-3 flex items-start gap-2 rounded-xl border border-orange-500/35 bg-orange-500/10 px-3.5 py-2.5 text-xs text-orange-900 dark:text-orange-200">
@@ -469,7 +591,7 @@ export function ExamPrioritiesSection() {
                     <BlueprintButton
                       variant="primary"
                       size="sm"
-                      onClick={() => navigate(t.recommended_action?.route || "/dashboard/adaptive")}
+                      onClick={() => navigate(buildContextRoute(t.recommended_action?.route || "/dashboard/adaptive", t))}
                     >
                       <Play className="h-3.5 w-3.5" aria-hidden="true" />
                       {t.recommended_action?.label || "Practise now"}
@@ -511,7 +633,11 @@ export function ExamPrioritiesSection() {
                       </div>
                     )}
                     <p className="font-mono text-[10px] text-text-muted">
-                      Heuristic score {Math.round(t.priority_score * 100)}/100 (PYQ {Math.round(t.score_breakdown.pyq_importance * 100)} · Learning {Math.round(t.score_breakdown.learning_gap * 100)} · Prep {Math.round(t.score_breakdown.preparation_gap * 100)} · Recency {Math.round(t.score_breakdown.staleness * 100)}) — not an exam appearance probability.
+                      Heuristic score {Math.round(t.priority_score * 100)}/100 (
+                      {t.score_breakdown.pyq_available === false
+                        ? `PYQ N/A (re-weighted) · Learning ${Math.round(t.score_breakdown.learning_gap * 100)} · Prep ${Math.round(t.score_breakdown.preparation_gap * 100)} · Recency ${Math.round(t.score_breakdown.staleness * 100)}`
+                        : `PYQ ${Math.round(t.score_breakdown.pyq_importance * 100)} · Learning ${Math.round(t.score_breakdown.learning_gap * 100)} · Prep ${Math.round(t.score_breakdown.preparation_gap * 100)} · Recency ${Math.round(t.score_breakdown.staleness * 100)}`}
+                      ) — not an exam appearance probability.
                     </p>
                   </div>
                 )}
