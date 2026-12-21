@@ -18,7 +18,11 @@
   - Full backend pytest suite: **`119 passed, 3 skipped in 30.03s`**.
 - [x] **Step 13 — Evidence PDF (outside Git):** `C:\Users\Ansh Kumar\Downloads\AI_Study_Pal_Phase8A_Academic_Quality.pdf` (`3` pages, `24.5 KB`, visually inspected).
 
-## Remaining Known Limitations (Honest)
-1. Partial Viva answer `"SRAM is faster than DRAM and does not need refresh."` scored `3.0/10` because `"does not"` triggered the sentence-level negation detector against the affirmative `"retains"` sentence (candidate for Phase 8B polarity-pair check).
-2. Distractor fallback on single-sentence quizzes (e.g., Gray Code) still draws generic CS terms (`Concurrency`, `Normalization`, `Indexing`) when fewer than 3 same-topic distractors exist.
-3. Optional Gemini-powered generation remains strictly opt-in behind user consent and `50`/`450` daily quota.
+## Phase 8A.1 — Final Academic Quality Corrections
+
+- [x] **Binary Search empty retrieval fixed (`evidence_selector.py`):** Expanded `_PROSE_CUE_RE` with standard declarative academic verbs (`locates`, `divides`, `searches`, `halves`, `coordinates`, `repeats`, etc.). Verified non-empty isolated retrieval of Binary Search from mixed-topic DSA page.
+- [x] **MCQ distractor quality (`quiz_generator.py`):** Added morphological grammatical-role matching (`_grammatical_class`), expanded `_GENERIC_CLOZE_WORDS`, and **removed** the hardcoded unrelated CS fallback pool (`Concurrency`/`Normalization`/`Indexing`). Generator now cleanly abstains on single-sentence inputs lacking 3 compatible distractors.
+- [x] **Viva false contradictions fixed (`viva_engine.py`):** Added `_clauses_with_inherited_entities()` + `_negated_scope_terms()` so negation mismatch only triggers when both clauses share the same subject entity AND the negated predicate term itself appears in the opposing clause. Verified: Correct `8.5/10` (`contradiction=False`) > Partial `7.2/10` (`contradiction=False`) > Wrong `3.0/10` (`contradiction=True`).
+- [x] **Human-readable Viva missing concepts (`viva_engine.py`):** Added `_build_display_term_map()` mapping internal stems back to readable words (`cycl` → `cycles`).
+- [x] **Evidence PDF:** `C:\Users\Ansh Kumar\Downloads\AI_Study_Pal_Phase8A_1_Final.pdf` (`3` pages, `17.7 KB`, visually inspected all 3 pages).
+- [x] **Next Planned Phase:** **Phase 8B — Intelligent Mistake Notebook** (deferred; not implemented in this session).

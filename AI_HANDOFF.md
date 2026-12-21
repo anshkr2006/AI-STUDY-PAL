@@ -4,8 +4,8 @@ Use this card to orient any new AI coding assistant in under 60 seconds without 
 
 ## Where You Are
 - **Repository:** `AI-Study-Pal-V2-glass-v4` (`https://github.com/anshkr2006/AI-STUDY-PAL.git`)
-- **Current local branch:** `feature/phase8a-academic-engine` (local-only; `feature/blueprint-polish` @ `fb7f8a3` is pushed on GitHub)
-- **Latest completed work:** **Phase 8A — Academic Intelligence & Accuracy Engine** — Topic-sensitive `filter_topic_sentences()` in `evidence_selector.py`, routed `quiz_generator.py` through explanatory evidence (zero syllabus/EPROM leaks), cleaned Viva missing-concept tokens (`8.5/10` for SRAM/DRAM paraphrase vs `3.0/10` contradiction), paired comparative flashcards in `sm2.py`, purpose-aware `notes` vs `pyq` ranking in `mentor_context.py`, aligned `syllabus_analyzer.py` formula docs (`0.50/0.50`, `>= 0.42`). Verified: backend `119 passed, 3 skipped`, held-out Thermodynamics pass, 3-page `AI_Study_Pal_Phase8A_Academic_Quality.pdf`.
+- **Current local branch:** `feature/phase8a-academic-engine` (pushed to GitHub!)
+- **Latest completed work:** **Phase 8A.1** — Fixed Binary Search retrieval (`_PROSE_CUE_RE` verbs), grammatical MCQ distractor validation (removed generic CS fallback pool), entity+predicate-scoped Viva contradiction (`Correct 8.5 > Partial 7.2 > Wrong 3.0`, zero false contradictions), human-readable missing concepts (`cycles`, no `cycl`), 3-page `AI_Study_Pal_Phase8A_1_Final.pdf`. **Next planned phase: Phase 8B — Intelligent Mistake Notebook** (not yet started).
 - **Baseline pushed branches on GitHub:**
   - `main` (`2ac350d`)
   - `v2-development` (`fe0c167`)

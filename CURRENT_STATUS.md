@@ -3,7 +3,7 @@
 > **Last Updated:** 2026-12-21  
 > **Active Branch:** `feature/phase8a-academic-engine`  
 > **Base Branch:** `feature/blueprint-polish` (`fb7f8a3`, pushed to GitHub)  
-> **Latest Completed Phase:** Phase 8A — Academic Intelligence & Accuracy Engine (topic-sensitive segmentation, clean offline Quiz/Viva/Flashcard/Mentor ranking, coverage docstring alignment, `119 passed, 3 skipped` backend pytest, 3-page `AI_Study_Pal_Phase8A_Academic_Quality.pdf`)  
+> **Latest Completed Phase:** Phase 8A.1 — Final Academic Quality Corrections (Binary Search retrieval fix, grammatical MCQ distractor validation with zero generic fallback, entity+predicate-scoped Viva contradiction fix `8.5 > 7.2 > 3.0`, readable `cycles` missing concepts, 3-page `AI_Study_Pal_Phase8A_1_Final.pdf`)  
 > **Pushed Branches on GitHub (`origin`):** `main` (`2ac350d`), `v2-development` (`fe0c167`), `feature/ai-mentor` (`9b21915`), `feature/academic-quality` (`d23004d`), `feature/premium-microinteractions` (`df569a8`)  
 > **Local-only Branches (not yet pushed):** `feature/taffy-upload` (`d22db78`), `feature/academic-source-intelligence` (`21fb8ef`), `feature/blueprint-experience` (`4db8ed8`), `feature/blueprint-workspace` (current)
 

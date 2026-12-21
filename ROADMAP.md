@@ -13,7 +13,10 @@
 
 ## Planned / Future Improvements
 
-### Near-Term Polish (Phase 7C)
+### Planned Next Phase
+- **Phase 8B — Intelligent Mistake Notebook:** Track recurring mistakes from quizzes and Viva sessions, cluster error patterns by concept, surface targeted remedial flashcards, and link straight to source lecture notes.
+
+### Near-Term Polish
 1. **Clause-scoped Viva negation & balanced multi-concept excerpts:** Improve offline `viva_engine.py` so comparative topics (e.g., SRAM vs DRAM) retrieve balanced excerpts covering both concepts and avoid false contradiction penalties.
 2. **Retire transitional light-theme CSS overrides:** Replace remaining legacy `.bg-slate-900` / `.text-white` utility usages with semantic theme tokens so transitional rules in `frontend/src/index.css` can be removed cleanly.
 3. **Permanent Taffy Vitest/Playwright unit coverage:** Add lightweight unit tests for `buildTaffyPath` / reduced-motion states and `evidence_selector.py` edge cases as new document types arise.
