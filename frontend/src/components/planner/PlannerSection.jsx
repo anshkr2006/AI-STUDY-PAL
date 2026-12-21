@@ -253,7 +253,7 @@ export function PlannerSection() {
                             : [...prev, s.id]
                         )
                       }
-                      className="accent-indigo-500"
+                      className="accent-[#073DF3]"
                     />
                     <span>{s.name}</span>
                   </label>
