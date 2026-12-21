@@ -30,6 +30,11 @@ STATUS_UNRESOLVED = "unresolved"
 STATUS_IMPROVING = "improving"
 STATUS_RESOLVED = "resolved"
 CONSECUTIVE_CORRECT_TO_RESOLVE = 2
+MAX_BATCH_RETRY_LIMIT = 25
+
+
+class RetryAlreadySubmittedError(Exception):
+    """Raised when a retry session has already been graded/submitted."""
 
 _WS_RE = re.compile(r"\s+")
 _HARMLESS_EDGE_PUNCT_RE = re.compile(r"^[.,;:!?\s]+|[.,;:!?\s]+$")
@@ -149,41 +154,62 @@ def record_quiz_attempt_mistakes(
             correct_answer_text=correct_text,
         )
 
-        record = MistakeRecord.query.filter_by(
-            user_id=attempt.user_id,
-            subject_id=attempt.subject_id,
-            fingerprint=fp,
-        ).first()
+        record = (
+            MistakeRecord.query.filter_by(
+                user_id=attempt.user_id,
+                subject_id=attempt.subject_id,
+                fingerprint=fp,
+            )
+            .populate_existing()
+            .with_for_update()
+            .first()
+        )
 
         is_new_record = False
         if record is None:
-            record = MistakeRecord(
-                user_id=attempt.user_id,
-                subject_id=attempt.subject_id,
-                canonical_topic=canonical_topic,
-                fingerprint=fp,
-                original_question_id=q.id,
-                question_text=q.question_text,
-                options=options,
-                correct_index=q.correct_index,
-                correct_answer_text=correct_text,
-                explanation=q.explanation or "",
-                source_reference=q.source_reference,
-                last_selected_index=resp.selected_index,
-                last_selected_text=selected_text,
-                mistake_count=1,
-                retry_count=0,
-                successful_retry_count=0,
-                consecutive_correct_retries=0,
-                status=STATUS_UNRESOLVED,
-                first_incorrect_at=now,
-                last_incorrect_at=now,
-                created_at=now,
-                updated_at=now,
-            )
-            db.session.add(record)
-            db.session.flush()
-            is_new_record = True
+            try:
+                with db.session.begin_nested():
+                    record = MistakeRecord(
+                        user_id=attempt.user_id,
+                        subject_id=attempt.subject_id,
+                        canonical_topic=canonical_topic,
+                        fingerprint=fp,
+                        original_question_id=q.id,
+                        question_text=q.question_text,
+                        options=options,
+                        correct_index=q.correct_index,
+                        correct_answer_text=correct_text,
+                        explanation=q.explanation or "",
+                        source_reference=q.source_reference,
+                        last_selected_index=resp.selected_index,
+                        last_selected_text=selected_text,
+                        mistake_count=1,
+                        retry_count=0,
+                        successful_retry_count=0,
+                        consecutive_correct_retries=0,
+                        status=STATUS_UNRESOLVED,
+                        first_incorrect_at=now,
+                        last_incorrect_at=now,
+                        created_at=now,
+                        updated_at=now,
+                    )
+                    db.session.add(record)
+                    db.session.flush()
+                    is_new_record = True
+            except IntegrityError:
+                record = (
+                    MistakeRecord.query.filter_by(
+                        user_id=attempt.user_id,
+                        subject_id=attempt.subject_id,
+                        fingerprint=fp,
+                    )
+                    .populate_existing()
+                    .with_for_update()
+                    .first()
+                )
+                if record is None:
+                    raise
+                is_new_record = False
 
         # Idempotency guard per (mistake_id, quiz_attempt_id, occurrence_type)
         existing_occ = MistakeOccurrence.query.filter_by(
@@ -194,19 +220,24 @@ def record_quiz_attempt_mistakes(
         if existing_occ is not None:
             continue
 
-        db.session.add(
-            MistakeOccurrence(
-                mistake_id=record.id,
-                user_id=attempt.user_id,
-                quiz_attempt_id=attempt.id,
-                quiz_question_id=q.id,
-                selected_index=resp.selected_index,
-                selected_text=selected_text,
-                is_correct=False,
-                occurrence_type=occ_type,
-                created_at=now,
-            )
-        )
+        try:
+            with db.session.begin_nested():
+                db.session.add(
+                    MistakeOccurrence(
+                        mistake_id=record.id,
+                        user_id=attempt.user_id,
+                        quiz_attempt_id=attempt.id,
+                        quiz_question_id=q.id,
+                        selected_index=resp.selected_index,
+                        selected_text=selected_text,
+                        is_correct=False,
+                        occurrence_type=occ_type,
+                        created_at=now,
+                    )
+                )
+                db.session.flush()
+        except IntegrityError:
+            continue
 
         if is_new_record:
             summary["new_mistakes"] += 1
@@ -251,13 +282,63 @@ def start_retry_session(mistake: MistakeRecord) -> MistakeRetrySession:
     return session
 
 
+def start_batch_retry_sessions(
+    user_id: int,
+    *,
+    subject_id: int | None = None,
+    topic: str | None = None,
+    status: str | None = None,
+    repeated_only: bool = False,
+    limit: int = 10,
+) -> list[MistakeRetrySession]:
+    """Create server-controlled retry sessions for a filtered batch of mistakes."""
+    bounded_limit = max(1, min(MAX_BATCH_RETRY_LIMIT, int(limit or 10)))
+    query = MistakeRecord.query.filter_by(user_id=user_id)
+
+    if subject_id is not None:
+        query = query.filter(MistakeRecord.subject_id == subject_id)
+    if topic and topic.strip():
+        query = query.filter(MistakeRecord.canonical_topic.ilike(f"%{topic.strip()}%"))
+    if status and status.strip().lower() in (STATUS_UNRESOLVED, STATUS_IMPROVING, STATUS_RESOLVED):
+        query = query.filter(MistakeRecord.status == status.strip().lower())
+    else:
+        query = query.filter(MistakeRecord.status != STATUS_RESOLVED)
+    if repeated_only:
+        query = query.filter(MistakeRecord.mistake_count >= 2)
+
+    records = (
+        query.order_by(
+            MistakeRecord.mistake_count.desc(),
+            MistakeRecord.last_incorrect_at.desc(),
+            MistakeRecord.id.desc(),
+        )
+        .limit(bounded_limit)
+        .all()
+    )
+    return [start_retry_session(r) for r in records]
+
+
 def submit_retry_session(
     session: MistakeRetrySession,
     selected_slot: int,
 ) -> dict[str, object]:
     """Grade a retry session authoritatively and update the parent MistakeRecord lifecycle."""
-    mistake = session.mistake
-    options = list(session.shuffled_options or [])
+    locked_session = (
+        MistakeRetrySession.query.filter_by(id=session.id, user_id=session.user_id)
+        .populate_existing()
+        .with_for_update()
+        .first()
+    )
+    if locked_session is None or locked_session.status != "active":
+        raise RetryAlreadySubmittedError("Retry session has already been submitted.")
+
+    mistake = (
+        MistakeRecord.query.filter_by(id=locked_session.mistake_id, user_id=locked_session.user_id)
+        .populate_existing()
+        .with_for_update()
+        .first()
+    )
+    options = list(locked_session.shuffled_options or [])
     if not (0 <= selected_slot < len(options)):
         raise ValueError("selected_slot is out of range for this retry question.")
 
@@ -265,10 +346,10 @@ def submit_retry_session(
     is_correct = int(chosen["original_index"]) == int(mistake.correct_index)
     now = _now_utc()
 
-    session.selected_slot = selected_slot
-    session.is_correct = is_correct
-    session.status = "submitted"
-    session.submitted_at = now
+    locked_session.selected_slot = selected_slot
+    locked_session.is_correct = is_correct
+    locked_session.status = "submitted"
+    locked_session.submitted_at = now
 
     mistake.retry_count += 1
     mistake.last_reviewed_at = now
@@ -349,11 +430,22 @@ def convert_mistake_to_flashcard(mistake: MistakeRecord) -> tuple[RevisionCard, 
     """Create (or return existing) Smart Revision card linked to this mistake.
 
     Returns (card, created_bool). Never creates duplicate cards on repeated clicks.
+    Locks the mistake row to prevent duplicate cards under concurrent requests.
     """
+    locked = (
+        MistakeRecord.query.filter_by(id=mistake.id, user_id=mistake.user_id)
+        .populate_existing()
+        .with_for_update()
+        .first()
+    )
+    if locked is not None:
+        mistake = locked
+
     if mistake.linked_revision_card_id:
         existing = db.session.get(RevisionCard, mistake.linked_revision_card_id)
         if existing and existing.user_id == mistake.user_id:
             return existing, False
+        mistake.linked_revision_card_id = None
 
     front = mistake.question_text.strip()
     existing_same = RevisionCard.query.filter_by(
@@ -385,6 +477,15 @@ def convert_mistake_to_flashcard(mistake: MistakeRecord) -> tuple[RevisionCard, 
     mistake.updated_at = _now_utc()
     db.session.flush()
     return card, True
+
+
+def get_mistake_topics(user_id: int, subject_id: int | None = None) -> list[str]:
+    """Return sorted unique canonical topic names from the user's Mistake Notebook."""
+    query = db.session.query(MistakeRecord.canonical_topic).filter_by(user_id=user_id)
+    if subject_id is not None:
+        query = query.filter_by(subject_id=subject_id)
+    rows = query.distinct().order_by(MistakeRecord.canonical_topic.asc()).all()
+    return [r[0] for r in rows if r[0]]
 
 
 def get_mistake_summary(user_id: int) -> dict[str, object]:

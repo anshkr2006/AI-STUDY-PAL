@@ -14,9 +14,12 @@ from app.models.mistake import (
     MistakeRetrySession,
 )
 from app.services.mistake_service import (
+    RetryAlreadySubmittedError,
     convert_mistake_to_flashcard,
     get_mistake_summary,
+    get_mistake_topics,
     reopen_mistake,
+    start_batch_retry_sessions,
     start_retry_session,
     submit_retry_session,
 )
@@ -48,9 +51,11 @@ def list_mistakes():
     query = MistakeRecord.query.filter_by(user_id=current_user.id)
 
     subject_raw = request.args.get("subject_id", "").strip()
+    selected_subject_id: int | None = None
     if subject_raw:
         try:
-            query = query.filter(MistakeRecord.subject_id == int(subject_raw))
+            selected_subject_id = int(subject_raw)
+            query = query.filter(MistakeRecord.subject_id == selected_subject_id)
         except ValueError:
             return jsonify({"error": "Invalid subject_id filter."}), 400
 
@@ -102,6 +107,7 @@ def list_mistakes():
                 "total": total,
                 "page": page,
                 "per_page": per_page,
+                "topics": get_mistake_topics(current_user.id, subject_id=selected_subject_id),
                 "summary": get_mistake_summary(current_user.id),
             }
         ),
@@ -135,6 +141,55 @@ def retry_start(mistake_id: int):
         return jsonify({"error": "Unable to start retry session."}), 500
 
 
+@mistakes_bp.route("/retry/batch/start", methods=["POST"])
+@login_required
+def retry_batch_start():
+    """Start a server-controlled batch retry session for filtered mistakes."""
+    payload = request.get_json(silent=True) or {}
+    if not isinstance(payload, dict):
+        return jsonify({"error": "Request body must be valid JSON."}), 400
+
+    subject_id = None
+    if payload.get("subject_id") not in (None, ""):
+        try:
+            subject_id = int(payload["subject_id"])
+        except (TypeError, ValueError):
+            return jsonify({"error": "Invalid subject_id filter."}), 400
+
+    topic = str(payload.get("topic") or "").strip() or None
+    status = str(payload.get("status") or "").strip().lower() or None
+    if status and status not in MISTAKE_STATUSES:
+        return jsonify({"error": "Invalid status filter."}), 400
+    repeated_only = bool(payload.get("repeated_only", False))
+    try:
+        limit = max(1, min(25, int(payload.get("limit", 10))))
+    except (TypeError, ValueError):
+        return jsonify({"error": "Invalid limit parameter."}), 400
+
+    try:
+        sessions = start_batch_retry_sessions(
+            current_user.id,
+            subject_id=subject_id,
+            topic=topic,
+            status=status,
+            repeated_only=repeated_only,
+            limit=limit,
+        )
+        db.session.commit()
+        return (
+            jsonify(
+                {
+                    "sessions": [s.to_public_dict() for s in sessions],
+                    "total_queued": len(sessions),
+                }
+            ),
+            201 if sessions else 200,
+        )
+    except SQLAlchemyError:
+        db.session.rollback()
+        return jsonify({"error": "Unable to start batch retry session."}), 500
+
+
 @mistakes_bp.route("/retry/<string:session_id>/submit", methods=["POST"])
 @login_required
 def retry_submit(session_id: str):
@@ -159,6 +214,9 @@ def retry_submit(session_id: str):
         result = submit_retry_session(session, selected_slot)
         db.session.commit()
         return jsonify({"result": result, "summary": get_mistake_summary(current_user.id)}), 200
+    except RetryAlreadySubmittedError as exc:
+        db.session.rollback()
+        return jsonify({"error": str(exc)}), 409
     except ValueError as exc:
         db.session.rollback()
         return jsonify({"error": str(exc)}), 400
