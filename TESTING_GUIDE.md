@@ -73,14 +73,13 @@ Projects in `frontend/playwright.config.js`: `desktop-dark`, `desktop-light`, `m
 
 > Note: When recording full-motion animation videos (`DayNightToggle`, `EyeFollow`, `DynamicIslandNav`, `NewtonCradleLoader`, `TaffyUploadButton`), create a temporary spec overriding `reducedMotion: "no-preference"`, save outputs outside Git (e.g., Windows Downloads), and remove the temporary spec before committing.
 
-## 7. Latest Verified Results (`feature/academic-source-intelligence` @ `3e38ae6`)
+## 7. Latest Verified Results (`feature/exam-priority-engine` — Phase 8D.1)
 
 | Suite | Result |
 |---|---|
-| Backend pytest | `112 passed, 3 skipped in 26.26s` |
-| Isolated PostgreSQL 17 (last run on `d23004d`) | `3 passed in 3.80s` |
+| Backend pytest | `140 passed, 5 skipped in 36.19s` |
+| Isolated PostgreSQL 17.12 (`study_pal_test_phase8d1`, `psycopg` v3) | `5 passed in 4.38s` |
 | Frontend ESLint | `0` errors |
-| Frontend Vitest | `3/3` files, `9/9` tests passed |
-| Frontend production build | Passed in `1.67s` |
-| Playwright E2E (`desktop/mobile × dark/light`) | `8 passed (2.7m)` |
-| Taffy functional E2E + overflow matrix (`d22db78`) | Passed (`10/10` viewports OK) |
+| Frontend Vitest | `9/9` files, `30/30` tests passed (`5.25s`) |
+| Frontend production build | Passed in `1.19s` |
+| Playwright E2E (6 specs × 4 projects: `desktop/mobile × dark/light`) | `28 passed in 6.9m` |
