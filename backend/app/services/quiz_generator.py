@@ -6,6 +6,10 @@ import random
 import re
 from typing import Sequence
 
+from app.services.evidence_selector import (
+    filter_topic_sentences,
+    select_explanatory_evidence,
+)
 from app.services.nlp_service import (
     chunk_document_pages,
     compute_similarity_matrix,
@@ -233,24 +237,49 @@ def generate_grounded_mcqs(
     count: int,
     document_pages: Sequence[dict[str, object]],
 ) -> list[dict[str, object]]:
-    """Generate source-grounded MCQs from uploaded study materials."""
-    chunks = chunk_document_pages(document_pages, chunk_size=900, overlap=100)
-    if not chunks:
+    """Generate source-grounded MCQs strictly from topic-relevant explanatory evidence.
+
+    Excludes syllabus outlines, administrative metadata, and unsolved PYQ prompts.
+    Returns fewer valid questions (or []) when uploaded evidence is insufficient.
+    """
+    evidence_list = select_explanatory_evidence(
+        topic_name=topic_name,
+        document_pages=document_pages,
+        max_results=8,
+        max_sentences=6,
+        min_relevance=0.14,
+    )
+    if not evidence_list:
         return []
 
-    sim_matrix, _ = compute_similarity_matrix([topic_name], [c.text for c in chunks])
-    ranked = sorted(
-        [(float(sim_matrix[0, idx]), idx) for idx in range(len(chunks))],
-        key=lambda x: x[0],
-        reverse=True,
-    )
-
-    # Gather a pool of technical domain terms from the subject's materials for distractors
+    # Build compatible domain distractor pool ONLY from explanatory evidence (never syllabus/metadata)
     corpus_terms: list[str] = []
-    for _, idx in ranked[:8]:
-        for kw in tokenize_keywords(chunks[idx].text):
-            if len(kw) >= 4 and kw not in _GENERIC_CLOZE_WORDS and not kw.isdigit() and kw not in corpus_terms:
+    for ev in evidence_list:
+        for kw in tokenize_keywords(str(ev.get("excerpt") or "")):
+            if (
+                len(kw) >= 4
+                and kw not in _GENERIC_CLOZE_WORDS
+                and not kw.isdigit()
+                and not is_junk_distractor(kw)
+                and kw not in corpus_terms
+            ):
                 corpus_terms.append(kw)
+
+    # Secondary subject-level distractor pool from other explanatory pages ONLY if needed
+    if len(corpus_terms) < 6:
+        raw_chunks = chunk_document_pages(document_pages, chunk_size=900, overlap=100)
+        for ch in raw_chunks[:6]:
+            if is_assignment_or_question_chunk(ch.document_title, ch.text) or is_outline_or_mention_only_chunk(ch.text):
+                continue
+            for kw in tokenize_keywords(ch.text):
+                if (
+                    len(kw) >= 4
+                    and kw not in _GENERIC_CLOZE_WORDS
+                    and not kw.isdigit()
+                    and not is_junk_distractor(kw)
+                    and kw not in corpus_terms
+                ):
+                    corpus_terms.append(kw)
 
     generated: list[dict[str, object]] = []
     used_questions: set[str] = set()
@@ -263,16 +292,15 @@ def generate_grounded_mcqs(
         "hard": ("cause_effect", "comparison", "application", "conceptual"),
     }.get(diff_norm, ("conceptual", "application", "comparison", "cause_effect"))
 
-    for score, idx in ranked:
+    for ev in evidence_list:
         if len(generated) >= count:
             break
-        chunk = chunks[idx]
-        kw_score = keyword_overlap_score(topic_name, chunk.text)
-        if max(score, kw_score) < 0.12:
-            continue
-        if is_assignment_or_question_chunk(chunk.document_title, chunk.text) or is_outline_or_mention_only_chunk(chunk.text):
-            continue
-        sentences = _extract_candidate_sentences(chunk.text)
+        ev_text = str(ev.get("excerpt") or "")
+        doc_title = str(ev.get("document_title") or "Notes")
+        page_num = int(ev.get("page_number") or 1)
+        sentences = filter_topic_sentences(ev_text, topic_name, max_sentences=6)
+        if not sentences:
+            sentences = _extract_candidate_sentences(ev_text)
         if not sentences:
             continue
         # Sort sentences to prioritize the question type matching requested difficulty
@@ -283,6 +311,9 @@ def generate_grounded_mcqs(
         for sent in sentences_sorted:
             if len(generated) >= count:
                 break
+            # Enforce direct topic relevance on every question sentence (blocks off-topic leaks!)
+            if keyword_overlap_score(topic_name, sent) < 0.08:
+                continue
 
             q_type = _classify_sentence_type(sent, diff_norm)
             words = re.findall(r"\b[A-Za-z][A-Za-z0-9_-]{3,}\b", sent)
@@ -293,6 +324,7 @@ def generate_grounded_mcqs(
                 if w.lower() not in topic_words
                 and w.lower() not in _GENERIC_CLOZE_WORDS
                 and w.lower() not in used_targets
+                and not is_junk_distractor(w)
                 and len(w) >= 5
             ]
             if not candidates:
@@ -301,6 +333,7 @@ def generate_grounded_mcqs(
                     for w in words
                     if w.lower() not in _GENERIC_CLOZE_WORDS
                     and w.lower() not in used_targets
+                    and not is_junk_distractor(w)
                     and len(w) >= 4
                 ]
             if not candidates:
@@ -321,6 +354,7 @@ def generate_grounded_mcqs(
                 and t.lower() not in _GENERIC_CLOZE_WORDS
                 and target.lower() not in t.lower()
                 and not t.isdigit()
+                and not is_junk_distractor(t)
             ]
             if len(distractor_pool) < 3:
                 fallback_pool = (
@@ -350,12 +384,12 @@ def generate_grounded_mcqs(
                 "options": options,
                 "correct_index": correct_idx,
                 "explanation": (
-                    f"[{q_type.replace('_', ' ').title()}] According to {chunk.document_title} "
-                    f"(page {chunk.page_number}): \"{sent}\""
+                    f"[{q_type.replace('_', ' ').title()}] According to {doc_title} "
+                    f"(page {page_num}): \"{sent}\""
                 ),
                 "source_reference": {
-                    "document_title": chunk.document_title,
-                    "page_number": chunk.page_number,
+                    "document_title": doc_title,
+                    "page_number": page_num,
                 },
                 "is_ai_generated": True,
             }

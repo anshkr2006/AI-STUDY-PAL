@@ -317,7 +317,21 @@ def evaluate_viva_answer(
     score_out_of_10 = round(max(1.0, raw_score * 10.0), 1)
     uncertainty = bool(not is_keyword_stuffing and not possible_contradiction and 0.15 <= vec_sim < 0.30 and concept_recall < 0.35)
 
-    missing_terms = sorted(tokenize_keywords(reference_answer) - tokenize_keywords(norm_student))[:5]
+    # Filter missing concepts strictly to meaningful readable terms (no raw short math noise)
+    topic_kw_set = tokenize_keywords(topic_name)
+    raw_missing = sorted(tokenize_keywords(reference_answer) - tokenize_keywords(norm_student))
+    missing_terms = [
+        term
+        for term in raw_missing
+        if (
+            term in topic_kw_set
+            or (
+                len(term) >= 4
+                and not re.match(r"^\d+[\-a-z]*$", term)
+                and term not in {"also", "both", "each", "from", "into", "more", "than", "that", "them", "this", "unit", "used", "using", "with", "when", "where", "while", "which"}
+            )
+        )
+    ][:5]
     missing_hint = (
         f" Missing key concepts: {', '.join(missing_terms)}."
         if missing_terms
