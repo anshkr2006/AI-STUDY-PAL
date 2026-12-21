@@ -100,6 +100,8 @@ export function SignupPage() {
 
   return (
     <AuthLayout
+      variant="signup"
+      eyebrow="Create your account"
       title="Create your student account"
       subtitle="Start organizing your syllabus, notes, and exam prep."
       footer={
@@ -107,7 +109,7 @@ export function SignupPage() {
           Already have an account?{" "}
           <Link
             to="/login"
-            className="font-medium text-indigo-400 hover:text-indigo-300 transition"
+            className="font-semibold text-accent-text hover:underline transition"
           >
             Sign in
           </Link>
@@ -117,7 +119,7 @@ export function SignupPage() {
       {serverError && (
         <div
           role="alert"
-          className="mb-5 rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-300"
+          className="mb-5 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm font-medium text-rose-800 dark:text-rose-300"
         >
           {serverError}
         </div>
@@ -174,7 +176,7 @@ export function SignupPage() {
         <button
           type="submit"
           disabled={isSubmitting}
-          className="w-full flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-indigo-500 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+          className="bp-on-primary w-full flex items-center justify-center gap-2 rounded-full bg-accent px-5 py-3 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_var(--accent-glow)] transition hover:bg-accent-hover disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
         >
           {isSubmitting && (
             <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />

@@ -80,6 +80,8 @@ export function LoginPage() {
 
   return (
     <AuthLayout
+      variant="login"
+      eyebrow="Welcome back"
       title="Sign in to your account"
       subtitle="Continue your adaptive study sessions."
       footer={
@@ -87,7 +89,7 @@ export function LoginPage() {
           New to AI Study Pal?{" "}
           <Link
             to="/signup"
-            className="font-medium text-indigo-400 hover:text-indigo-300 transition"
+            className="font-semibold text-accent-text hover:underline transition"
           >
             Create an account
           </Link>
@@ -97,7 +99,7 @@ export function LoginPage() {
       {registrationMessage && (
         <div
           role="status"
-          className="mb-5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300"
+          className="mb-5 rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-4 py-3 text-sm font-medium text-emerald-800 dark:text-emerald-300"
         >
           {registrationMessage}
         </div>
@@ -106,7 +108,7 @@ export function LoginPage() {
       {serverError && (
         <div
           role="alert"
-          className="mb-5 rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-300"
+          className="mb-5 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm font-medium text-rose-800 dark:text-rose-300"
         >
           {serverError}
         </div>
@@ -146,7 +148,7 @@ export function LoginPage() {
         <button
           type="submit"
           disabled={isSubmitting}
-          className="w-full flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-indigo-500 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+          className="bp-on-primary w-full flex items-center justify-center gap-2 rounded-full bg-accent px-5 py-3 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_var(--accent-glow)] transition hover:bg-accent-hover disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
         >
           {isSubmitting && (
             <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
