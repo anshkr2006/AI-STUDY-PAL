@@ -153,7 +153,7 @@ describe("AdaptivePracticeSection", () => {
     fireEvent.click(screen.getAllByRole("button", { name: /Start Adaptive Session/i })[0]);
 
     expect(await screen.findByText("Why does DRAM need periodic refresh?")).toBeVisible();
-    expect(screen.getByText("Concept Transfer Question")).toBeVisible();
+    expect(screen.getByText("Concept Transfer")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Leaking capacitors" }));
     fireEvent.click(screen.getByRole("button", { name: /Submit Answer/i }));
 
