@@ -17,7 +17,7 @@ import re
 from typing import Any
 
 from app.models.document import StudyDocument
-from app.models.pyq_analysis import PyqAnalysis, PyqQuestion
+from app.models.pyq import PyqAnalysis, PyqQuestion
 from app.models.subject import Subject
 from app.models.syllabus_analysis import SyllabusAnalysis, SyllabusTopic
 from app.services.adaptive_learning import build_topic_learning_profiles
@@ -118,9 +118,7 @@ def aggregate_pyq_evidence(
             continue
         seen_q_fingerprints.add((doc_key, q_norm))
 
-        matched_raw = list(q.matched_topics or []) if isinstance(q.matched_topics, list) else []
-        if not matched_raw and q.topic_name:
-            matched_raw = [q.topic_name]
+        matched_raw = [q.topic_name] if q.topic_name else []
         matched_topics = list(dict.fromkeys(_match_topic(t, canon_names) for t in matched_raw if t and t != "Unclassified"))
         if not matched_topics:
             continue
@@ -145,7 +143,7 @@ def aggregate_pyq_evidence(
             )
             b["distinct_papers"].add(doc_key)
             b["question_count"] += 1
-            if getattr(q, "repeat_count", 0) and int(q.repeat_count) >= 2:
+            if q.repeat_group_id is not None:
                 b["repeated_count"] += 1
             if split_marks is not None:
                 b["total_marks"] = round((b["total_marks"] or 0.0) + split_marks, 1)
@@ -155,7 +153,7 @@ def aggregate_pyq_evidence(
                 b["sources"].append(
                     {
                         "document_title": doc_title,
-                        "year": q.year,
+                        "year": q.exam_year,
                         "page_number": q.page_number,
                         "marks": raw_marks,
                     }
