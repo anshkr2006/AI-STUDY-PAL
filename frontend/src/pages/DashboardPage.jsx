@@ -114,7 +114,25 @@ export function DashboardPage() {
       ? "settings"
       : "overview"
   );
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+    try {
+      return window.localStorage.getItem("ai-study-pal-sidebar-collapsed") === "1";
+    } catch {
+      return false;
+    }
+  });
+
+  const handleToggleSidebar = useCallback(() => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem("ai-study-pal-sidebar-collapsed", next ? "1" : "0");
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  }, []);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
@@ -230,9 +248,12 @@ export function DashboardPage() {
         activeId={activeNavId}
         onSelect={handleSelectNav}
         collapsed={sidebarCollapsed}
-        onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
+        onToggleCollapse={handleToggleSidebar}
         mobileOpen={mobileMenuOpen}
         onCloseMobile={() => setMobileMenuOpen(false)}
+        user={user}
+        onLogout={handleLogout}
+        isLoggingOut={isLoggingOut}
       />
 
       <div className="flex flex-1 flex-col min-w-0">

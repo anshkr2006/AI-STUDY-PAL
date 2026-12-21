@@ -52,7 +52,7 @@ export function DashboardHeader({
   });
 
   return (
-    <header className="glass-surface sticky top-0 z-20 flex h-16 items-center justify-between rounded-none border-x-0 border-t-0 border-b border-border-token px-4 sm:px-6">
+    <header className="bp-workspace-topbar sticky top-0 z-20 flex h-16 items-center justify-between px-4 sm:px-6">
       <div className="flex items-center gap-3 min-w-0">
         <button
           type="button"
