@@ -68,7 +68,13 @@ function GuestRoute({ children }) {
   const { user, isLoading } = useAuth();
 
   if (isLoading) {
-    return <PageFallback />;
+    return (
+      <div
+        aria-busy="true"
+        aria-label="Checking session"
+        className="min-h-screen bg-surface"
+      />
+    );
   }
 
   if (user) {

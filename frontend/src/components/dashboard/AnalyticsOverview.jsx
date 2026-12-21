@@ -1,6 +1,8 @@
 import { m } from "framer-motion";
 import { ArrowUpRight, BookOpenCheck, CheckCircle2, FileUp, Sparkles, Target } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { listPlans, updatePlanTaskStatus } from "../../api/planner";
 import { listItem, staggerContainer } from "../../lib/motion";
 import {
   BlueprintButton,
@@ -22,6 +24,89 @@ function getGreetingPrefix() {
 function getFirstName(name) {
   if (!name || typeof name !== "string") return "Student";
   return name.trim().split(/\s+/)[0] || "Student";
+}
+
+function getLocalTodayIso() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const mo = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${mo}-${d}`;
+}
+
+function computeLocalDaysRemaining(isoDate, fallbackDays) {
+  if (!isoDate || typeof isoDate !== "string") return fallbackDays;
+  const parts = isoDate.split("-").map(Number);
+  if (parts.length !== 3 || parts.some((n) => Number.isNaN(n))) return fallbackDays;
+  const now = new Date();
+  const todayLocal = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const examLocal = new Date(parts[0], parts[1] - 1, parts[2]);
+  return Math.max(0, Math.round((examLocal - todayLocal) / 86400000));
+}
+
+function QuizTrendChart({ trends }) {
+  if (!trends || trends.length < 2) return null;
+  const W = 420;
+  const H = 110;
+  const PAD = 16;
+  const stepX = (W - PAD * 2) / Math.max(1, trends.length - 1);
+  const points = trends.map((q, i) => {
+    const val = Math.max(0, Math.min(100, Number(q.score_percent) || 0));
+    const x = PAD + i * stepX;
+    const y = H - PAD - (val / 100) * (H - PAD * 2);
+    return { x, y, val, topic: q.topic_name };
+  });
+  const polyline = points.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+  const area = `${points[0].x.toFixed(1)},${H - PAD} ${polyline} ${points[points.length - 1].x.toFixed(1)},${H - PAD}`;
+
+  return (
+    <div className="mb-3 rounded-xl border border-border-token bg-[var(--glass-bg-subtle)] p-3">
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        className="h-[104px] w-full overflow-visible"
+        role="img"
+        aria-label={`Quiz accuracy trend across ${trends.length} attempts: ${trends.map((t) => `${t.topic_name} ${t.score_percent}%`).join(", ")}`}
+      >
+        {[0, 50, 100].map((tick) => {
+          const y = H - PAD - (tick / 100) * (H - PAD * 2);
+          return (
+            <line
+              key={tick}
+              x1={PAD}
+              x2={W - PAD}
+              y1={y}
+              y2={y}
+              stroke="var(--border)"
+              strokeDasharray="3 4"
+              strokeWidth="1"
+            />
+          );
+        })}
+        <polygon points={area} fill="var(--accent-soft)" opacity="0.75" />
+        <polyline
+          points={polyline}
+          fill="none"
+          stroke="var(--accent)"
+          strokeWidth="2.5"
+          strokeLinejoin="round"
+          strokeLinecap="round"
+        />
+        {points.map((p, idx) => (
+          <circle
+            key={idx}
+            cx={p.x}
+            cy={p.y}
+            r="4"
+            fill="var(--surface-elevated)"
+            stroke="var(--accent)"
+            strokeWidth="2.2"
+          >
+            <title>{`${p.topic}: ${p.val}%`}</title>
+          </circle>
+        ))}
+      </svg>
+    </div>
+  );
 }
 
 function CoverageRing({ value = 0 }) {
@@ -75,6 +160,54 @@ function MiniStationeryIcon() {
 
 export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
   const navigate = useNavigate();
+  const [todayTasks, setTodayTasks] = useState([]);
+  const [updatingTaskId, setUpdatingTaskId] = useState(null);
+
+  const totalPlanTasks = data?.plan_completion?.total_tasks ?? 0;
+
+  const loadTodayTasks = useCallback(async () => {
+    if (totalPlanTasks <= 0) {
+      setTodayTasks([]);
+      return;
+    }
+    try {
+      const res = await listPlans();
+      const todayIso = getLocalTodayIso();
+      const allTasks = (res.plans || []).flatMap((p) =>
+        (p.tasks || []).map((t) => ({ ...t, plan_title: p.title }))
+      );
+      const dueToday = allTasks.filter((t) => t.scheduled_date === todayIso);
+      const picked =
+        dueToday.length > 0
+          ? dueToday
+          : allTasks
+              .filter((t) => t.status === "pending" && t.scheduled_date)
+              .slice(0, 5);
+      setTodayTasks(picked.slice(0, 6));
+    } catch {
+      // Non-blocking: overview metrics still render
+    }
+  }, [totalPlanTasks]);
+
+  useEffect(() => {
+    loadTodayTasks();
+  }, [loadTodayTasks]);
+
+  const handleToggleTask = async (task) => {
+    const nextStatus = task.status === "completed" ? "pending" : "completed";
+    setUpdatingTaskId(task.id);
+    try {
+      await updatePlanTaskStatus(task.id, nextStatus);
+      setTodayTasks((prev) =>
+        prev.map((t) => (t.id === task.id ? { ...t, status: nextStatus } : t))
+      );
+      if (typeof onRefresh === "function") onRefresh();
+    } catch {
+      // Ignore transient error; user can retry
+    } finally {
+      setUpdatingTaskId(null);
+    }
+  };
 
   if (isLoading) {
     return (
@@ -316,7 +449,19 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
           <BlueprintStat
             label="Revision Cards Due"
             value={<AnimatedNumber value={revision_summary.due_today} />}
-            sublabel={`${revision_summary.total_cards} total cards`}
+            sublabel={
+              revision_summary.due_today > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => navigate("/dashboard/revision")}
+                  className="font-semibold text-[#c2410c] dark:text-[#ff895e] hover:underline cursor-pointer"
+                >
+                  Start Revision &rarr;
+                </button>
+              ) : (
+                `${revision_summary.total_cards} total cards`
+              )
+            }
             tone="orange"
           />
         </m.div>
@@ -436,29 +581,89 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
               onAction={() => navigate("/dashboard/quizzes")}
             />
           ) : (
-            <div className="space-y-3" role="list" aria-label="Recent quiz accuracy scores">
-              {quiz_trends.map((q) => (
-                <div key={q.id} role="listitem" className="space-y-1.5">
-                  <div className="flex justify-between text-xs gap-2">
-                    <span className="text-text-primary font-medium truncate">
-                      {q.subject_name ? `${q.subject_name}: ` : ""}{q.topic_name}
-                    </span>
-                    <span className="text-accent-text font-semibold tabular-nums shrink-0">
-                      {q.score_percent}%
-                    </span>
+            <div>
+              <QuizTrendChart trends={quiz_trends} />
+              <div className="space-y-3" role="list" aria-label="Recent quiz accuracy scores">
+                {quiz_trends.map((q) => (
+                  <div key={q.id} role="listitem" className="space-y-1.5">
+                    <div className="flex justify-between text-xs gap-2">
+                      <span className="text-text-primary font-medium truncate">
+                        {q.subject_name ? `${q.subject_name}: ` : ""}{q.topic_name}
+                      </span>
+                      <span className="text-accent-text font-semibold tabular-nums shrink-0">
+                        {q.score_percent}%
+                      </span>
+                    </div>
+                    <BlueprintProgress
+                      value={q.score_percent}
+                      tone={q.score_percent >= 80 ? "success" : q.score_percent < 60 ? "danger" : "primary"}
+                      className="h-2 w-full"
+                      label={`${q.topic_name} quiz score`}
+                    />
                   </div>
-                  <BlueprintProgress
-                    value={q.score_percent}
-                    tone={q.score_percent >= 80 ? "success" : q.score_percent < 60 ? "danger" : "primary"}
-                    className="h-2 w-full"
-                    label={`${q.topic_name} quiz score`}
-                  />
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           )}
         </BlueprintPanel>
       </div>
+
+      {/* Today's Study Plan Paper Checklist (when a plan exists) */}
+      {todayTasks.length > 0 && (
+        <BlueprintPanel className="p-6">
+          <div className="flex items-center justify-between gap-2 mb-4">
+            <div>
+              <h3 className="font-display text-base font-bold text-text-primary">
+                Today&apos;s Study Plan
+              </h3>
+              <p className="text-xs text-text-muted">
+                Check off scheduled tasks right from your dashboard
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate("/dashboard/planner")}
+              className="text-xs font-semibold text-accent-text hover:underline cursor-pointer shrink-0"
+            >
+              Open Full Planner
+            </button>
+          </div>
+          <ul className="divide-y divide-border-token rounded-xl border border-border-token bg-[var(--glass-bg-subtle)]">
+            {todayTasks.map((task) => {
+              const done = task.status === "completed";
+              return (
+                <li
+                  key={task.id}
+                  className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs"
+                >
+                  <label className="flex items-center gap-3 min-w-0 flex-1 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={done}
+                      disabled={updatingTaskId === task.id}
+                      onChange={() => handleToggleTask(task)}
+                      className="h-4 w-4 rounded border-border-strong accent-[#073DF3] cursor-pointer"
+                    />
+                    <span className={`truncate font-medium ${done ? "line-through text-text-muted" : "text-text-primary"}`}>
+                      {task.topic_name}
+                    </span>
+                  </label>
+                  <div className="flex items-center gap-2 shrink-0">
+                    {task.priority_label && (
+                      <span className="rounded-full border border-border-token px-2 py-0.5 text-[10px] font-semibold uppercase text-text-muted">
+                        {task.priority_label}
+                      </span>
+                    )}
+                    <span className="font-mono text-[11px] text-text-muted tabular-nums">
+                      {task.duration_hours}h
+                    </span>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </BlueprintPanel>
+      )}
 
       {/* E & F. Weak Topics, Strong Mastery (MIN_QUESTIONS_FOR_STRONG = 3), Upcoming Exams */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
@@ -538,7 +743,7 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
                 >
                   <span className="text-text-primary font-medium truncate">{ex.title}</span>
                   <span className="shrink-0 rounded-full bg-[#FF6838]/12 px-2 py-0.5 text-[11px] font-semibold text-[#c2410c] dark:text-[#ff895e] tabular-nums">
-                    {ex.days_remaining}d left
+                    {computeLocalDaysRemaining(ex.exam_date, ex.days_remaining)}d left
                   </span>
                 </li>
               ))}
