@@ -2,13 +2,19 @@
 
 > **Last Updated:** 2026-12-21  
 > **Active Branch:** `feature/academic-source-intelligence`  
-> **HEAD Commit (before docs commit):** `3e38ae6`  
+> **HEAD Commit (before latest commit):** `8321eec`  
 > **Pushed Branches on GitHub (`origin`):** `main` (`2ac350d`), `v2-development` (`fe0c167`), `feature/ai-mentor` (`9b21915`), `feature/academic-quality` (`d23004d`), `feature/premium-microinteractions` (`df569a8`)  
-> **Local-only Branches (not yet pushed):** `feature/taffy-upload` (`d22db78`), `feature/academic-source-intelligence` (`3e38ae6`), plus `backup-*` branches
+> **Local-only Branches (not yet pushed):** `feature/taffy-upload` (`d22db78`), `feature/academic-source-intelligence` (includes portable docs + live Taffy progress %)
 
 ## 1. Latest Completed Features
 
-- **Phase 7B.2 — Academic Source Intelligence & Mobile Composer Fixes (`feature/academic-source-intelligence`)**:
+- **Real-Time Percentage Progress on `TaffyUploadButton`:**
+  - Smooth clamped numeric percentage interpolation (`Uploading 12%` → `38%` → `67%` → `92%` — never exceeds actual XHR `loaded/total` bytes).
+  - SVG-clipped animated liquid progress fill with soft leading meniscus sheen synchronized with the traveling membrane bulge.
+  - Shows `"Extracting PDF..."` at `100%` transfer while backend runs PyMuPDF, and `"Uploaded 100%"` with drawn checkmark + particles only after HTTP 2xx confirmation.
+  - Throttled screen-reader milestone announcements (`25%`, `50%`, `75%`), full `prefers-reduced-motion` support, and video evidence (`AI_Study_Pal_Taffy_Progress.webm`, `3.84 MB`).
+- **Portable AI Context System (`8321eec`):** `AGENTS.md`, `PROJECT_CONTEXT.md`, `DEVELOPMENT_HISTORY.md`, `CURRENT_STATUS.md`, `DESIGN_SYSTEM.md`, `TESTING_GUIDE.md`, `ROADMAP.md`, `AI_HANDOFF.md`, and `.agents/rules/context.md`.
+- **Phase 7B.2 — Academic Source Intelligence & Mobile Composer Fixes (`3e38ae6`):**
   - Centralized content-aware `backend/app/services/evidence_selector.py` rejecting unsolved PYQs, exam imperatives, marks, syllabus lists, and metadata regardless of misleading filenames; extracts answer bodies from solved PYQs.
   - Wired `doc.category` + `select_explanatory_evidence` into Viva (`viva.py`, `viva_engine.py`) and Smart Revision (`revision.py`, `sm2.py`).
   - Fixed mobile AI Mentor composer placeholder clipping (`rows={2}`, `min-h-[60px] sm:min-h-[48px]`, clear inline height when empty).
