@@ -399,3 +399,159 @@ def test_seven_student_profiles_academic_benchmark_multi_subject(app):
         fps = [it["fingerprint"] for it in plan["items"]]
         assert len(fps) == len(set(fps))
         assert len({it["subject_name"] for it in plan["items"]}) >= 4
+
+
+def test_concept_transfer_vs_related_topic_classification():
+    from app.services.adaptive_learning import classify_practice_relation
+    from app.services.mistake_service import compute_question_fingerprint
+
+    ram_orig = "Which memory requires periodic refreshing?"
+    ram_fp = compute_question_fingerprint(subject_id=1, canonical_topic="RAM", question_text=ram_orig, correct_answer_text="DRAM")
+    ram_mistakes = [(ram_fp, ram_orig, "DRAM")]
+
+    # Valid transfer: shared entity/anchor (dram/refresh) + different intent (why)
+    cls_t, is_t, is_r = classify_practice_relation(
+        "Why does DRAM require periodic refreshing?",
+        "Tiny capacitors leak electrical charge",
+        "other-fp-1",
+        ram_mistakes,
+    )
+    assert cls_t == "concept_transfer"
+    assert is_t is True
+    assert is_r is False
+
+    # Exact retry
+    cls_e, is_et, is_er = classify_practice_relation(ram_orig, "DRAM", ram_fp, ram_mistakes)
+    assert cls_e == "exact_retry"
+    assert is_et is False
+    assert is_er is True
+
+    # Broad same topic, DIFFERENT concept -> honestly labeled related_topic (NOT concept_transfer!)
+    cpu_orig = "Which CPU scheduling algorithm suffers from the convoy effect?"
+    cpu_fp = compute_question_fingerprint(subject_id=2, canonical_topic="CPU Scheduling", question_text=cpu_orig, correct_answer_text="FCFS")
+    cpu_mistakes = [(cpu_fp, cpu_orig, "FCFS")]
+    cls_rel, is_rel_t, is_rel_r = classify_practice_relation(
+        "What metric does Shortest Job First minimize?",
+        "Average waiting time",
+        "other-fp-2",
+        cpu_mistakes,
+    )
+    assert cls_rel == "related_topic"
+    assert is_rel_t is False
+    assert is_rel_r is False
+
+
+def test_pdf_only_student_automatic_adaptive_generation_and_422_empty(client, app):
+    """A student with ZERO manual bank items starts Adaptive Practice from uploaded lecture notes PDF."""
+    import io
+    import pymupdf
+
+    tok = _register_and_login(client, "pdfonly@example.com", "PDF Student")
+    deca = _create_subject(client, tok, "Digital Electronics", "ECL-201")
+
+    # Empty subject with no PDF and no bank -> HTTP 422 (never creates empty completed session!)
+    empty_st = client.post("/api/adaptive/sessions", json={"subject_id": deca, "question_count": 5}, headers={"X-CSRFToken": tok})
+    assert empty_st.status_code == 422
+    with app.app_context():
+        assert AdaptiveSession.query.filter_by(subject_id=deca).count() == 0
+
+    # Upload explanatory lecture notes PDF (ZERO manual bank questions!)
+    doc_notes = pymupdf.open()
+    page = doc_notes.new_page()
+    page.insert_text(
+        (50, 60),
+        "Digital Electronics Lecture Notes\n\n"
+        "RAM - Static and Dynamic:\n"
+        "SRAM stores each bit using a bistable flip-flop latch made of transistors and retains data without periodic refreshing.\n"
+        "DRAM stores each bit as electrical charge inside a leaking capacitor and requires periodic refresh cycles to preserve stored data.\n"
+        "SRAM provides faster access latency and higher manufacturing cost per bit for processor cache memory.\n"
+        "DRAM provides higher storage density and lower manufacturing cost per bit for main system memory.\n"
+        "ROM retains permanent firmware instructions without electrical power, while PROM permits one-time programming by the user.\n"
+        "EPROM supports ultraviolet erasure of stored firmware, whereas EEPROM enables electrical erasure byte by byte.\n"
+        "Cache memory bridges the speed gap between fast processor registers and slower main dynamic memory arrays.\n"
+        "Refresh controllers periodically sense and recharge every capacitor row inside dynamic memory chips.\n"
+        "Flip-flop latches contain six transistors per static memory cell, reducing overall integration density compared to dynamic cells.\n"
+        "Semiconductor memory subsystems combine static caches, dynamic arrays, and nonvolatile storage controllers.\n"
+        "Gray Code Conversion:\n"
+        "Gray Code is a reflected binary code where consecutive numbers differ by only one single bit position.\n"
+        "Because only one bit changes per transition, Gray Code minimizes transient switching glitches in rotary encoders.\n",
+    )
+    notes_bytes = doc_notes.tobytes()
+    doc_notes.close()
+
+    up = client.post(
+        "/api/documents",
+        data={
+            "file": (io.BytesIO(notes_bytes), "DECA_Lecture_Notes.pdf"),
+            "subject_id": str(deca),
+            "category": "notes",
+            "title": "DECA Lecture Notes",
+        },
+        headers={"X-CSRFToken": tok},
+    )
+    assert up.status_code == 201
+    notes_id = up.get_json()["document"]["id"]
+
+    # Confirm manual bank is STILL EMPTY
+    with app.app_context():
+        assert QuizQuestionBank.query.filter_by(subject_id=deca).count() == 0
+
+    # Start adaptive session targeting RAM (auto-generates grounded MCQs from uploaded PDF!)
+    st = client.post(
+        "/api/adaptive/sessions",
+        json={"subject_id": deca, "focus_topic": "RAM - Static and Dynamic", "question_count": 3},
+        headers={"X-CSRFToken": tok},
+    )
+    if st.status_code == 422:
+        doc_syl = pymupdf.open()
+        doc_syl.new_page().insert_text(
+            (50, 60),
+            "Unit 1: Semiconductor Memories\nRAM - Static and Dynamic\nGray Code Conversion\n",
+        )
+        syl_bytes = doc_syl.tobytes()
+        doc_syl.close()
+        up_s = client.post(
+            "/api/documents",
+            data={"file": (io.BytesIO(syl_bytes), "DECA_Syllabus.pdf"), "subject_id": str(deca), "category": "syllabus", "title": "DECA Syllabus"},
+            headers={"X-CSRFToken": tok},
+        )
+        assert up_s.status_code == 201
+        syl_id = up_s.get_json()["document"]["id"]
+        an = client.post(
+            "/api/syllabus/analyze",
+            json={"subject_id": deca, "syllabus_document_id": syl_id, "note_document_ids": [notes_id]},
+            headers={"X-CSRFToken": tok},
+        )
+        assert an.status_code in (200, 201)
+        st = client.post(
+            "/api/adaptive/sessions",
+            json={"subject_id": deca, "question_count": 3},
+            headers={"X-CSRFToken": tok},
+        )
+
+    assert st.status_code == 201
+    sess = st.get_json()["session"]
+    assert sess["actual_count"] >= 1
+    assert sess["status"] == "in_progress"
+    first_item = sess["items"][0]
+
+    # Strict privacy before submission
+    assert "correct_index" not in first_item
+    assert "explanation" not in first_item
+    assert "question_origin" not in first_item
+
+    # Submit answer and verify grounded PDF provenance survives review
+    sub = client.post(
+        f"/api/adaptive/sessions/{sess['id']}/submit",
+        json={"item_id": first_item["id"], "selected_index": 0},
+        headers={"X-CSRFToken": tok},
+    )
+    assert sub.status_code == 200
+    graded = sub.get_json()["result"]["item"]
+    assert graded["question_origin"] == "grounded_pdf"
+    assert graded["source_reference"]["document_title"] == "DECA Lecture Notes"
+    assert graded["source_reference"]["page_number"] == 1
+
+    # Manual bank MUST remain completely empty (0 rows)
+    with app.app_context():
+        assert QuizQuestionBank.query.filter_by(subject_id=deca).count() == 0

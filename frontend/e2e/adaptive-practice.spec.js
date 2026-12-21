@@ -108,3 +108,116 @@ test("Adaptive Practice full workflow with concept transfer, answer privacy, rel
   await expect(page.getByText(/Session Complete/i)).toBeVisible();
   await expect(page.getByText(/Topic-wise Breakdown/i)).toBeVisible();
 });
+
+
+test("PDF-only student runs Adaptive Practice with ZERO manual bank questions", async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(150_000);
+  const email = `adaptive-pdf-${testInfo.project.name}-${Date.now()}@example.com`;
+  const password = "BlueprintPass123!";
+  const theme = testInfo.project.metadata?.theme || "light";
+
+  await page.addInitScript((t) => {
+    window.sessionStorage.setItem("ai-study-pal-blueprint-intro-seen", "1");
+    window.localStorage.setItem("ai-study-pal-theme", t);
+  }, theme);
+
+  const makePdf = (lines) => {
+    const esc = (s) => s.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
+    let content = "BT /F1 11 Tf 42 740 Td 15 TL ";
+    for (const line of lines) content += `(${esc(line)}) Tj T* `;
+    content += "ET";
+    const objs = [
+      "1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj",
+      "2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj",
+      "3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj",
+      `4 0 obj << /Length ${Buffer.byteLength(content)} >> stream\n${content}\nendstream endobj`,
+      "5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj",
+    ];
+    let pdf = "%PDF-1.4\n";
+    const offsets = [0];
+    for (const o of objs) { offsets.push(Buffer.byteLength(pdf)); pdf += o + "\n"; }
+    const xref = Buffer.byteLength(pdf);
+    pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
+    for (let i = 1; i <= objs.length; i++) pdf += String(offsets[i]).padStart(10, "0") + " 00000 n \n";
+    pdf += `trailer << /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+    return Buffer.from(pdf);
+  };
+
+  await page.goto("/signup");
+  await page.getByLabel("Full name").fill("PDF Student");
+  await page.getByLabel("Email address").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByRole("heading", { name: "Sign in to your account" })).toBeVisible();
+  await page.locator("#login-email").fill(email);
+  await page.locator("#login-password").fill(password);
+  await page.getByRole("button", { name: /^Sign in$/ }).click();
+  await expect(page.getByText(/Getting Started Checklist/i)).toBeVisible();
+
+  await openDashboardSection(page, "My Subjects");
+  await page.getByRole("button", { name: /Add Subject|New Subject|\+ Add/i }).first().click();
+  await page.locator("#subject-name").fill("Digital Electronics");
+  await page.locator('[role="dialog"] button[type="submit"]').click();
+  await expect(page.getByRole("heading", { name: "Digital Electronics" })).toBeVisible();
+
+  // Upload Syllabus & Detailed Lecture Notes PDFs (ZERO manual bank questions!)
+  await openDashboardSection(page, "Study Materials");
+  const uploads = [
+    {
+      name: "DECA_Syllabus.pdf",
+      title: "DECA Syllabus",
+      category: "syllabus",
+      buf: makePdf(["Unit 1: Semiconductor Memories", "RAM - Static and Dynamic", "Gray Code Conversion"]),
+    },
+    {
+      name: "DECA_Notes.pdf",
+      title: "DECA Lecture Notes",
+      category: "notes",
+      buf: makePdf([
+        "RAM - Static and Dynamic",
+        "SRAM stores each bit using a bistable flip-flop latch made of transistors and retains data without refreshing.",
+        "DRAM stores each bit as electrical charge inside a leaking capacitor and requires periodic refresh cycles.",
+        "SRAM provides faster access latency and higher manufacturing cost per bit for processor cache memory.",
+        "DRAM provides higher storage density and lower cost per bit for main system memory.",
+        "ROM retains permanent firmware instructions without electrical power, while PROM permits one-time programming.",
+        "EPROM supports ultraviolet erasure of stored firmware, whereas EEPROM enables electrical erasure byte by byte.",
+        "Cache memory bridges the speed gap between fast processor registers and slower main dynamic memory arrays.",
+        "Refresh controllers periodically sense and recharge every capacitor row inside dynamic memory chips.",
+        "Flip-flop latches contain six transistors per static memory cell, reducing integration density compared to dynamic cells.",
+        "Gray Code Conversion is a reflected binary code where consecutive numbers differ by one single bit position.",
+        "Because only one bit changes per transition, Gray Code minimizes transient switching glitches in rotary encoders.",
+      ]),
+    },
+  ];
+  for (const u of uploads) {
+    await page.getByRole("button", { name: /\+ Upload PDF/i }).click();
+    await page.selectOption("#doc-category", u.category);
+    await page.locator("#doc-title").fill(u.title);
+    await page.locator('input[type="file"]').setInputFiles({ name: u.name, mimeType: "application/pdf", buffer: u.buf });
+    await page.locator('[role="dialog"] button[type="submit"]').click();
+    await expect(page.getByText(u.title).first()).toBeVisible();
+  }
+
+  // Run Syllabus Analysis so canonical topics exist
+  await openDashboardSection(page, "Syllabus Analyzer");
+  await expect(page.getByText("Select Notes PDFs to Compare")).toBeVisible();
+  await page.getByLabel(/DECA Lecture Notes/i).check();
+  await page.getByRole("button", { name: /1\. Extract & Edit Topics/i }).click();
+  await expect(page.getByText(/Review & Edit Extracted Topics/i)).toBeVisible();
+  await page.getByRole("button", { name: /2\. Run Gap Analysis/i }).click();
+  await expect(page.getByText(/Weighted Coverage/i).first()).toBeVisible();
+
+  // Open Adaptive Practice -> auto-generates from uploaded PDFs with ZERO manual bank questions!
+  await openDashboardSection(page, "Adaptive Practice");
+  await expect(page.getByText("Auto-generates from notes").first()).toBeVisible();
+  await page.getByLabel("Adaptive question count").selectOption("5");
+  await page.getByRole("button", { name: /Build & Start Session/i }).click();
+  await expect(page.getByText(/Question 1 of /i)).toBeVisible();
+
+  // Submit first answer -> verify real PDF source citation appears!
+  await page.locator("div.grid button").first().click();
+  await page.getByRole("button", { name: /Submit Answer/i }).click();
+  await expect(page.getByText(/Generated from notes:/i)).toBeVisible();
+});
