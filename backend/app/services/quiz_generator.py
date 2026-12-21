@@ -146,16 +146,42 @@ _GENERIC_CLOZE_WORDS = frozenset(
         "sometimes", "always", "never", "main", "major", "important", "essential",
         "basic", "simple", "complex", "large", "small", "high", "low", "fast",
         "slow", "good", "better", "best", "used", "uses", "make", "allows",
+        "over", "under", "into", "onto", "upon", "from", "with", "about",
+        "after", "before", "during", "through", "without", "within", "along",
+        "time", "times", "more", "less", "most", "very", "such", "some",
+        "when", "then", "than", "that", "this", "made", "does", "have", "been",
+        "were", "will", "would", "could", "should", "must", "suitable", "making",
     }
 )
 
 
+def _grammatical_class(word: str) -> str:
+    """Lightweight morphological role classifier to ensure compatible MCQ options."""
+    w = (word or "").strip()
+    if w.isupper() and len(w) >= 2:
+        return "acronym"
+    wl = w.lower()
+    if wl.endswith("ing") and len(wl) > 5:
+        return "gerund"
+    if wl.endswith("ly") and len(wl) > 4:
+        return "adverb"
+    if wl.endswith(("ive", "al", "ic", "ous", "able", "ible", "ent", "ant", "ary", "ory")) and len(wl) > 5:
+        return "adjective"
+    if wl.endswith("er") and wl in {"faster", "slower", "higher", "lower", "larger", "smaller", "denser", "cheaper", "greater", "shorter", "longer", "better", "worse"}:
+        return "comparative"
+    if wl.endswith("s") and not wl.endswith(("ss", "us", "is")) and len(wl) > 4:
+        return "plural_noun"
+    return "noun"
+
+
 def is_junk_distractor(term: str) -> bool:
-    """Reject course codes (e.g., ecl255), pure numbers, and generic words as distractors."""
+    """Reject course codes (e.g., ecl255), pure numbers, fragments, and generic words as distractors."""
     t = (term or "").strip()
-    if len(t) < 2:
+    if len(t) < 4 and not (t.isupper() and len(t) >= 2):
         return True
     if _COURSE_CODE_RE.match(t) or t.lower() in _GENERIC_CLOZE_WORDS:
+        return True
+    if not re.match(r"^[A-Za-z][A-Za-z0-9\-]*$", t):
         return True
     return False
 
@@ -266,7 +292,8 @@ def generate_grounded_mcqs(
                 corpus_terms.append(kw)
 
     # Secondary subject-level distractor pool from other explanatory pages ONLY if needed
-    if len(corpus_terms) < 6:
+    # (never syllabus outlines, PYQ prompts, or metadata!)
+    if len(corpus_terms) < 18:
         raw_chunks = chunk_document_pages(document_pages, chunk_size=900, overlap=100)
         for ch in raw_chunks[:6]:
             if is_assignment_or_question_chunk(ch.document_title, ch.text) or is_outline_or_mention_only_chunk(ch.text):
@@ -339,39 +366,43 @@ def generate_grounded_mcqs(
             if not candidates:
                 continue
 
-            # Prefer technical acronyms or longer domain nouns over generic modifiers
+            # Try candidate targets in priority order until one has >= 3 compatible distractors
             candidates.sort(key=lambda w: (not w.isupper(), -len(w)))
-            target = candidates[0]
-            blanked = re.sub(rf"\b{re.escape(target)}\b", "______", sent, count=1)
-            if blanked == sent or blanked in used_questions:
+            selected_target = None
+            selected_blanked = None
+            selected_distractors: list[str] = []
+            for cand in candidates:
+                blk = re.sub(rf"\b{re.escape(cand)}\b", "______", sent, count=1)
+                if blk == sent or blk in used_questions:
+                    continue
+                cand_class = _grammatical_class(cand)
+                pool = [
+                    t
+                    for t in corpus_terms
+                    if t.lower() != cand.lower()
+                    and t.lower() not in sent.lower()
+                    and t.lower() not in _GENERIC_CLOZE_WORDS
+                    and cand.lower() not in t.lower()
+                    and t.lower() not in cand.lower()
+                    and not t.isdigit()
+                    and not is_junk_distractor(t)
+                    and _grammatical_class(t) == cand_class
+                ]
+                if len(pool) >= 3:
+                    selected_target = cand
+                    selected_blanked = blk
+                    selected_distractors = [
+                        d.capitalize() if cand[0].isupper() and not cand.isupper() else d
+                        for d in pool[:3]
+                    ]
+                    break
+
+            if not selected_target or not selected_blanked:
                 continue
 
-            distractor_pool = [
-                t
-                for t in corpus_terms
-                if t.lower() != target.lower()
-                and t.lower() not in sent.lower()
-                and t.lower() not in _GENERIC_CLOZE_WORDS
-                and target.lower() not in t.lower()
-                and not t.isdigit()
-                and not is_junk_distractor(t)
-            ]
-            if len(distractor_pool) < 3:
-                fallback_pool = (
-                    "Normalization",
-                    "Concurrency",
-                    "Indexing",
-                    "Recursion",
-                    "Memoization",
-                    "Multiplexing",
-                )
-                for fb in fallback_pool:
-                    if fb.lower() != target.lower() and fb.lower() not in sent.lower() and fb not in distractor_pool:
-                        distractor_pool.append(fb)
-            if len(distractor_pool) < 3:
-                continue
-
-            distractors = [d.capitalize() if target[0].isupper() else d for d in distractor_pool[:3]]
+            target = selected_target
+            blanked = selected_blanked
+            distractors = selected_distractors
             options = [target, *distractors]
             rng.shuffle(options)
             correct_idx = options.index(target)

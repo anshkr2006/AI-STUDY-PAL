@@ -221,30 +221,119 @@ def _normalize_paraphrase(text: str) -> str:
     return out
 
 
+_CLAUSE_NEGATION_RE = re.compile(
+    r"\b(?:not|never|cannot|can't|doesn't|does\s+not|do\s+not|don't|is\s+not|are\s+not|"
+    r"unnecessary|without|free\s+of|lacks?|no\s+(?:need|refresh|periodic|transitive|partial|circular|deadlock|loss))\b",
+    re.IGNORECASE,
+)
+
+
+def _split_clauses(text: str) -> list[str]:
+    """Split text into short factual clauses so unrelated clauses don't cross-contaminate polarity."""
+    parts = re.split(r"(?<=[.!?])\s+|\n+|;\s+|\b(?:whereas|while|however|but)\b|,\s+(?:and|while|whereas|but)\b", text or "", flags=re.IGNORECASE)
+    return [p.strip() for p in parts if len(p.strip()) >= 12]
+
+
+_ENTITY_TOKEN_RE = re.compile(r"\b(?:[A-Z]{2,}|[A-Za-z]*\d+[A-Za-z0-9]*)\b")
+
+
+def _clause_entities(text: str) -> set[str]:
+    return {m.group(0).lower() for m in _ENTITY_TOKEN_RE.finditer(text or "")}
+
+
+def _first_entity(text: str) -> str | None:
+    m = _ENTITY_TOKEN_RE.search(text or "")
+    return m.group(0).lower() if m else None
+
+
+def _clauses_with_inherited_entities(text: str) -> list[tuple[str, str | None]]:
+    """Return (clause, lead_subject_entity) pairs, inheriting the sentence's subject entity."""
+    result: list[tuple[str, str | None]] = []
+    for sent in re.split(r"(?<=[.!?])\s+|\n+", text or ""):
+        sent = sent.strip()
+        if len(sent) < 12:
+            continue
+        sub_clauses = re.split(
+            r";\s+|\b(?:whereas|while|however|but)\b|,\s+(?:and|while|whereas|but)\b",
+            sent,
+            flags=re.IGNORECASE,
+        )
+        lead_ent: str | None = None
+        for sub in sub_clauses:
+            sub = sub.strip()
+            if len(sub) < 12:
+                continue
+            ent = _first_entity(sub)
+            if ent:
+                lead_ent = ent
+            else:
+                ent = lead_ent
+            result.append((sub, ent))
+    return result
+
+
+def _negated_scope_terms(clause: str) -> set[str]:
+    """Extract normalized keywords immediately governed by a negation cue in clause."""
+    terms: set[str] = set()
+    for m in _CLAUSE_NEGATION_RE.finditer(clause or ""):
+        tail = clause[m.end():m.end() + 48]
+        tail_words = " ".join(tail.split()[:4])
+        terms |= tokenize_keywords(tail_words)
+    return terms
+
+
 def _has_sentence_level_negation_contradiction(student_text: str, reference_text: str) -> bool:
-    """Detect negation mismatch only between sentence pairs describing the SAME concept."""
-    stu_sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+|\n+", student_text) if len(s.strip()) >= 12]
-    ref_sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+|\n+", reference_text) if len(s.strip()) >= 12]
-    if not stu_sents or not ref_sents:
+    """Detect negation mismatch only when the NEGATED predicate itself appears in the opposing clause.
+
+    Correctly recognizes:
+      - "SRAM is faster and does not need refresh" vs "SRAM is faster and more expensive" -> NO conflict!
+      - "SRAM retains data without periodic refreshing" vs "SRAM does not need refresh" -> NO conflict!
+      - "DRAM never requires refreshing" vs "DRAM requires periodic refresh cycles" -> CONFLICT!
+    """
+    stu_clauses = _clauses_with_inherited_entities(student_text)
+    ref_clauses = _clauses_with_inherited_entities(reference_text)
+    if not stu_clauses or not ref_clauses:
         return False
 
-    for ss in stu_sents:
-        s_neg = bool(_STRONG_NEGATION_RE.search(ss))
-        s_kw = tokenize_keywords(expand_academic_text(_normalize_paraphrase(ss)))
+    for sc, s_ent in stu_clauses:
+        s_neg = bool(_CLAUSE_NEGATION_RE.search(sc))
+        s_kw = tokenize_keywords(expand_academic_text(_normalize_paraphrase(sc)))
         if len(s_kw) < 2:
             continue
-        for rs in ref_sents:
-            r_neg = bool(_STRONG_NEGATION_RE.search(rs))
+        s_neg_terms = _negated_scope_terms(sc) if s_neg else set()
+        for rc, r_ent in ref_clauses:
+            r_neg = bool(_CLAUSE_NEGATION_RE.search(rc))
             if s_neg == r_neg:
                 continue
-            r_kw = tokenize_keywords(expand_academic_text(_normalize_paraphrase(rs)))
+            # Never contradict an SRAM-subject clause against a DRAM-subject clause!
+            if s_ent and r_ent and s_ent != r_ent:
+                continue
+            r_kw = tokenize_keywords(expand_academic_text(_normalize_paraphrase(rc)))
             if len(r_kw) < 2:
                 continue
+            r_neg_terms = _negated_scope_terms(rc) if r_neg else set()
+            # Require the actual negated predicate word (e.g., 'refresh') to be present in the affirmative clause
+            if s_neg and s_neg_terms and not (s_neg_terms & r_kw):
+                continue
+            if r_neg and r_neg_terms and not (r_neg_terms & s_kw):
+                continue
             overlap = len(s_kw & r_kw)
-            # Require strong same-concept overlap (at least 2 shared terms & >=45% of shorter sentence)
-            if overlap >= 2 and (overlap / min(len(s_kw), len(r_kw))) >= 0.45:
+            if overlap >= 2 and (overlap / min(len(s_kw), len(r_kw))) >= 0.50:
                 return True
     return False
+
+
+def _build_display_term_map(reference_text: str) -> dict[str, str]:
+    """Map stemmed/normalized tokens back to their cleanest human-readable original word."""
+    display_map: dict[str, str] = {}
+    for raw_word in re.findall(r"\b[A-Za-z][A-Za-z0-9\-]{2,}\b", reference_text or ""):
+        wl = raw_word.lower()
+        for tok in tokenize_keywords(wl):
+            # Prefer full readable original word over truncated stem
+            existing = display_map.get(tok)
+            if not existing or (len(wl) > len(existing) and len(wl) <= 18):
+                display_map[tok] = wl
+    return display_map
 
 
 def evaluate_viva_answer(
@@ -317,21 +406,26 @@ def evaluate_viva_answer(
     score_out_of_10 = round(max(1.0, raw_score * 10.0), 1)
     uncertainty = bool(not is_keyword_stuffing and not possible_contradiction and 0.15 <= vec_sim < 0.30 and concept_recall < 0.35)
 
-    # Filter missing concepts strictly to meaningful readable terms (no raw short math noise)
+    # Filter missing concepts strictly to meaningful human-readable words (never raw stems like 'cycl')
     topic_kw_set = tokenize_keywords(topic_name)
+    display_map = _build_display_term_map(reference_answer)
     raw_missing = sorted(tokenize_keywords(reference_answer) - tokenize_keywords(norm_student))
-    missing_terms = [
-        term
-        for term in raw_missing
+    missing_terms: list[str] = []
+    for term in raw_missing:
+        readable = display_map.get(term, term)
+        if readable in missing_terms:
+            continue
         if (
             term in topic_kw_set
             or (
-                len(term) >= 4
-                and not re.match(r"^\d+[\-a-z]*$", term)
-                and term not in {"also", "both", "each", "from", "into", "more", "than", "that", "them", "this", "unit", "used", "using", "with", "when", "where", "while", "which"}
+                len(readable) >= 4
+                and not re.match(r"^\d+[\-a-z]*$", readable)
+                and readable not in {"also", "both", "each", "from", "into", "more", "than", "that", "them", "this", "unit", "used", "using", "with", "when", "where", "while", "which"}
             )
-        )
-    ][:5]
+        ):
+            missing_terms.append(readable)
+        if len(missing_terms) >= 5:
+            break
     missing_hint = (
         f" Missing key concepts: {', '.join(missing_terms)}."
         if missing_terms

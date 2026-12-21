@@ -64,7 +64,13 @@ _PROSE_CUE_RE = re.compile(
     r"before|after|during|through|between|without|only|each|every|both|into|from|using|"
     r"depends?|removes?|eliminates?|establishes?|guarantees?|synchroniz\w*|provides?|allows?|"
     r"prevents?|reduces?|requires?|stores?|uses?|works?|operates?|ensures?|refers?|means?|"
-    r"causes?|maintains?|allocates?|schedules?|transfers?|maps?|routes?|handles?|performs?)\b",
+    r"causes?|maintains?|allocates?|schedules?|transfers?|maps?|routes?|handles?|performs?|"
+    r"locates?|divides?|searches?|finds?|sorts?|traverses?|compares?|computes?|returns?|"
+    r"evaluates?|executes?|halves?|repeats?|repeatedly|coordinates?|checks?|splits?|merges?|"
+    r"inserts?|deletes?|visits?|selects?|replaces?|assigns?|measures?|converts?|produces?|"
+    r"generates?|applies?|determines?|represents?|consists?|contains?|supports?|extends?|"
+    r"enforces?|controls?|limits?|tracks?|detects?|resolves?|continues?|changes?|groups?|"
+    r"adds?|retains?|leaks?|offers?|translates?|follows?|minimizes?|organizes?|speeds?)\b",
     re.IGNORECASE,
 )
 
