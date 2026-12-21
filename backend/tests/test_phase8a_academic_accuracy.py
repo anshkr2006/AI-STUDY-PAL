@@ -103,9 +103,45 @@ def test_viva_excludes_irrelevant_missing_tokens_and_ranks_answers():
         ref,
         "RAM - Static and Dynamic",
     )
-    assert correct["score"] > partial["score"] >= wrong["score"]
+    assert correct["score"] > partial["score"] > wrong["score"]
+    assert correct["contradiction_detected"] is False
+    assert partial["contradiction_detected"] is False
+    assert wrong["contradiction_detected"] is True
+    assert "cycl" not in [m.lower() for m in partial["missing_concepts"]]
     for tok in ("4-variable", "ab", "add", "adder", "adjacent"):
         assert tok not in [m.lower() for m in correct["missing_concepts"]]
+
+
+def test_binary_search_mixed_page_retrieval_is_non_empty():
+    txt = (
+        "Binary search locates a target in a sorted array by repeatedly halving the search interval in logarithmic time. "
+        "A semaphore coordinates concurrent access to shared resources."
+    )
+    sents = filter_topic_sentences(txt, "Binary Search", max_sentences=3)
+    assert len(sents) == 1
+    assert "sorted array" in sents[0].lower()
+    assert "logarithmic" in sents[0].lower()
+    assert "semaphore" not in sents[0].lower()
+
+
+def test_mcq_never_uses_unrelated_generic_fallback_pool():
+    pages = [
+        {
+            "document_id": 2,
+            "document_title": "DECA Lecture Notes",
+            "category": "notes",
+            "page_number": 1,
+            "text_content": (
+                "Gray Code Conversion is a reflected binary code where consecutive numbers differ by only one bit, "
+                "preventing switching glitches in encoders."
+            ),
+        }
+    ]
+    mcqs = generate_grounded_mcqs("Gray Code Conversion", "medium", 2, pages)
+    forbidden = {"concurrency", "normalization", "indexing", "recursion", "memoization", "multiplexing"}
+    for q in mcqs:
+        opts = {o.lower() for o in q["options"]}
+        assert not (opts & forbidden), f"Unrelated fallback distractor found: {opts}"
 
 
 def test_flashcards_pair_comparative_sram_dram_and_avoid_generic_prompts():

@@ -145,7 +145,9 @@ def test_quiz_generates_comparison_mcq_on_comparative_prose():
                 "page_number": 2,
                 "text_content": (
                     "Unlike Quick Sort which partitions in place and risks O(n^2) worst-case time, "
-                    "Merge Sort guarantees O(n log n) time whereas it requires O(n) auxiliary space."
+                    "Merge Sort guarantees O(n log n) time whereas it requires O(n) auxiliary space. "
+                    "Heap Sort provides worst-case logarithmic depth with constant overhead for sequential sorting. "
+                    "Radix Sort groups integer keys using positional bucketing across linear passes."
                 ),
             }
         ],
