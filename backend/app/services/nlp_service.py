@@ -90,10 +90,35 @@ def extract_syllabus_units_and_topics(
 
     summary_lines: list[str] = []
 
+    _CONTINUATION_END_RE = re.compile(r"(?:[-,:/]|(?:\b(?:and|or|of|for|to|with|in|on|by|from|vs|versus)))\s*$", re.IGNORECASE)
+
     def flush_summary() -> None:
-        if summary_lines:
-            add_topics_from_text("\n".join(summary_lines))
-            summary_lines.clear()
+        if not summary_lines:
+            return
+        # Preserve distinct line-delimited topics; only join genuine wrapped continuations.
+        merged_blocks: list[str] = []
+        for raw in summary_lines:
+            ln = raw.strip()
+            if not ln:
+                continue
+            is_bullet_or_num = bool(re.match(r"^(?:[•●▪◦\-*]|\d+[.)])\s+", ln))
+            if (
+                merged_blocks
+                and not is_bullet_or_num
+                and (
+                    _CONTINUATION_END_RE.search(merged_blocks[-1])
+                    or (ln[0].islower() and not merged_blocks[-1].endswith((".", ";")))
+                )
+            ):
+                if merged_blocks[-1].endswith("-"):
+                    merged_blocks[-1] = merged_blocks[-1] + ln
+                else:
+                    merged_blocks[-1] = f"{merged_blocks[-1]} {ln}"
+            else:
+                merged_blocks.append(ln)
+        for blk in merged_blocks:
+            add_topics_from_text(blk)
+        summary_lines.clear()
 
     stop_parsing = False
     for page in pages:
