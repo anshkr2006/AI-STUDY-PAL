@@ -28,6 +28,7 @@ import {
   updatePlanTaskStatus,
 } from "../../api/planner";
 import { listSubjects } from "../../api/subjects";
+import { useRouteContextParams } from "../../hooks/useRouteContextParams";
 import { EmptyStateCard } from "../dashboard/EmptyStateCard";
 import { NavIcon } from "../dashboard/NavIcon";
 
@@ -47,6 +48,11 @@ export function PlannerSection() {
   const [completedInput, setCompletedInput] = useState("");
   const [survivalMode, setSurvivalMode] = useState(false);
 
+  const { rawSubjectId } = useRouteContextParams({
+    subjects,
+    onApplySubject: (id) => setSelectedSubjectIds([Number(id)]),
+  });
+
   const [isLoading, setIsLoading] = useState(true);
   const [isCreating, setIsCreating] = useState(false);
   const [error, setError] = useState("");
@@ -65,7 +71,13 @@ export function PlannerSection() {
       const planList = planRes.plans || [];
       setSubjects(subjList);
       setPlans(planList);
-      setSelectedSubjectIds(subjList.map((s) => s.id));
+      setSelectedSubjectIds((prev) => {
+        if (prev.length > 0) return prev;
+        if (rawSubjectId && subjList.some((s) => String(s.id) === rawSubjectId)) {
+          return [Number(rawSubjectId)];
+        }
+        return subjList.map((s) => s.id);
+      });
       if (planList.length > 0 && !activePlan) {
         setActivePlan(planList[0]);
       }
@@ -74,7 +86,7 @@ export function PlannerSection() {
     } finally {
       setIsLoading(false);
     }
-  }, [activePlan]);
+  }, [activePlan, rawSubjectId]);
 
   useEffect(() => {
     loadData();

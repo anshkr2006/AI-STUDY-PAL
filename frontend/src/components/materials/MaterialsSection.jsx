@@ -7,6 +7,7 @@ import {
   listDocuments,
 } from "../../api/documents";
 import { listSubjects } from "../../api/subjects";
+import { useRouteContextParams } from "../../hooks/useRouteContextParams";
 import { EmptyStateCard } from "../dashboard/EmptyStateCard";
 import { NavIcon } from "../dashboard/NavIcon";
 import { DocumentPreviewModal } from "./DocumentPreviewModal";
@@ -33,6 +34,11 @@ export function MaterialsSection() {
   const [search, setSearch] = useState("");
   const [subjectFilter, setSubjectFilter] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("");
+
+  useRouteContextParams({
+    subjects,
+    onApplySubject: (id) => setSubjectFilter(id),
+  });
 
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");

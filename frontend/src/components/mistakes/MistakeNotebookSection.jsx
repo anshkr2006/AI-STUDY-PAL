@@ -22,6 +22,7 @@ import {
   submitMistakeRetry,
 } from "../../api/mistakes";
 import { listSubjects } from "../../api/subjects";
+import { useRouteContextParams } from "../../hooks/useRouteContextParams";
 import {
   BlueprintButton,
   BlueprintEmptyState,
@@ -68,6 +69,18 @@ export function MistakeNotebookSection() {
   const [subjectFilter, setSubjectFilter] = useState("");
   const [topicFilter, setTopicFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
+
+  useRouteContextParams({
+    subjects,
+    onApplySubject: (id) => {
+      setSubjectFilter(id);
+      setPage(1);
+    },
+    onApplyTopic: (t) => {
+      setTopicFilter(t);
+      setPage(1);
+    },
+  });
   const [repeatedOnly, setRepeatedOnly] = useState(false);
   const [sort, setSort] = useState("recent");
 

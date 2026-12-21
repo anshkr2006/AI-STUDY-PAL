@@ -18,6 +18,7 @@ import {
   submitAdaptiveAnswer,
 } from "../../api/adaptive";
 import { listSubjects } from "../../api/subjects";
+import { useRouteContextParams } from "../../hooks/useRouteContextParams";
 import {
   BlueprintButton,
   BlueprintEmptyState,
@@ -60,6 +61,12 @@ export function AdaptivePracticeSection() {
   const [questionCount, setQuestionCount] = useState("10");
   const [difficulty, setDifficulty] = useState("");
   const [focusTopic, setFocusTopic] = useState("");
+
+  useRouteContextParams({
+    subjects,
+    onApplySubject: (id) => setSubjectId(id),
+    onApplyTopic: (t) => setFocusTopic(t),
+  });
 
   const [session, setSession] = useState(null);
   const [selectedIdx, setSelectedIdx] = useState(null);

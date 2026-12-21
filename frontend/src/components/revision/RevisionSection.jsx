@@ -10,6 +10,7 @@ import {
   reviewRevisionCard,
 } from "../../api/revision";
 import { listSubjects } from "../../api/subjects";
+import { useRouteContextParams } from "../../hooks/useRouteContextParams";
 import { EmptyStateCard } from "../dashboard/EmptyStateCard";
 import { NavIcon } from "../dashboard/NavIcon";
 
@@ -25,6 +26,12 @@ export function RevisionSection() {
 
   const [subjectId, setSubjectId] = useState("");
   const [topicName, setTopicName] = useState("");
+
+  useRouteContextParams({
+    subjects,
+    onApplySubject: (id) => setSubjectId(id),
+    onApplyTopic: (t) => setTopicName(t),
+  });
   const [frontPrompt, setFrontPrompt] = useState("");
   const [backAnswer, setBackAnswer] = useState("");
 

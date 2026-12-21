@@ -12,6 +12,7 @@ import {
   submitQuiz,
 } from "../../api/quizzes";
 import { listSubjects } from "../../api/subjects";
+import { useRouteContextParams } from "../../hooks/useRouteContextParams";
 import { EmptyStateCard } from "../dashboard/EmptyStateCard";
 import { NavIcon } from "../dashboard/NavIcon";
 import { WeaknessPanel } from "./WeaknessPanel";
@@ -26,6 +27,12 @@ export function QuizzesSection() {
 
   const [subjectId, setSubjectId] = useState("");
   const [topicName, setTopicName] = useState("");
+
+  useRouteContextParams({
+    subjects,
+    onApplySubject: (id) => setSubjectId(id),
+    onApplyTopic: (t) => setTopicName(t),
+  });
   const [difficulty, setDifficulty] = useState(
     user?.preferences?.default_quiz_difficulty || "medium"
   );

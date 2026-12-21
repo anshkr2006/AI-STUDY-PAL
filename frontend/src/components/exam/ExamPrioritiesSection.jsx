@@ -599,7 +599,20 @@ export function ExamPrioritiesSection() {
                     <button
                       type="button"
                       aria-expanded={expanded}
-                      onClick={() => setExpandedKey(expanded ? null : key)}
+                      onClick={(e) => {
+                        const opening = !expanded;
+                        setExpandedKey(opening ? key : null);
+                        if (opening) {
+                          const btn = e.currentTarget;
+                          const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+                          setTimeout(() => {
+                            btn.closest("[class*='rounded']")?.scrollIntoView?.({
+                              behavior: reduced ? "auto" : "smooth",
+                              block: "nearest",
+                            });
+                          }, 60);
+                        }
+                      }}
                       className="inline-flex items-center gap-1 rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-1.5 text-xs font-medium text-text-primary hover:border-accent cursor-pointer"
                     >
                       <span>Why this priority?</span>
