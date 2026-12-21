@@ -191,6 +191,14 @@ function App() {
                   }
                 />
                 <Route
+                  path="/dashboard/adaptive"
+                  element={
+                    <ProtectedRoute>
+                      <DashboardPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
                   path="/dashboard/mistakes"
                   element={
                     <ProtectedRoute>

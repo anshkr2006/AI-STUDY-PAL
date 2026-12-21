@@ -42,6 +42,13 @@ export const DASHBOARD_NAV_ITEMS = [
     comingSoon: false,
   },
   {
+    id: "adaptive",
+    group: "Practice",
+    label: "Adaptive Practice",
+    description: "Practise what needs attention, based on your learning history.",
+    comingSoon: false,
+  },
+  {
     id: "mistakes",
     group: "Practice",
     label: "Mistake Notebook",

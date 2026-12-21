@@ -36,6 +36,11 @@ const QuizzesSection = lazy(() =>
     default: m.QuizzesSection,
   }))
 );
+const AdaptivePracticeSection = lazy(() =>
+  import("../components/adaptive/AdaptivePracticeSection").then((m) => ({
+    default: m.AdaptivePracticeSection,
+  }))
+);
 const MistakeNotebookSection = lazy(() =>
   import("../components/mistakes/MistakeNotebookSection").then((m) => ({
     default: m.MistakeNotebookSection,
@@ -91,6 +96,7 @@ export function DashboardPage() {
   const isPyqRoute = location.pathname.startsWith("/dashboard/pyq");
   const isMentorRoute = location.pathname.startsWith("/dashboard/mentor");
   const isQuizzesRoute = location.pathname.startsWith("/dashboard/quizzes");
+  const isAdaptiveRoute = location.pathname.startsWith("/dashboard/adaptive");
   const isMistakesRoute = location.pathname.startsWith("/dashboard/mistakes");
   const isPlannerRoute = location.pathname.startsWith("/dashboard/planner");
   const isVivaRoute = location.pathname.startsWith("/dashboard/viva");
@@ -110,6 +116,8 @@ export function DashboardPage() {
       ? "mentor"
       : isQuizzesRoute
       ? "quizzes"
+      : isAdaptiveRoute
+      ? "adaptive"
       : isMistakesRoute
       ? "mistakes"
       : isPlannerRoute
@@ -161,6 +169,8 @@ export function DashboardPage() {
       setActiveNavId("mentor");
     } else if (location.pathname.startsWith("/dashboard/quizzes")) {
       setActiveNavId("quizzes");
+    } else if (location.pathname.startsWith("/dashboard/adaptive")) {
+      setActiveNavId("adaptive");
     } else if (location.pathname.startsWith("/dashboard/mistakes")) {
       setActiveNavId("mistakes");
     } else if (location.pathname.startsWith("/dashboard/planner")) {
@@ -180,6 +190,7 @@ export function DashboardPage() {
           "pyq",
           "mentor",
           "quizzes",
+          "adaptive",
           "mistakes",
           "planner",
           "viva",
@@ -229,6 +240,8 @@ export function DashboardPage() {
       navigate("/dashboard/mentor");
     } else if (id === "quizzes") {
       navigate("/dashboard/quizzes");
+    } else if (id === "adaptive") {
+      navigate("/dashboard/adaptive");
     } else if (id === "mistakes") {
       navigate("/dashboard/mistakes");
     } else if (id === "planner") {
@@ -308,6 +321,8 @@ export function DashboardPage() {
               <MentorSection />
             ) : activeItem.id === "quizzes" ? (
               <QuizzesSection />
+            ) : activeItem.id === "adaptive" ? (
+              <AdaptivePracticeSection />
             ) : activeItem.id === "mistakes" ? (
               <MistakeNotebookSection />
             ) : activeItem.id === "planner" ? (

@@ -249,6 +249,7 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
     plan_completion,
     revision_summary,
     mistake_summary,
+    adaptive_summary,
     upcoming_exams,
     recommended_next_task,
     recent_activity,
@@ -752,6 +753,46 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
           )}
         </BlueprintPanel>
       </div>
+
+      {/* Compact Personalized Practice Overview (Phase 8C) */}
+      {adaptive_summary &&
+        (adaptive_summary.has_active_session ||
+          (adaptive_summary.has_available_questions &&
+            (adaptive_summary.recommended_topics || []).length > 0)) && (
+          <BlueprintPanel className="p-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="space-y-1">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent-text">
+                Your Personalized Practice
+              </p>
+              {adaptive_summary.has_active_session ? (
+                <p className="text-sm font-semibold text-text-primary">
+                  Unfinished session ({adaptive_summary.active_session.answered_count}/
+                  {adaptive_summary.active_session.actual_count} answered)
+                </p>
+              ) : (
+                <>
+                  <p className="text-sm font-semibold text-text-primary">
+                    {adaptive_summary.recommended_topics[0].canonical_topic}
+                    <span className="font-normal text-text-muted">
+                      {" "}
+                      &middot; {adaptive_summary.recommended_topics[0].subject_name}
+                    </span>
+                  </p>
+                  <p className="text-xs text-text-muted">
+                    {adaptive_summary.recommended_topics[0].primary_reason}
+                  </p>
+                </>
+              )}
+            </div>
+            <BlueprintButton
+              variant="primary"
+              size="sm"
+              onClick={() => navigate("/dashboard/adaptive")}
+            >
+              {adaptive_summary.has_active_session ? "Resume Practice" : "Start Practice"}
+            </BlueprintButton>
+          </BlueprintPanel>
+        )}
 
       {/* Compact Mistake Notebook Overview (Phase 8B) */}
       {mistake_summary && mistake_summary.total_unique_mistakes > 0 && (
