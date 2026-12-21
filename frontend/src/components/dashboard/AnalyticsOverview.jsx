@@ -1,9 +1,77 @@
 import { m } from "framer-motion";
+import { ArrowUpRight, BookOpenCheck, CheckCircle2, FileUp, Sparkles, Target } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { listItem, staggerContainer } from "../../lib/motion";
-import { AnimatedNumber, GlassCard, ProgressBar, Skeleton } from "../ui";
+import {
+  BlueprintButton,
+  BlueprintPanel,
+  BlueprintProgress,
+  BlueprintStat,
+} from "../blueprint/BlueprintPrimitives";
+import { AnimatedNumber, Skeleton } from "../ui";
 import { EmptyStateCard } from "./EmptyStateCard";
 import { NavIcon } from "./NavIcon";
+
+function getGreetingPrefix() {
+  const hour = new Date().getHours();
+  if (hour < 12) return "Good morning";
+  if (hour < 17) return "Good afternoon";
+  return "Good evening";
+}
+
+function getFirstName(name) {
+  if (!name || typeof name !== "string") return "Student";
+  return name.trim().split(/\s+/)[0] || "Student";
+}
+
+function CoverageRing({ value = 0 }) {
+  const pct = Math.max(0, Math.min(100, Number(value) || 0));
+  const r = 16;
+  const c = 2 * Math.PI * r;
+  const offset = c - (pct / 100) * c;
+  return (
+    <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true" className="-rotate-90">
+      <circle cx="20" cy="20" r={r} fill="none" stroke="var(--border)" strokeWidth="4" />
+      <circle
+        cx="20"
+        cy="20"
+        r={r}
+        fill="none"
+        stroke="var(--accent)"
+        strokeWidth="4"
+        strokeLinecap="round"
+        strokeDasharray={c}
+        strokeDashoffset={offset}
+        style={{ transition: "stroke-dashoffset 600ms cubic-bezier(0.22, 1, 0.36, 1)" }}
+      />
+    </svg>
+  );
+}
+
+function MiniStationeryIcon() {
+  return (
+    <div className="relative hidden sm:block h-24 w-36 shrink-0 select-none" aria-hidden="true">
+      <div
+        className="absolute right-2 top-3 h-[76px] w-[112px] rounded-xl border border-white/25 bg-white/15"
+        style={{ transform: "rotate(-6deg)" }}
+      />
+      <div
+        className="relative ml-auto mt-1 h-[76px] w-[112px] rounded-xl bg-[#fcfdff] p-2.5 text-[#101114] shadow-xl"
+        style={{ transform: "rotate(3deg)" }}
+      >
+        <div
+          className="absolute -top-2 right-4 h-2.5 w-8 rounded-t bg-[#FF6838]"
+        />
+        <p className="font-display text-[10px] font-bold text-[#073DF3]">Study Card</p>
+        <div className="mt-2 space-y-1.5">
+          <div className="h-1.5 w-4/5 rounded-full bg-[#dce3f0]" />
+          <div className="h-1.5 w-3/5 rounded-full bg-[#dce3f0]" />
+          <div className="h-1.5 w-2/3 rounded-full bg-[#073DF3]/35" />
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
   const navigate = useNavigate();
@@ -11,15 +79,15 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
   if (isLoading) {
     return (
       <div className="space-y-6" aria-busy="true" aria-label="Loading academic analytics">
-        <Skeleton className="h-[118px] w-full rounded-3xl" />
+        <Skeleton className="h-[144px] w-full rounded-2xl" />
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           {[0, 1, 2, 3].map((idx) => (
-            <Skeleton key={idx} className="h-[108px] w-full rounded-2xl" />
+            <Skeleton key={idx} className="h-[116px] w-full rounded-2xl" />
           ))}
         </div>
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <Skeleton className="h-[280px] w-full rounded-2xl" />
-          <Skeleton className="h-[280px] w-full rounded-2xl" />
+          <Skeleton className="h-[260px] w-full rounded-2xl" />
+          <Skeleton className="h-[260px] w-full rounded-2xl" />
         </div>
       </div>
     );
@@ -27,15 +95,11 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
 
   if (error) {
     return (
-      <div role="alert" className="rounded-2xl border border-rose-500/40 bg-rose-500/10 p-6 text-center text-sm text-rose-300">
+      <div role="alert" className="rounded-2xl border border-rose-500/40 bg-rose-500/10 p-6 text-center text-sm font-medium text-rose-800 dark:text-rose-200">
         <p>{error}</p>
-        <button
-          type="button"
-          onClick={onRefresh}
-          className="mt-3 rounded-lg border border-rose-400/40 px-3 py-1.5 text-xs cursor-pointer"
-        >
+        <BlueprintButton variant="danger" size="sm" onClick={onRefresh} className="mt-3">
           Retry
-        </button>
+        </BlueprintButton>
       </div>
     );
   }
@@ -56,55 +120,135 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
     recent_activity,
   } = data;
 
+  const firstName = getFirstName(user?.name);
+  const greeting = getGreetingPrefix();
+  const isEmptyAccount = totals.subjects === 0;
+
+  // Derive real average quiz accuracy from trends when present
+  const avgQuizAccuracy =
+    quiz_trends && quiz_trends.length > 0
+      ? Math.round(
+          (quiz_trends.reduce((sum, item) => sum + Number(item.score_percent || 0), 0) /
+            quiz_trends.length) *
+            10
+        ) / 10
+      : null;
+
   return (
     <div className="space-y-6">
-      {/* Welcome & Recommended Next Task */}
-      <GlassCard elevated className="rounded-3xl p-6 sm:p-7">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-accent-text">
-              Performance Analytics Overview
-            </p>
-            <h2 className="mt-1.5 font-display text-xl sm:text-2xl font-bold text-text-primary">
-              Welcome, {user?.name}
-            </h2>
-            <p className="mt-1.5 text-sm text-text-muted">
-              {totals.subjects > 0
-                ? `Tracking ${totals.subjects} subject(s), ${totals.documents} study material(s), and ${totals.quizzes_completed} completed quiz(zes).`
-                : "Add your courses in My Subjects to start building your academic profile."}
-            </p>
+      {/* Personalized Greeting Header */}
+      <div className="flex flex-col gap-1">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-accent-text">
+          Academic Blueprint
+        </p>
+        <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-text-primary">
+          {greeting}, {firstName}.
+        </h2>
+        <p className="text-sm text-text-muted">
+          {isEmptyAccount
+            ? "Let's build your semester study plan in four quick steps."
+            : `Tracking ${totals.subjects} subject(s), ${totals.documents} study material(s), and ${totals.quizzes_completed} completed quiz(zes).`}
+        </p>
+      </div>
+
+      {/* A. UP NEXT — Primary Cobalt Drafting-Grid Feature Panel */}
+      <BlueprintPanel cobalt className="p-6 sm:p-7">
+        <div
+          aria-hidden="true"
+          className="bp-draft-grid pointer-events-none absolute inset-0 opacity-60"
+        />
+        <div className="relative z-10 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="max-w-xl">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-white/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.16em] text-white">
+              <Sparkles className="h-3 w-3" aria-hidden="true" />
+              Up Next
+            </span>
+
+            {recommended_next_task ? (
+              <>
+                <h3 className="mt-3 font-display text-xl sm:text-2xl font-bold tracking-tight text-white">
+                  {recommended_next_task.title}
+                </h3>
+                <p className="mt-1.5 text-sm text-white/85">
+                  Recommended from your current academic workspace progress.
+                </p>
+                <div className="mt-4">
+                  <button
+                    type="button"
+                    onClick={() => navigate(recommended_next_task.route)}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-[#073DF3] shadow-lg transition hover:bg-[#eef2ff] cursor-pointer"
+                  >
+                    <span>Open Recommended Action</span>
+                    <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <h3 className="mt-3 font-display text-xl sm:text-2xl font-bold tracking-tight text-white">
+                  Start by adding your first subject
+                </h3>
+                <p className="mt-1.5 text-sm text-white/85">
+                  Upload a syllabus and lecture notes so AI Study Pal can map gaps, cluster PYQs, and generate targeted practice.
+                </p>
+                <div className="mt-4">
+                  <button
+                    type="button"
+                    onClick={() => navigate("/dashboard/subjects")}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-[#073DF3] shadow-lg transition hover:bg-[#eef2ff] cursor-pointer"
+                  >
+                    <span>Create Subject</span>
+                    <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </div>
+              </>
+            )}
           </div>
 
-          {recommended_next_task && (
-            <button
-              type="button"
-              onClick={() => navigate(recommended_next_task.route)}
-              className="self-start lg:self-auto rounded-2xl border border-accent/35 bg-accent-soft px-4 py-2.5 text-left hover:border-accent/60 transition cursor-pointer"
-            >
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-accent-text">
-                Recommended Next Task
-              </p>
-              <p className="mt-0.5 text-xs font-medium text-text-primary">
-                {(() => {
-                  const words = String(recommended_next_task.title || "").trim().split(/\s+/);
-                  const last = words.pop() || "";
-                  return (
-                    <>
-                      {words.length > 0 ? `${words.join(" ")} ` : ""}
-                      <span className="inline-flex items-center gap-1 whitespace-nowrap">
-                        {last}
-                        <span aria-hidden="true">&rarr;</span>
-                      </span>
-                    </>
-                  );
-                })()}
-              </p>
-            </button>
-          )}
+          <MiniStationeryIcon />
         </div>
-      </GlassCard>
+      </BlueprintPanel>
 
-      {/* Top KPI Cards (equal-height grid) */}
+      {/* Actionable Empty Dashboard Onboarding (only when account has 0 subjects) */}
+      {isEmptyAccount && (
+        <BlueprintPanel className="p-6">
+          <h3 className="font-display text-base font-bold text-text-primary">
+            Getting Started Checklist
+          </h3>
+          <p className="mt-1 text-xs text-text-muted">
+            Follow these four steps to unlock personalized analytics and exam planning.
+          </p>
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              { step: "01", title: "Create a subject", desc: "Add your course name & code", route: "/dashboard/subjects", icon: BookOpenCheck },
+              { step: "02", title: "Upload study materials", desc: "Syllabus, notes & PYQ PDFs", route: "/dashboard/materials", icon: FileUp },
+              { step: "03", title: "Analyze syllabus", desc: "Find missing & partial topics", route: "/dashboard/syllabus", icon: Target },
+              { step: "04", title: "Start practice", desc: "Quizzes, Viva & flashcards", route: "/dashboard/quizzes", icon: CheckCircle2 },
+            ].map((item) => {
+              const Icon = item.icon;
+              return (
+                <button
+                  key={item.step}
+                  type="button"
+                  onClick={() => navigate(item.route)}
+                  className="group flex flex-col items-start rounded-xl border border-border-token bg-[var(--glass-bg-subtle)] p-4 text-left transition hover:border-accent hover:bg-accent-soft/40 cursor-pointer"
+                >
+                  <div className="flex w-full items-center justify-between">
+                    <span className="font-mono text-[11px] font-bold text-accent-text">
+                      STEP {item.step}
+                    </span>
+                    <Icon className="h-4 w-4 text-text-muted group-hover:text-accent-text transition" aria-hidden="true" />
+                  </div>
+                  <p className="mt-3 text-sm font-semibold text-text-primary">{item.title}</p>
+                  <p className="mt-0.5 text-xs text-text-muted">{item.desc}</p>
+                </button>
+              );
+            })}
+          </div>
+        </BlueprintPanel>
+      )}
+
+      {/* B. Key Performance Metrics Row */}
       <m.div
         variants={staggerContainer}
         initial="hidden"
@@ -112,69 +256,76 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
         className="grid grid-cols-2 items-stretch gap-4 lg:grid-cols-4"
       >
         <m.div variants={listItem} className="h-full">
-          <GlassCard hover className="flex h-full min-h-[108px] flex-col justify-between p-4">
-            <p className="text-xs text-text-muted">Registered Subjects</p>
-            <p className="mt-1 font-display text-2xl font-bold text-text-primary">
-              <AnimatedNumber value={totals.subjects} />
-            </p>
-          </GlassCard>
-        </m.div>
-        <m.div variants={listItem} className="h-full">
-          <GlassCard hover className="flex h-full min-h-[108px] flex-col justify-between p-4">
-            <p className="text-xs text-text-muted">Avg. Syllabus Coverage</p>
-            <p className="mt-1 font-display text-2xl font-bold text-accent-text">
-              {syllabus_coverage_avg !== null ? (
+          <BlueprintStat
+            label="Weighted Syllabus Coverage"
+            value={
+              syllabus_coverage_avg !== null ? (
                 <AnimatedNumber value={syllabus_coverage_avg} suffix="%" decimals={1} />
               ) : (
                 "—"
-              )}
-            </p>
-          </GlassCard>
+              )
+            }
+            sublabel={`${totals.subjects} subject(s) tracked`}
+            tone="primary"
+            visual={<CoverageRing value={syllabus_coverage_avg ?? 0} />}
+          />
         </m.div>
         <m.div variants={listItem} className="h-full">
-          <GlassCard hover className="flex h-full min-h-[108px] flex-col justify-between p-4">
-            <p
-              className="text-xs text-text-muted cursor-help"
-              title="Completion across all your study plans"
-              aria-label="Overall plan completion: Completion across all your study plans"
-            >
-              Overall plan completion
-            </p>
-            <p className="mt-1 font-display text-2xl font-bold text-emerald-700 dark:text-emerald-400">
-              {plan_completion.percent !== null ? (
+          <BlueprintStat
+            label="Quiz Accuracy"
+            value={
+              avgQuizAccuracy !== null ? (
+                <AnimatedNumber value={avgQuizAccuracy} suffix="%" decimals={1} />
+              ) : (
+                "—"
+              )
+            }
+            sublabel={`${totals.quizzes_completed} completed quiz(zes)`}
+            tone="success"
+          />
+        </m.div>
+        <m.div variants={listItem} className="h-full">
+          <BlueprintStat
+            label="Revision Cards Due"
+            value={<AnimatedNumber value={revision_summary.due_today} />}
+            sublabel={`${revision_summary.total_cards} total cards`}
+            tone="orange"
+          />
+        </m.div>
+        <m.div variants={listItem} className="h-full">
+          <BlueprintStat
+            label="Study Plan Progress"
+            value={
+              plan_completion.percent !== null ? (
                 <AnimatedNumber value={plan_completion.percent} suffix="%" />
               ) : (
                 "—"
-              )}
-            </p>
-          </GlassCard>
-        </m.div>
-        <m.div variants={listItem} className="h-full">
-          <GlassCard hover className="flex h-full min-h-[108px] flex-col justify-between p-4">
-            <p className="text-xs text-text-muted">Revision Due Today</p>
-            <div>
-              <p className="mt-1 font-display text-2xl font-bold text-amber-700 dark:text-amber-400">
-                <AnimatedNumber value={revision_summary.due_today} />
-              </p>
-              <p className="text-[11px] text-text-muted">
-                {revision_summary.total_cards} total cards
-              </p>
-            </div>
-          </GlassCard>
+              )
+            }
+            sublabel="Completion across all your study plans"
+            visual={
+              <div className="w-12 pt-1.5">
+                <BlueprintProgress value={plan_completion.percent ?? 0} tone="success" className="h-1.5 w-full" label="Overall study plan completion" />
+              </div>
+            }
+          />
         </m.div>
       </m.div>
 
-      {/* Subject-wise Progress & Quiz Accuracy Trends */}
+      {/* C & D. Subject-wise Progress & Quiz Accuracy Trends */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <GlassCard className="p-6 space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="font-display text-base font-bold text-text-primary">
-              Subject-wise Progress
-            </h3>
+        <BlueprintPanel className="p-6 space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h3 className="font-display text-base font-bold text-text-primary">
+                Subject-wise Progress
+              </h3>
+              <p className="text-xs text-text-muted">Syllabus coverage and quiz accuracy per course</p>
+            </div>
             <button
               type="button"
               onClick={() => navigate("/dashboard/subjects")}
-              className="text-xs font-medium text-accent-text hover:text-accent-text-hover cursor-pointer"
+              className="text-xs font-semibold text-accent-text hover:underline cursor-pointer shrink-0"
             >
               Manage Subjects
             </button>
@@ -195,13 +346,13 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
                   key={s.id}
                   type="button"
                   onClick={() => navigate(`/dashboard/subjects/${s.id}`)}
-                  className="w-full rounded-2xl border border-border-token bg-[var(--glass-bg-subtle)] p-4 text-left hover:border-accent/40 transition cursor-pointer space-y-2"
+                  className="w-full rounded-xl border border-border-token bg-[var(--glass-bg-subtle)] p-4 text-left hover:border-accent transition cursor-pointer space-y-2.5"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="truncate text-sm font-semibold text-text-primary">
                       {s.name}
                     </span>
-                    <span className="shrink-0 text-xs text-text-muted">
+                    <span className="shrink-0 font-mono text-[11px] text-text-muted">
                       {s.document_count} docs
                     </span>
                   </div>
@@ -209,37 +360,40 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
                     <div>
                       <div className="flex justify-between text-text-muted mb-1">
                         <span>Syllabus</span>
-                        <span className="text-accent-text font-medium">
+                        <span className="text-accent-text font-semibold tabular-nums">
                           {s.syllabus_coverage !== null ? `${s.syllabus_coverage}%` : "Not analyzed"}
                         </span>
                       </div>
-                      <ProgressBar value={s.syllabus_coverage ?? 0} tone="accent" className="h-1.5 w-full" />
+                      <BlueprintProgress value={s.syllabus_coverage ?? 0} tone="primary" className="h-1.5 w-full" label={`${s.name} syllabus coverage`} />
                     </div>
                     <div>
                       <div className="flex justify-between text-text-muted mb-1">
                         <span>Quiz Acc.</span>
-                        <span className="text-emerald-800 dark:text-emerald-300 font-medium">
+                        <span className="text-emerald-700 dark:text-emerald-300 font-semibold tabular-nums">
                           {s.quiz_accuracy !== null ? `${s.quiz_accuracy}%` : "No quizzes"}
                         </span>
                       </div>
-                      <ProgressBar value={s.quiz_accuracy ?? 0} tone="success" className="h-1.5 w-full" />
+                      <BlueprintProgress value={s.quiz_accuracy ?? 0} tone="success" className="h-1.5 w-full" label={`${s.name} quiz accuracy`} />
                     </div>
                   </div>
                 </button>
               ))}
             </div>
           )}
-        </GlassCard>
+        </BlueprintPanel>
 
-        <GlassCard className="p-6 space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="font-display text-base font-bold text-text-primary">
-              Quiz Accuracy Trends
-            </h3>
+        <BlueprintPanel className="p-6 space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h3 className="font-display text-base font-bold text-text-primary">
+                Quiz Accuracy Trends
+              </h3>
+              <p className="text-xs text-text-muted">Performance across recent submitted quizzes</p>
+            </div>
             <button
               type="button"
               onClick={() => navigate("/dashboard/quizzes")}
-              className="text-xs font-medium text-accent-text hover:text-accent-text-hover cursor-pointer"
+              className="text-xs font-semibold text-accent-text hover:underline cursor-pointer shrink-0"
             >
               Take Quiz
             </button>
@@ -254,31 +408,41 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
               onAction={() => navigate("/dashboard/quizzes")}
             />
           ) : (
-            <div className="space-y-3">
+            <div className="space-y-3" role="list" aria-label="Recent quiz accuracy scores">
               {quiz_trends.map((q) => (
-                <div key={q.id} className="space-y-1.5">
-                  <div className="flex justify-between text-xs">
-                    <span className="text-text-primary font-medium truncate pr-2">
+                <div key={q.id} role="listitem" className="space-y-1.5">
+                  <div className="flex justify-between text-xs gap-2">
+                    <span className="text-text-primary font-medium truncate">
                       {q.subject_name ? `${q.subject_name}: ` : ""}{q.topic_name}
                     </span>
-                    <span className="text-accent-text font-semibold">
+                    <span className="text-accent-text font-semibold tabular-nums shrink-0">
                       {q.score_percent}%
                     </span>
                   </div>
-                  <ProgressBar value={q.score_percent} tone="accent" className="h-2 w-full" />
+                  <BlueprintProgress
+                    value={q.score_percent}
+                    tone={q.score_percent >= 80 ? "success" : q.score_percent < 60 ? "danger" : "primary"}
+                    className="h-2 w-full"
+                    label={`${q.topic_name} quiz score`}
+                  />
                 </div>
               ))}
             </div>
           )}
-        </GlassCard>
+        </BlueprintPanel>
       </div>
 
-      {/* Weak & Strong Concepts + Upcoming Exams */}
+      {/* E & F. Weak Topics, Strong Mastery (MIN_QUESTIONS_FOR_STRONG = 3), Upcoming Exams */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <GlassCard className="p-6 space-y-3">
-          <h3 className="font-display text-base font-bold text-text-primary">Weak Concepts</h3>
+        <BlueprintPanel className="p-6 space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="font-display text-base font-bold text-text-primary">Weak Concepts</h3>
+            <span className="rounded-full bg-rose-500/12 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-rose-700 dark:text-rose-300">
+              &lt; 60%
+            </span>
+          </div>
           {weak_concepts.length === 0 ? (
-            <p className="text-xs text-text-muted">
+            <p className="text-xs leading-relaxed text-text-muted">
               No weak concepts flagged yet (topics below 60% accuracy appear here).
             </p>
           ) : (
@@ -286,20 +450,25 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
               {weak_concepts.map((c) => (
                 <li
                   key={`${c.subject_id}-${c.topic_name}`}
-                  className="flex justify-between rounded-xl border border-rose-200 bg-rose-100 px-3 py-2 text-xs font-medium text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-200"
+                  className="flex justify-between rounded-xl border border-rose-500/25 bg-rose-500/10 px-3 py-2 text-xs font-medium text-rose-800 dark:text-rose-200"
                 >
                   <span className="truncate pr-2">{c.subject_name ? `${c.subject_name}: ` : ""}{c.topic_name}</span>
-                  <span className="shrink-0">{c.accuracy_percent}%</span>
+                  <span className="shrink-0 font-semibold tabular-nums">{c.accuracy_percent}%</span>
                 </li>
               ))}
             </ul>
           )}
-        </GlassCard>
+        </BlueprintPanel>
 
-        <GlassCard className="p-6 space-y-3">
-          <h3 className="font-display text-base font-bold text-text-primary">Strong Concepts</h3>
+        <BlueprintPanel className="p-6 space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="font-display text-base font-bold text-text-primary">Strong Concepts</h3>
+            <span className="rounded-full bg-emerald-500/12 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+              80%+ · 3Q+
+            </span>
+          </div>
           {strong_concepts.length === 0 ? (
-            <p className="text-xs text-text-muted">
+            <p className="text-xs leading-relaxed text-text-muted">
               Topics with 80%+ quiz accuracy across at least 3 questions will appear here.
             </p>
           ) : (
@@ -307,20 +476,29 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
               {strong_concepts.map((c) => (
                 <li
                   key={`${c.subject_id}-${c.topic_name}`}
-                  className="flex justify-between rounded-xl border border-emerald-200 bg-emerald-100 px-3 py-2 text-xs font-medium text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-200"
+                  className="flex justify-between rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-3 py-2 text-xs font-medium text-emerald-800 dark:text-emerald-200"
                 >
                   <span className="truncate pr-2">{c.subject_name ? `${c.subject_name}: ` : ""}{c.topic_name}</span>
-                  <span className="shrink-0">{c.accuracy_percent}%</span>
+                  <span className="shrink-0 font-semibold tabular-nums">{c.accuracy_percent}%</span>
                 </li>
               ))}
             </ul>
           )}
-        </GlassCard>
+        </BlueprintPanel>
 
-        <GlassCard className="p-6 space-y-3">
-          <h3 className="font-display text-base font-bold text-text-primary">Upcoming Exams</h3>
+        <BlueprintPanel className="p-6 space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="font-display text-base font-bold text-text-primary">Upcoming Exams</h3>
+            <button
+              type="button"
+              onClick={() => navigate("/dashboard/planner")}
+              className="text-xs font-semibold text-accent-text hover:underline cursor-pointer"
+            >
+              Planner
+            </button>
+          </div>
           {upcoming_exams.length === 0 ? (
-            <p className="text-xs text-text-muted">
+            <p className="text-xs leading-relaxed text-text-muted">
               Create a schedule in Study Planner to track upcoming exam dates.
             </p>
           ) : (
@@ -331,18 +509,18 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
                   className="flex items-center justify-between gap-2 rounded-xl border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-2 text-xs"
                 >
                   <span className="text-text-primary font-medium truncate">{ex.title}</span>
-                  <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-500/20 dark:text-amber-200">
+                  <span className="shrink-0 rounded-full bg-[#FF6838]/12 px-2 py-0.5 text-[11px] font-semibold text-[#c2410c] dark:text-[#ff895e] tabular-nums">
                     {ex.days_remaining}d left
                   </span>
                 </li>
               ))}
             </ul>
           )}
-        </GlassCard>
+        </BlueprintPanel>
       </div>
 
       {/* Recent Academic Activity */}
-      <GlassCard className="p-6">
+      <BlueprintPanel className="p-6">
         <h3 className="font-display text-base font-bold text-text-primary mb-4">
           Recent Academic Activity
         </h3>
@@ -353,7 +531,7 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
             icon={<NavIcon id="materials" />}
           />
         ) : (
-          <ul className="divide-y divide-border-token rounded-2xl border border-border-token bg-[var(--glass-bg-subtle)]">
+          <ul className="divide-y divide-border-token rounded-xl border border-border-token bg-[var(--glass-bg-subtle)]">
             {recent_activity.map((act, idx) => (
               <li
                 key={idx}
@@ -362,18 +540,18 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
                 <button
                   type="button"
                   onClick={() => navigate(act.route)}
-                  className="text-left text-text-primary hover:text-accent-text cursor-pointer truncate"
+                  className="text-left font-medium text-text-primary hover:text-accent-text cursor-pointer truncate"
                 >
                   {act.label}
                 </button>
-                <span className="shrink-0 text-text-muted">
+                <span className="shrink-0 font-mono text-[11px] text-text-muted">
                   {new Date(act.timestamp).toLocaleDateString()}
                 </span>
               </li>
             ))}
           </ul>
         )}
-      </GlassCard>
+      </BlueprintPanel>
     </div>
   );
 }
