@@ -310,6 +310,82 @@ def _extract_best_sentences(clean_text: str, topic_name: str, max_sentences: int
     return " ".join(selected).strip()
 
 
+def _extract_heading_section_sentences(
+    document_pages: Sequence[dict[str, object]],
+    topic_name: str,
+    max_sentences: int = 6,
+) -> list[dict[str, object]]:
+    """Conservatively capture declarative sentences sitting directly under a matching topic heading.
+
+    Stops immediately at the next heading line or blank-separated new topic block so adjacent
+    topics never bleed into the matched section.
+    """
+    if not document_pages or not (topic_name or "").strip():
+        return []
+    t_norm = re.sub(r"[^a-z0-9]+", " ", topic_name.lower()).strip()
+    if len(t_norm) < 3:
+        return []
+    results: list[dict[str, object]] = []
+    for p in document_pages:
+        cat = str(p.get("category") or p.get("document_category") or "").strip().lower()
+        if cat in ("syllabus", "pyq"):
+            continue
+        text = str(p.get("text_content") or "")
+        if not text:
+            continue
+        lines = [ln.strip() for ln in text.splitlines()]
+        in_section = False
+        collected: list[str] = []
+        for ln in lines:
+            if not ln:
+                if in_section and collected:
+                    break
+                continue
+            is_heading = (
+                len(ln.split()) <= 9
+                and (ln.endswith(":") or not _has_explanatory_prose(ln))
+                and not _METADATA_LINE_RE.search(ln)
+            )
+            if is_heading:
+                h_norm = re.sub(r"[^a-z0-9]+", " ", ln.rstrip(":").lower()).strip()
+                if in_section and collected:
+                    break
+                # Match heading when topic overlaps strongly (e.g. "Normalization:" or "Deadlocks")
+                if h_norm and (
+                    h_norm == t_norm
+                    or t_norm in h_norm
+                    or h_norm in t_norm
+                    or keyword_overlap_score(topic_name, ln) >= 0.50
+                ):
+                    in_section = True
+                    continue
+                in_section = False
+                continue
+            if in_section:
+                for s in re.split(r"(?<=[.!?])\s+", ln):
+                    if is_usable_answer_sentence(s):
+                        collected.append(s.strip())
+                if len(collected) >= max_sentences:
+                    break
+        if collected:
+            excerpt = " ".join(collected[:max_sentences]).strip()
+            results.append(
+                {
+                    "document_id": p.get("document_id"),
+                    "document_title": str(p.get("document_title") or "Notes"),
+                    "page_number": int(p.get("page_number") or 1),
+                    "category": cat or "notes",
+                    "evidence_type": "explanatory_notes",
+                    "score": 0.42,
+                    "relevance": 0.30,
+                    "excerpt": excerpt,
+                    "clean_text": excerpt,
+                    "section_matched": True,
+                }
+            )
+    return results
+
+
 def select_explanatory_evidence(
     topic_name: str,
     document_pages: Sequence[dict[str, object]],
@@ -391,7 +467,15 @@ def select_explanatory_evidence(
                 "relevance": round(raw_rel, 4),
                 "excerpt": excerpt,
                 "clean_text": excerpt,
+                "section_matched": False,
             }
+        )
+
+    # Conservative fallback: if lexical/TF-IDF matching found nothing, check explicit topic headings
+    # inside explanatory notes so paragraphs whose sentences omit the heading word still retrieve cleanly.
+    if not scored_results:
+        scored_results = _extract_heading_section_sentences(
+            document_pages, topic_name, max_sentences=max(max_sentences, 4)
         )
 
     scored_results.sort(key=lambda r: r["score"], reverse=True)

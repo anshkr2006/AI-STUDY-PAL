@@ -133,26 +133,67 @@ _IMPERATIVE_PROMPT_RE = re.compile(
 _COURSE_CODE_RE = re.compile(r"^[a-z]{2,5}\d{2,4}[a-z]?$", re.IGNORECASE)
 _GENERIC_CLOZE_WORDS = frozenset(
     {
-        "following", "between", "compare", "contrast", "explain", "define",
-        "differentiate", "describe", "discuss", "write", "short", "notes",
-        "basis", "using", "given", "below", "above", "various", "different",
-        "each", "group", "result", "results", "power", "powers", "separately",
-        "exactly", "significant", "both", "only", "many", "also", "commonly",
-        "typically", "called", "makes", "needs", "holds", "shows", "gives",
-        "takes", "helps", "cause", "causes", "while", "where", "which", "their",
-        "these", "those", "other", "first", "second", "value", "values", "form",
-        "number", "numbers", "single", "three", "greater", "requires", "because",
-        "provides", "provide", "frequently", "generally", "usually", "often",
-        "sometimes", "always", "never", "main", "major", "important", "essential",
-        "basic", "simple", "complex", "large", "small", "high", "low", "fast",
-        "slow", "good", "better", "best", "used", "uses", "make", "allows",
-        "over", "under", "into", "onto", "upon", "from", "with", "about",
-        "after", "before", "during", "through", "without", "within", "along",
-        "time", "times", "more", "less", "most", "very", "such", "some",
-        "when", "then", "than", "that", "this", "made", "does", "have", "been",
-        "were", "will", "would", "could", "should", "must", "suitable", "making",
+        # Prepositions & directional/relational words
+        "against", "through", "between", "before", "after", "during", "across",
+        "among", "amongst", "around", "behind", "beyond", "inside", "outside",
+        "toward", "towards", "throughout", "alongside", "versus", "under",
+        "over", "into", "onto", "upon", "from", "with", "about", "without",
+        "within", "along", "near", "beside", "until", "since",
+        # Conjunctions, determiners, pronouns & quantifiers
+        "following", "each", "every", "both", "either", "neither", "another",
+        "other", "several", "certain", "various", "different", "many", "most",
+        "some", "such", "more", "less", "only", "that", "this", "these", "those",
+        "their", "whose", "whom", "while", "where", "which", "when", "then",
+        "than", "whether", "although", "though", "unless", "because", "however",
+        "therefore", "moreover", "furthermore", "whereas", "unlike", "instead",
+        # Generic adverbs & discourse modifiers
+        "separately", "frequently", "respectively", "exactly", "remaining",
+        "commonly", "typically", "generally", "usually", "often", "sometimes",
+        "always", "never", "already", "almost", "directly", "indirectly",
+        "solely", "actually", "additional", "actual", "initial", "final",
+        "significant", "important", "essential", "basic", "simple", "complex",
+        "suitable", "possible", "available", "necessary", "main", "major",
+        "large", "small", "high", "low", "fast", "slow", "good", "better", "best",
+        "single", "three", "greater", "first", "second", "very", "also",
+        # Generic verbs & prompt words
+        "compare", "contrast", "explain", "define", "differentiate", "describe",
+        "discuss", "write", "short", "notes", "basis", "using", "given", "below",
+        "above", "group", "result", "results", "power", "powers", "called",
+        "makes", "needs", "holds", "shows", "gives", "takes", "helps", "cause",
+        "causes", "value", "values", "form", "number", "numbers", "requires",
+        "required", "provides", "provide", "used", "uses", "make", "allows",
+        "allow", "made", "does", "have", "been", "were", "will", "would", "could",
+        "should", "must", "making", "time", "times", "depends", "consists",
+        "contains", "reduces", "reduce", "increases", "increase", "produces",
+        "produce", "creates", "create", "forms", "means", "occurs", "measures",
+        "achieves", "eliminates", "establishes", "implements", "retains",
+        "incurs", "scans", "halves", "generate", "generates", "remains",
+        "becomes", "serves", "enables", "ensures", "prevents", "offers",
+        "defines", "describes", "explains", "applies", "determines",
+        "represents", "supports", "controls", "handles", "performs", "operates",
+        "follows", "followed", "replaces", "assigns", "converts", "selects",
+        "maintains", "needed", "process", "processes",
     }
 )
+
+
+_DISPLAY_WORD_RE = re.compile(r"\b[A-Za-z][A-Za-z0-9\-]{2,}\b")
+
+
+def _extract_display_terms(text: str) -> list[str]:
+    """Extract ORIGINAL spelling tokens from source text (never truncated stems)."""
+    seen: set[str] = set()
+    out: list[str] = []
+    for tok in _DISPLAY_WORD_RE.findall(text or ""):
+        clean = tok.strip("-")
+        if len(clean) < 4 and not (clean.isupper() and len(clean) >= 2):
+            continue
+        key = clean.lower()
+        if key in seen or key in _GENERIC_CLOZE_WORDS or clean.isdigit() or is_junk_distractor(clean):
+            continue
+        seen.add(key)
+        out.append(clean)
+    return out
 
 
 def _grammatical_class(word: str) -> str:
@@ -278,18 +319,15 @@ def generate_grounded_mcqs(
     if not evidence_list:
         return []
 
-    # Build compatible domain distractor pool ONLY from explanatory evidence (never syllabus/metadata)
+    # Build compatible domain distractor pool using ORIGINAL display spelling
+    # (never truncated stems from tokenize_keywords(), never syllabus/metadata!)
     corpus_terms: list[str] = []
+    seen_lower: set[str] = set()
     for ev in evidence_list:
-        for kw in tokenize_keywords(str(ev.get("excerpt") or "")):
-            if (
-                len(kw) >= 4
-                and kw not in _GENERIC_CLOZE_WORDS
-                and not kw.isdigit()
-                and not is_junk_distractor(kw)
-                and kw not in corpus_terms
-            ):
-                corpus_terms.append(kw)
+        for tok in _extract_display_terms(str(ev.get("excerpt") or "")):
+            if tok.lower() not in seen_lower:
+                seen_lower.add(tok.lower())
+                corpus_terms.append(tok)
 
     # Secondary subject-level distractor pool from other explanatory pages ONLY if needed
     # (never syllabus outlines, PYQ prompts, or metadata!)
@@ -298,15 +336,10 @@ def generate_grounded_mcqs(
         for ch in raw_chunks[:6]:
             if is_assignment_or_question_chunk(ch.document_title, ch.text) or is_outline_or_mention_only_chunk(ch.text):
                 continue
-            for kw in tokenize_keywords(ch.text):
-                if (
-                    len(kw) >= 4
-                    and kw not in _GENERIC_CLOZE_WORDS
-                    and not kw.isdigit()
-                    and not is_junk_distractor(kw)
-                    and kw not in corpus_terms
-                ):
-                    corpus_terms.append(kw)
+            for tok in _extract_display_terms(ch.text):
+                if tok.lower() not in seen_lower:
+                    seen_lower.add(tok.lower())
+                    corpus_terms.append(tok)
 
     generated: list[dict[str, object]] = []
     used_questions: set[str] = set()
@@ -325,6 +358,7 @@ def generate_grounded_mcqs(
         ev_text = str(ev.get("excerpt") or "")
         doc_title = str(ev.get("document_title") or "Notes")
         page_num = int(ev.get("page_number") or 1)
+        is_section_matched = bool(ev.get("section_matched"))
         sentences = filter_topic_sentences(ev_text, topic_name, max_sentences=6)
         if not sentences:
             sentences = _extract_candidate_sentences(ev_text)
@@ -338,8 +372,8 @@ def generate_grounded_mcqs(
         for sent in sentences_sorted:
             if len(generated) >= count:
                 break
-            # Enforce direct topic relevance on every question sentence (blocks off-topic leaks!)
-            if keyword_overlap_score(topic_name, sent) < 0.08:
+            # Enforce direct topic relevance on non-section-inherited sentences (blocks off-topic leaks!)
+            if not is_section_matched and keyword_overlap_score(topic_name, sent) < 0.08:
                 continue
 
             q_type = _classify_sentence_type(sent, diff_norm)
@@ -376,7 +410,7 @@ def generate_grounded_mcqs(
                 if blk == sent or blk in used_questions:
                     continue
                 cand_class = _grammatical_class(cand)
-                local_terms = set(tokenize_keywords(ev_text))
+                local_terms = {t.lower() for t in _extract_display_terms(ev_text)}
                 topic_header_terms = set(tokenize_keywords(topic_name))
                 pool = [
                     t
