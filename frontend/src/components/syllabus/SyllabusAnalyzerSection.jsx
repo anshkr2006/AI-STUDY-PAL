@@ -269,9 +269,15 @@ export function SyllabusAnalyzerSection() {
                 Select Notes PDFs to Compare
               </p>
               {noteDocs.length === 0 ? (
-                <p className="text-xs text-text-muted rounded-lg border border-dashed border-border-token p-3">
-                  No notes PDFs uploaded for this subject yet. Upload notes in Study Materials.
-                </p>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-text-muted rounded-xl border border-dashed border-border-strong bg-[var(--glass-bg-subtle)] p-3.5">
+                  <span>No notes PDFs uploaded for this subject yet. Upload lecture notes with type &ldquo;Notes / Study Material&rdquo;.</span>
+                  <a
+                    href="/dashboard/materials"
+                    className="font-semibold text-accent-text hover:underline shrink-0"
+                  >
+                    Go to Study Materials &rarr;
+                  </a>
+                </div>
               ) : (
                 <div className="flex flex-wrap gap-2">
                   {noteDocs.map((nd) => {
@@ -289,7 +295,7 @@ export function SyllabusAnalyzerSection() {
                           type="checkbox"
                           checked={checked}
                           onChange={() => handleToggleNote(nd.id)}
-                          className="accent-indigo-500"
+                          className="accent-[#073DF3]"
                         />
                         <span>{nd.title}</span>
                       </label>
