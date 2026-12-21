@@ -1,10 +1,10 @@
 # AI Study Pal V2 — Current Status
 
 > **Last Updated:** 2026-12-21  
-> **Active Branch:** `feature/adaptive-learning-engine` (backed up to GitHub)  
-> **Base Branch:** `feature/intelligent-mistake-notebook` (`8541aab`, pushed to GitHub)  
-> **Latest Completed Phase:** **Phase 8C.1 — Automatic PDF-Based Adaptive Generation & Validation** (zero-manual-bank PDF generation via `quiz_generator.generate_grounded_mcqs()`, entity/intent `Concept Transfer` vs `Related Topic` classification, shortfall transparency banner, HTTP `422` empty-evidence guard, proper pluralization, 7-page `AI_Study_Pal_Phase8C_1_Verified.pdf`)  
-> **Personal PostgreSQL Note:** Migrations `3c9f1a8d42e7` and `4d7e2b9a15c8` have **NOT** been applied to the personal `ai_study_pal_v2` database.
+> **Active Branch:** `feature/exam-priority-engine` (local, not pushed)  
+> **Base Branch:** `feature/adaptive-learning-engine` (`dcfb3c4`, pushed to GitHub)  
+> **Latest Completed Phase:** **Phase 8C.2 + Phase 8D — Academic Quality Corrections & Intelligent Exam Priority Engine** (`nlp_service.py` line-boundary segmentation fix, distractor locality & mobile Adaptive header compaction, `exam_priority_engine.py`, `/api/exam-priority/*` API, Blueprint `ExamPrioritiesSection.jsx`, Dashboard `Your Exam Priorities` card, 9-page `AI_Study_Pal_Phase8D_Exam_Intelligence.pdf`)  
+> **Personal PostgreSQL Note:** Migrations `3c9f1a8d42e7` and `4d7e2b9a15c8` have **NOT** been applied to the personal `ai_study_pal_v2` database (Phase 8D adds zero new migrations).
 
 ## 1. Latest Completed Features (Phase 8B.2 + 8C)
 

@@ -4,9 +4,9 @@ Use this card to orient any new AI coding assistant in under 60 seconds without 
 
 ## Where You Are
 - **Repository:** `AI-Study-Pal-V2-glass-v4` (`https://github.com/anshkr2006/AI-STUDY-PAL.git`)
-- **Current local branch:** `feature/adaptive-learning-engine` (branched from `feature/intelligent-mistake-notebook` @ `8541aab`, backed up to GitHub)
-- **Latest completed work:** **Phase 8C.1 — Automatic PDF-Based Adaptive Generation & Validation** (PDF-only students generate grounded MCQs offline with zero manual bank rows; fixed `DocumentPage.text_content` bug; entity/intent `concept_transfer` vs `related_topic` vs `exact_retry` classification; shortfall transparency banner; HTTP `422` empty-evidence guard; pluralization polish; 7-page `AI_Study_Pal_Phase8C_1_Verified.pdf`). Personal `ai_study_pal_v2` DB has **NOT** been migrated.
-- **Latest verified results:** Backend `134 passed, 5 skipped (42.31s)`, PostgreSQL 17.12 **`5/5 passed (6.83s)`**, ESLint `0` errors, Vitest `8/8` (`27/27`, `4.74s`), build OK (`1.36s`), Playwright `adaptive-practice.spec.js` (including PDF-only E2E) `4/4` (`desktop-light` + `mobile-dark`, `49.6s`).
+- **Current local branch:** `feature/exam-priority-engine` (local only, branched from `feature/adaptive-learning-engine` @ `dcfb3c4`)
+- **Latest completed work:** **Phase 8C.2 + Phase 8D — Syllabus Segmentation Fix & Intelligent Exam Priority Engine** (fixed `nlp_service.flush_summary()` topic merging, improved MCQ distractor locality & compact mobile Adaptive header, added `exam_priority_engine.py`, `/api/exam-priority/{overview,topics,preview}`, Blueprint `ExamPrioritiesSection.jsx` at `/dashboard/exam-priorities`, Dashboard `Your Exam Priorities` card, 9-page `AI_Study_Pal_Phase8D_Exam_Intelligence.pdf`). Personal `ai_study_pal_v2` DB untouched.
+- **Latest verified results:** Backend `138 passed, 5 skipped (45.37s)`, PostgreSQL 17.12 **`5/5 passed (4.67s)`**, ESLint `0` errors, Vitest **`9/9` (`30/30`, `7.13s`)**, build OK (`1.93s`), overflow audit **`16/16 OK`**, Playwright `exam-priority.spec.js` **`4/4` (`57.7s`)**.
 - **Baseline pushed branches on GitHub:**
   - `main` (`2ac350d`)
   - `v2-development` (`fe0c167`)

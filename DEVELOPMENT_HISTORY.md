@@ -73,3 +73,10 @@
 - Upgraded `classify_practice_relation()` to distinguish `concept_transfer` (shared entity anchor + different intent) from `related_topic` (same broad topic, different concept) and `exact_retry`.
 - Added HTTP `422` guard for empty evidence (never persists `0/0` completed sessions), shortfall transparency banner, post-submit `question_origin`/`practice_classification`, and pluralization fixes.
 - Verified: backend `134 passed, 5 skipped`, PostgreSQL 17.12 `5/5`, ESLint `0` errors, Vitest `8/8` (`27/27`), build `1.36s`, Playwright `adaptive-practice.spec.js` (including PDF-only test) `4/4`. Evidence PDF: `AI_Study_Pal_Phase8C_1_Verified.pdf` (`7` pages).
+
+
+## Phase 8C.2 + Phase 8D — Syllabus Fix & Intelligent Exam Priority Engine (2026-12-21, `feature/exam-priority-engine`)
+
+- **Phase 8C.2 (`109a561`, `2328151`):** Fixed `nlp_service.flush_summary()` line-boundary flattening so adjacent topics like `RAM - Static and Dynamic` and `Gray Code Conversion` remain separate while preserving numeric/compound terms. Improved offline MCQ distractor locality ranking, renamed `verified question` -> `source-grounded question`, and compacted the mobile Adaptive Practice active question header.
+- **Phase 8D (`477f1b2`, `8746e1e`, frontend):** Added `exam_priority_engine.py` (`0.35*pyq + 0.35*learning + 0.20*prep + 0.10*staleness`, bounded `[0,1]`, never framed as probability), safe PYQ deduplication/either-or/unknown-marks handling, read-only time-budget preview (`Study First`, `Practise Next`, `Quick Revision`, `Outside Budget`), Survival Mode (`days_remaining <= 7`), `/api/exam-priority/*` routes, Blueprint `ExamPrioritiesSection.jsx` (`/dashboard/exam-priorities`), and Dashboard `Your Exam Priorities` card.
+- **Verified:** Backend `138 passed, 5 skipped`; PostgreSQL 17.12 `5/5 (4.67s)`; ESLint `0` errors; Vitest `9/9` (`30/30`); build `1.93s`; overflow `16/16 OK`; Playwright `exam-priority.spec.js` `4/4 (57.7s)`. Evidence PDF: `AI_Study_Pal_Phase8D_Exam_Intelligence.pdf` (`9` pages).
