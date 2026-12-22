@@ -15,6 +15,7 @@ from app.routes.exam_priority import exam_priority_bp
 from app.routes.health import health_bp
 from app.routes.mentor import mentor_bp
 from app.routes.mistakes import mistakes_bp
+from app.routes.mock_exams import mock_exams_bp
 from app.routes.planner import planner_bp
 from app.routes.pyq import pyq_bp
 from app.routes.quizzes import quizzes_bp
@@ -117,5 +118,6 @@ def create_app(config_class: type[Config] = Config) -> Flask:
     app.register_blueprint(mistakes_bp, url_prefix="/api/mistakes")
     app.register_blueprint(adaptive_bp, url_prefix="/api/adaptive")
     app.register_blueprint(exam_priority_bp, url_prefix="/api/exam-priority")
+    app.register_blueprint(mock_exams_bp, url_prefix="/api/mock-exams")
 
     return app

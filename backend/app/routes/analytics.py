@@ -274,6 +274,28 @@ def get_analytics_overview():
     adaptive_summary = get_adaptive_dashboard_summary(current_user.id)
     from app.services.exam_priority_engine import get_exam_priority_dashboard_summary
     exam_priority_summary = get_exam_priority_dashboard_summary(current_user.id)
+    from app.models.mock_exam import MockExamAttempt
+    completed_mocks = (
+        MockExamAttempt.query.filter(
+            MockExamAttempt.user_id == current_user.id,
+            MockExamAttempt.status.in_(("submitted", "expired")),
+        )
+        .order_by(MockExamAttempt.submitted_at.desc())
+        .all()
+    )
+    active_mock_exists = (
+        MockExamAttempt.query.filter_by(user_id=current_user.id, status="in_progress").first() is not None
+    )
+    latest_mock_pct = (
+        completed_mocks[0].result_summary.get("marks_percent")
+        if completed_mocks and isinstance(completed_mocks[0].result_summary, dict)
+        else None
+    )
+    mock_exam_summary = {
+        "completed_count": len(completed_mocks),
+        "latest_marks_percent": latest_mock_pct,
+        "has_active_attempt": active_mock_exists,
+    }
 
     return (
         jsonify(
@@ -304,6 +326,7 @@ def get_analytics_overview():
                 "mistake_summary": mistake_summary,
                 "adaptive_summary": adaptive_summary,
                 "exam_priority_summary": exam_priority_summary,
+                "mock_exam_summary": mock_exam_summary,
                 "upcoming_exams": upcoming_exams,
                 "recommended_next_task": next_task,
                 "recent_activity": activity[:8],
