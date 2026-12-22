@@ -307,7 +307,12 @@ def _collect_mcq_candidates(
             {"question_text": q.question_text, "options": q.options, "correct_index": q.correct_index}
         ):
             continue
-        fp = compute_question_fingerprint(q.question_text, q.options)
+        fp = compute_question_fingerprint(
+            subject_id=subject_id,
+            canonical_topic=q.topic_name or "",
+            question_text=q.question_text,
+            correct_answer_text=str(q.options[int(q.correct_index)]),
+        )
         if fp in seen_fps:
             continue
         seen_fps.add(fp)
@@ -342,7 +347,12 @@ def _collect_mcq_candidates(
                 if validate_mcq_payload(m):
                     continue
                 opts = list(m["options"])  # type: ignore[arg-type]
-                fp = compute_question_fingerprint(str(m["question_text"]), opts)
+                fp = compute_question_fingerprint(
+                    subject_id=subject_id,
+                    canonical_topic=t_name,
+                    question_text=str(m["question_text"]),
+                    correct_answer_text=str(opts[int(m["correct_index"])]),
+                )
                 if fp in seen_fps:
                     continue
                 seen_fps.add(fp)
@@ -367,6 +377,7 @@ def _collect_mcq_candidates(
 
 
 def _collect_descriptive_candidates(
+    subject_id: int,
     topics: list[tuple[str, str | None]],
     pages: list[dict[str, object]],
     requested: int,
@@ -397,7 +408,12 @@ def _collect_descriptive_candidates(
                 f"Provide a structured explanation of {t_name}, covering key concepts, how the mechanism works, "
                 "and any relevant comparison or application."
             )
-        fp = compute_question_fingerprint(f"{q_type}:{t_name}:{prompt}", [])
+        fp = compute_question_fingerprint(
+            subject_id=subject_id,
+            canonical_topic=t_name,
+            question_text=f"{q_type}:{prompt}",
+            correct_answer_text=str(ev["excerpt"])[:120],
+        )
         if fp in seen_fps:
             continue
         seen_fps.add(fp)
@@ -443,8 +459,8 @@ def preview_mock_exam(user_id: int, subject: Subject, payload: dict[str, Any]) -
 
     seen_fps: set[str] = set()
     mcqs = _collect_mcq_candidates(user_id, subject.id, topics, pages, cfg["mcq_count"], cfg["difficulty"], seen_fps)
-    shorts = _collect_descriptive_candidates(topics, pages, cfg["short_count"], "short", cfg["difficulty"], seen_fps)
-    longs = _collect_descriptive_candidates(topics, pages, cfg["long_count"], "long", cfg["difficulty"], seen_fps)
+    shorts = _collect_descriptive_candidates(subject.id, topics, pages, cfg["short_count"], "short", cfg["difficulty"], seen_fps)
+    longs = _collect_descriptive_candidates(subject.id, topics, pages, cfg["long_count"], "long", cfg["difficulty"], seen_fps)
 
     req_total = cfg["mcq_count"] + cfg["short_count"] + cfg["long_count"]
     avail_total = len(mcqs) + len(shorts) + len(longs)
@@ -638,9 +654,11 @@ def _sync_objective_mistakes(attempt: MockExamAttempt, exam: MockExam) -> None:
         db.session.add(
             MistakeOccurrence(
                 mistake_id=rec.id,
+                user_id=attempt.user_id,
                 occurrence_type="quiz_incorrect",
                 selected_index=r.selected_index,
                 selected_text=q.options[r.selected_index] if q.options and 0 <= r.selected_index < len(q.options) else None,
+                is_correct=False,
                 created_at=now,
             )
         )
@@ -740,7 +758,7 @@ def finalize_attempt(
                 ev = evaluate_viva_answer(
                     student_answer=ans_text,
                     reference_answer=question.model_answer,
-                    question_text=question.question_text,
+                    topic_name=question.canonical_topic,
                 )
                 score_10 = float(ev.get("score") or 0.0)
                 ratio = max(0.0, min(1.0, score_10 / 10.0))
