@@ -2,7 +2,7 @@
 
 > **Last Updated:** 2026-12-21  
 > **Active Branch:** `feature/mock-exam-simulator` (local only, branched from `feature/exam-priority-engine` @ `121f7090273b6f35ff692c07d36c46041306f8c4`)  
-> **Latest Completed Phase:** **Phase 8E.1 — Mock Exam Academic Accuracy, Reliability & UX Upgrade**  
+> **Latest Completed Phase:** **Phase 8E.2 — Semantic Answer Evaluation, Academic Reliability & Handoff Sync**  
 > **Alembic Head:** `5e8f3c1b29d4` (reversible migration verified on SQLite & disposable PostgreSQL 17.12)  
 > **Personal PostgreSQL Note:** Migrations `3c9f1a8d42e7` (Phase 8B), `4d7e2b9a15c8` (Phase 8C), and `5e8f3c1b29d4` (Phase 8E) have **NOT** been applied to the personal `ai_study_pal_v2` database.
 
@@ -33,17 +33,17 @@
   - Desktop `15h` vs mobile `"Set exam date for budget"` was caused by component unmount resetting local temporary preview `examDate` state when navigating back.
 - **Portable Context:** Added consolidated [`AI_PROJECT_HANDOFF.md`](./AI_PROJECT_HANDOFF.md) (also copied to Windows Downloads outside Git).
 
-## 2. Latest Verified Test Results (Phase 8E.1)
+## 2. Latest Verified Test Results (Phase 8E.2)
 
 | Suite | Result |
 |---|---|
-| Backend pytest | **`149 passed, 5 skipped (45.74s)`** (incl. 36-case benchmark `2/2` & `test_mock_exams.py` `3/3`) |
-| Isolated PostgreSQL 17.12 | **`5 passed in 31.86s`** + `5e8f3c1b29d4` reversibility OK |
+| Backend pytest | **`151 passed, 6 skipped (22.46s)`** (incl. 9-subject evaluator benchmark `2/2`) |
+| Isolated PostgreSQL 17.12 (`psycopg` v3) | **`6 passed in 8.14s`** (incl. real 2-thread concurrent mock-exam submit + `5e8f3c1b29d4` reversibility OK) |
 | Frontend ESLint (`npm run lint`) | **Passed (`0` errors)** |
 | Frontend Vitest (`npm test`) | **`11/11` files, `35/35` tests passed (`9.53s`)** |
 | Frontend production build (`npm run build`) | **Passed in `1.50s`** (`MockExamsSection` `32.70 kB` / `8.41 kB` gzip) |
 | Responsive overflow audit (`320–1920px` × light/dark) | **`16/16 OK` (`overflowIssues: []`)** |
-| Full Playwright E2E (all 7 specs × 4 projects) | **`32 passed in 8.3m`** (`desktop-dark`, `desktop-light`, `mobile-dark`, `mobile-light`) |
+| Full Playwright E2E (all 7 specs × 4 projects) | **`32 passed in 6.7m`** (`desktop-dark`, `desktop-light`, `mobile-dark`, `mobile-light`) |
 
 ## 3. Known Limitations (Honest)
 

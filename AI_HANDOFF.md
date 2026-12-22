@@ -5,9 +5,9 @@ Use this card to orient any new AI coding assistant in under 60 seconds without 
 ## Where You Are
 - **Repository:** `AI-Study-Pal-V2-glass-v4` (`https://github.com/anshkr2006/AI-STUDY-PAL.git`)
 - **Active Branch:** `feature/mock-exam-simulator` (local only, branched from `feature/exam-priority-engine` @ `121f709`)
-- **Latest Completed Phase:** **Phase 8E.1 — Mock Exam Academic Accuracy, Reliability & UX Upgrade**
-- **Alembic Head:** `5e8f3c1b29d4` (personal `ai_study_pal_v2` DB has **not** been migrated to `3c9f1a8d42e7`, `4d7e2b9a15c8`, or `5e8f3c1b29d4`)
-- **Verified Results:** Backend `149 passed, 5 skipped (45.74s)`, PostgreSQL 17.12 `5 passed (31.86s)` + migration `5e8f3c1b29d4` reversibility OK, ESLint `0` errors, Vitest `11/11` (`35/35`), build OK (`1.50s`), full Playwright E2E **all 32 tests passed (`8.3m`)**, overflow audit `16/16 OK`.
+- **Latest Completed Phase:** **Phase 8E.2 — Semantic Answer Evaluation, Academic Reliability & Handoff Sync**
+- **Alembic Head:** `5e8f3c1b29d4` (16 migrations; personal `ai_study_pal_v2` DB has **not** been migrated to `3c9f1a8d42e7`, `4d7e2b9a15c8`, or `5e8f3c1b29d4`)
+- **Verified Results:** Backend `151 passed, 6 skipped (22.46s)`, 9-subject evaluator benchmark `2/2` (0 ordering violations, 0 contradiction false pos/neg), PostgreSQL 17.12 **`6 passed (8.14s)`** (incl. concurrent mock-exam submit), ESLint `0` errors, Vitest `11/11` (`35/35`), build OK (`1.50s`), full Playwright E2E **all 32 tests passed (`6.7m`)**, overflow audit `16/16 OK`.
 
 ## Must Preserve
 - Personal `ai_study_pal_v2` PostgreSQL database, private PDFs, and `.env` (never read/print/commit secrets).

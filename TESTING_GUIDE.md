@@ -73,14 +73,14 @@ Projects in `frontend/playwright.config.js`: `desktop-dark`, `desktop-light`, `m
 
 > Note: When recording full-motion animation videos (`DayNightToggle`, `EyeFollow`, `DynamicIslandNav`, `NewtonCradleLoader`, `TaffyUploadButton`), create a temporary spec overriding `reducedMotion: "no-preference"`, save outputs outside Git (e.g., Windows Downloads), and remove the temporary spec before committing.
 
-## 7. Latest Verified Results (`feature/mock-exam-simulator` — Phase 8E.1)
+## 7. Latest Verified Results (`feature/mock-exam-simulator` — Phase 8E.2)
 
 | Suite | Result |
 |---|---|
-| Backend pytest | `149 passed, 5 skipped (45.74s)` (incl. `test_mock_exams.py` `3/3`, `test_mock_exam_benchmark.py` `2/2`) |
-| Isolated PostgreSQL 17.12 (`psycopg` v3) | `5 passed in 31.86s` + `5e8f3c1b29d4` reversibility OK |
+| Backend pytest | `151 passed, 6 skipped (22.46s)` (incl. 9-subject `test_academic_evaluator.py` `2/2`) |
+| Isolated PostgreSQL 17.12 (`psycopg` v3) | `6 passed in 8.14s` (incl. `test_mock_exam_postgres_concurrency.py` + `5e8f3c1b29d4` reversibility OK) |
 | Frontend ESLint | `0` errors |
 | Frontend Vitest | `11/11` files, `35/35` tests passed (`9.53s`) |
 | Frontend production build | Passed in `1.50s` |
-| Full Playwright E2E (all 7 specs × 4 projects: `desktop/mobile × dark/light`) | `32 passed in 8.3m` |
+| Full Playwright E2E (all 7 specs × 4 projects: `desktop/mobile × dark/light`) | `32 passed in 6.7m` |
 | Responsive overflow audit (`320–1920px` × light/dark) | `16/16 OK` (`overflowIssues: []`) |
