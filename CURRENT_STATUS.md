@@ -1,10 +1,10 @@
 # AI Study Pal V2 — Current Status
 
 > **Last Updated:** 2026-12-21  
-> **Active Branch:** `feature/exam-priority-engine` (branched from `feature/adaptive-learning-engine` @ `dcfb3c4`)  
-> **Latest Completed Phase:** **Phase 8D.2 — Offline MCQ Quality Fixes, Cross-Module Contextual Navigation & Final End-of-Day Backup**  
-> **Alembic Head:** `4d7e2b9a15c8` (Phase 8D/8D.1/8D.2 add zero schema migrations)  
-> **Personal PostgreSQL Note:** Migrations `3c9f1a8d42e7` (Phase 8B) and `4d7e2b9a15c8` (Phase 8C) have **NOT** been applied to the personal `ai_study_pal_v2` database.
+> **Active Branch:** `feature/mock-exam-simulator` (local only, branched from `feature/exam-priority-engine` @ `121f7090273b6f35ff692c07d36c46041306f8c4`)  
+> **Latest Completed Phase:** **Phase 8E — Intelligent Mock Exam Simulator & Source-Grounded Examination System**  
+> **Alembic Head:** `5e8f3c1b29d4` (reversible migration verified on SQLite & disposable PostgreSQL 17.12)  
+> **Personal PostgreSQL Note:** Migrations `3c9f1a8d42e7` (Phase 8B), `4d7e2b9a15c8` (Phase 8C), and `5e8f3c1b29d4` (Phase 8E) have **NOT** been applied to the personal `ai_study_pal_v2` database.
 
 ## 1. Latest Completed Work (Phase 8C.2 + 8D + 8D.1 + 8D.2)
 
@@ -38,7 +38,8 @@
 | Frontend Vitest (`npm test`) | **`10/10` files, `33/33` tests passed (`12.12s`)** |
 | Frontend production build (`npm run build`) | **Passed in `2.99s`** |
 | Responsive overflow audit (`320–1920px` × light/dark) | **`16/16 OK` (`overflowIssues: []`)** |
-| Full Playwright E2E (6 specs × 4 projects) | **`28 passed in 7.1m`** (`desktop-dark`, `desktop-light`, `mobile-dark`, `mobile-light`) |
+| Full Playwright E2E (`mock-exams.spec.js` × 4 projects) | **`4 passed in 1.2m`** (`desktop-dark`, `desktop-light`, `mobile-dark`, `mobile-light`) |
+| Existing Playwright E2E (6 specs × 4 projects, verified at `121f709`) | **`28 passed in 7.1m`** |
 
 ## 3. Known Limitations (Honest)
 

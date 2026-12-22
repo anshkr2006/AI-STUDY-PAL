@@ -4,10 +4,10 @@ Use this card to orient any new AI coding assistant in under 60 seconds without 
 
 ## Where You Are
 - **Repository:** `AI-Study-Pal-V2-glass-v4` (`https://github.com/anshkr2006/AI-STUDY-PAL.git`)
-- **Active Branch:** `feature/exam-priority-engine` (branched from `feature/adaptive-learning-engine` @ `dcfb3c4`)
-- **Latest Completed Phase:** **Phase 8D.2 — Offline MCQ Quality Fixes, Cross-Module Contextual Navigation & Final End-of-Day Backup**
-- **Alembic Head:** `4d7e2b9a15c8` (Phase 8D/8D.1/8D.2 add zero migrations; personal `ai_study_pal_v2` DB has **not** been migrated to `3c9f1a8d42e7` or `4d7e2b9a15c8`)
-- **Verified Results:** Backend `144 passed, 5 skipped`, PostgreSQL 17.12 `5 passed (7.21s)`, ESLint `0` errors, Vitest `10/10` (`33/33`, `12.12s`), build OK (`2.99s`), Playwright **all 28 tests passed (`7.1m`)**, overflow audit `16/16 OK`.
+- **Active Branch:** `feature/mock-exam-simulator` (local only, branched from `feature/exam-priority-engine` @ `121f709`)
+- **Latest Completed Phase:** **Phase 8E — Intelligent Mock Exam Simulator & Source-Grounded Examination System**
+- **Alembic Head:** `5e8f3c1b29d4` (personal `ai_study_pal_v2` DB has **not** been migrated to `3c9f1a8d42e7`, `4d7e2b9a15c8`, or `5e8f3c1b29d4`)
+- **Verified Results:** Backend `147 passed, 5 skipped`, PostgreSQL 17.12 `5 passed (9.83s)` + migration `5e8f3c1b29d4` reversibility OK, ESLint `0` errors, Vitest `11/11` (`35/35`), build OK (`2.41s`), Playwright `mock-exams.spec.js` **`4/4 passed (1.2m)`**, overflow audit `16/16 OK`.
 
 ## Must Preserve
 - Personal `ai_study_pal_v2` PostgreSQL database, private PDFs, and `.env` (never read/print/commit secrets).
