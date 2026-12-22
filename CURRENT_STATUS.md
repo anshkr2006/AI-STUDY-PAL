@@ -1,12 +1,20 @@
 # AI Study Pal V2 — Current Status
 
 > **Last Updated:** 2026-12-22  
-> **Active Branch:** `feature/mock-exam-simulator` (branched from `feature/exam-priority-engine` @ `121f7090273b6f35ff692c07d36c46041306f8c4`)  
-> **Latest Completed Phase:** **Phase 8E.3 — Final Evidence Correction, Documentation Audit & Safe GitHub Backup**  
-> **Alembic Head:** `5e8f3c1b29d4` (16 migrations; reversible migration verified on SQLite & disposable PostgreSQL 17.12)  
+> **Active Branch:** `feature/exam-readiness-insights` (branched from `feature/mock-exam-simulator` @ `631409c8239cf34404f2c0c8b89b146aec75696f`)  
+> **Latest Completed Phase:** **Phase 8F.2 — Personalized Learning Insights + Corner Swing Transition**  
+> **Alembic Head:** `5e8f3c1b29d4` (16 migrations; no new migration required for Phase 8F.1–8F.2)  
 > **Personal PostgreSQL Note:** Migrations `3c9f1a8d42e7` (Phase 8B), `4d7e2b9a15c8` (Phase 8C), and `5e8f3c1b29d4` (Phase 8E) have **NOT** been applied to the personal `ai_study_pal_v2` database.
 
-## 1. Latest Completed Work (Phase 8E.1)
+## 1. Latest Completed Work (Phase 8F.2 + Corner Swing)
+
+- **Personalized Learning Insights (`backend/app/services/learning_insights.py`):** Added deterministic, offline `preparation_summary`, `learning_trends` (non-overlapping same-topic, same-difficulty quiz batches `>= 2` answered Qs, `+/-15.0%` heuristic threshold), prioritized `learning_insights` (capped at `5`), and single non-mutating `recommended_action` (using only verified `useRouteContextParams` routes) to `GET /api/readiness/overview?subject_id=<id>`.
+- **Corner Swing Page Transition (`frontend/src/components/blueprint/CornerSwingTransition.jsx`, `index.css`, `DashboardPage.jsx`, `MockExamsSection.jsx`):** Implemented scoped `document.startViewTransition` (`dashboard-content`) rotating outgoing dashboard content clockwise around `0% 0%` (`0deg -> 94deg`, `540ms` desktop / `400ms` mobile, `cubic-bezier(0.76, 0, 0.24, 1)`), keeping Sidebar & Header stationary, scoping `view-transition-name` strictly to `html.dashboard-swing-active` so mobile drawers stay above `z-20` headers, and bypassing during initial load, same-route query updates, `prefers-reduced-motion`, and active timed mock exams.
+
+- **Read-Only Readiness Engine (`backend/app/services/readiness_engine.py`):** Added `compute_subject_readiness(user_id, subject_id, now=None)` aggregating syllabus coverage (`round(mean(coverage_score) * 100, 1)`), assessment breadth (`assessed_syllabus_topics`, `sufficiently_assessed_topics` requiring `>=3` distinct questions), practice evidence (`qualifying_questions`, `distinct_question_count` via `compute_question_fingerprint`, `excluded_identical_retries`, `unanswered_count`, `denominator_policy: "qualifying_questions_includes_unanswered_quiz_responses"`), topic mastery (`weakness_engine.classify_mastery_status`), subject-scoped Mistake Notebook (`reopened_count: None` where history cannot prove reopen events), revision (`due_cards = overdue_cards + due_today_cards`), finalized-only Mock Exam summary (never calling `finalize_attempt` or `check_and_finalize_if_expired`), PYQ context, `evidence_availability`, and `data_limitations`.
+- **Protected Read-Only API (`backend/app/routes/readiness.py`):** Mounted `GET /api/readiness/overview?subject_id=<positive_id>` under `/api/readiness` (`401` unauthenticated, `400` missing/invalid/duplicate `subject_id`, `404` missing/unowned subject, strict allowlisted response).
+- **Phase 8F.1A Evidence Integrity & N+1 Fix (`readiness_engine.py`, `adaptive_learning.py`):** Added answered-only accuracy (`answered_accuracy_percent`), `distinct_answered_question_count`, `repeated_answered_exposure_count`, `unverifiable_answered_count`, chronological `first_response_*` diagnostics (with `first_response_ambiguous_count` for equally timed conflicting responses), `mastery_supported_by_distinct_evidence` corroboration, answered-only breadth (`assessed_syllabus_topics` excludes blank-only), and `selectinload(QuizAttempt.responses)` in `adaptive_learning.py` (collapsing 250-attempt query count from `271` to flat `22` O(1) queries).
+- **Non-Mutation & Isolation (`backend/tests/test_readiness.py`):** Verified **`17 passed in 8.70s`** including SQLAlchemy `before_cursor_execute` zero-write assertion, N+1 regression test (`5` vs `50` attempts), time-boundary checks, and recursive sentinel privacy checks.
 
 - **Descriptive Rubric Calibration (`mock_exam_engine.py`):** Expanded descriptive context (`max_sentences=4/6`) so core definitions aren't clipped (DECA SRAM/DRAM moved naturally from `2.2/4` → `2.72/4`), filtered generic stop-concepts (`data`, `inside`, `made`, `retains`), added dimension marks breakdown, `covered_concepts`, `missing_concepts`, `suggested_improvement`, and `evidence_sufficiency`.
 - **Honest MCQ Labeling (`quiz_generator.py`):** Verbatim cloze questions now display `"Technical cloze (definition/comparison/cause & effect/context)"` instead of `"Applied concept"`.
@@ -33,17 +41,15 @@
   - Desktop `15h` vs mobile `"Set exam date for budget"` was caused by component unmount resetting local temporary preview `examDate` state when navigating back.
 - **Portable Context:** Added consolidated [`AI_PROJECT_HANDOFF.md`](./AI_PROJECT_HANDOFF.md) (also copied to Windows Downloads outside Git).
 
-## 2. Latest Verified Test Results (Phase 8E.3)
+## 2. Latest Verified Test Results (Phase 8F.2 + Corner Swing)
 
 | Suite | Result |
 |---|---|
-| Backend pytest | **`151 passed, 6 skipped (22.54s)`** (incl. 9-subject evaluator benchmark `2/2`: `54` core + `4` targeted = `58` evaluated cases) |
-| Isolated PostgreSQL 17.12 (`psycopg` v3) | **`6 passed in 5.85s`** (incl. real 2-thread concurrent mock-exam submit + `5e8f3c1b29d4` reversibility OK) |
-| Frontend ESLint (`npm run lint`) | **Passed (`0` errors)** |
-| Frontend Vitest (`npm test`) | **`11/11` files, `35/35` tests passed (`4.90s`)** |
-| Frontend production build (`npm run build`) | **Passed in `835ms`** (`MockExamsSection` `32.70 kB` / `8.41 kB` gzip) |
-| Responsive overflow audit (`320–1920px` × light/dark) | **`16/16 OK` (`overflowIssues: []`)** (Phase 8E.2) |
-| Full Playwright E2E (all 7 specs × 4 projects) | **`32 passed in 6.7m`** in Phase 8E.2 (`mock-exams.spec.js` re-verified in Phase 8E.3) |
+| Focused Readiness & Insights (`tests/test_readiness.py`) | **`20 passed in 5.53s`** (isolated SQLite, incl. zero-write, N+1 scaling, & privacy checks) |
+| Full Backend pytest (`pytest -q`) | **`171 passed, 6 skipped in 40.36s`** (`STUDY_PAL_TEST_POSTGRES_URL` unset) |
+| Isolated PostgreSQL 17.12 (`Phase 8E.3`) | **`6 passed in 5.85s`** (not re-run in Phase 8F.1–8F.2; no schema/migration changes) |
+| Frontend ESLint / Vitest / Build | **`0` errors / `12/12` (`38/38`, `9.57s`) / `863ms`** |
+| Full Playwright E2E (all 8 specs × 4 projects) | **`36 passed in 6.2m`** (`desktop-dark`, `desktop-light`, `mobile-dark`, `mobile-light`) |
 
 ## 3. Known Limitations (Honest)
 
@@ -55,5 +61,5 @@
 
 ## 4. Exact Next Step
 
-- Do **not** start **Phase 8F — Personalized Exam Readiness and Learning Insights** until explicitly requested.
-- Next session: read [`AI_PROJECT_HANDOFF.md`](./AI_PROJECT_HANDOFF.md), review [`ROADMAP.md`](./ROADMAP.md), and either begin **Phase 8F** or apply pending migrations (`3c9f1a8d42e7`, `4d7e2b9a15c8`, `5e8f3c1b29d4`) to a backed-up personal `ai_study_pal_v2` database.
+- **Phase 8F.2** and **Corner Swing** are complete and verified on `feature/exam-readiness-insights`.
+- Next: **Phase 8F.3 — Blueprint Readiness Dashboard** (dedicated lazy-loaded `ReadinessSection.jsx` + `AnalyticsOverview` summary card) when authorized.

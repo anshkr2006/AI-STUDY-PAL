@@ -3,8 +3,8 @@
 > **Purpose:** Portable, self-contained technical handoff so any new AI coding assistant or developer can understand and continue **AI Study Pal V2** immediately without prior chat history.  
 > **Last Updated:** 2026-12-22  
 > **Repository:** `https://github.com/anshkr2006/AI-STUDY-PAL`  
-> **Active Local Branch:** `feature/mock-exam-simulator` (local only — NOT pushed)  
-> **Latest Pushed Parent Branch:** `feature/exam-priority-engine` (`121f7090273b6f35ff692c07d36c46041306f8c4`)  
+> **Active Local Branch:** `feature/exam-readiness-insights` (branched from `feature/mock-exam-simulator` @ `631409c8239cf34404f2c0c8b89b146aec75696f`)  
+> **Latest Pushed Branch:** `feature/exam-readiness-insights`  
 > **Current Alembic Head:** `5e8f3c1b29d4` (16 migrations total; verified reversible on SQLite & disposable PostgreSQL 17.12)
 
 ---
@@ -134,6 +134,7 @@ AI-Study-Pal-V2-glass-v4/
 - `/api/adaptive/*` — Profiles, recommendations, preview, sessions, submit, abandon
 - `/api/exam-priority/*` — `GET /overview`, `GET /topics`, `POST /preview` (read-only)
 - `/api/mock-exams/*` — `GET /`, `GET /pattern`, `POST /preview`, `POST /start`, `GET /attempts/<id>`, `PATCH /attempts/<id>/responses/<qid>`, `POST /attempts/<id>/submit`, `POST /attempts/<id>/abandon`
+- `/api/readiness/overview?subject_id=<id>` — Read-only subject-level academic evidence aggregation (Phase 8F.1)
 - `/api/planner/*`, `/api/viva/*`, `/api/revision/*`, `/api/mentor/*`, `/api/analytics/*`
 
 ## 9. Authentication, Security & Mock Exam Policy
@@ -144,16 +145,14 @@ AI-Study-Pal-V2-glass-v4/
 - Only **wrong objective MCQs** from submitted/expired mock exams sync idempotently into Mistake Notebook; uncertain offline descriptive grades are **never** auto-logged as confirmed mistakes, and abandoned exams never affect mastery.
 - Never read, print, or commit `backend/.env`, `backend/instance/uploads/`, or database dumps.
 
-## 10. Verified Test Results (Phase 8E.2 Final)
+## 10. Verified Test Results (Phase 8F.2 / Corner Swing)
 
-- **Backend pytest:** `151 passed, 6 skipped (22.46s)`
-- **9-Subject Academic Evaluator Benchmark (6 original + 3 held-out unseen: Software Engineering, Compiler Design, Optics):** `54` core cases + valid list / valid negation / numeric constraint / brief abstention — **`0` ordering violations, `0` contradiction false positives/negatives**
-- **Isolated PostgreSQL 17.12 (`psycopg` v3):** **`6 passed in 8.14s`** (incl. real 2-thread concurrent mock-exam submission test + `5e8f3c1b29d4` upgrade/downgrade/re-upgrade OK)
-- **Frontend ESLint:** `0` errors
-- **Frontend Vitest:** `11/11` files, `35/35` tests passed (`9.53s`)
-- **Frontend build:** Passed in `1.50s` (`MockExamsSection` `32.70 kB` / `8.41 kB` gzip)
-- **Responsive overflow audit (`320–1920px` × light/dark):** `16/16 OK` (`overflowIssues: []`)
-- **Full Playwright E2E (all 7 specs × 4 projects):** `32 passed in 6.7m` (`desktop-dark`, `desktop-light`, `mobile-dark`, `mobile-light`)
+- **Focused Readiness & Insights (`tests/test_readiness.py`):** `20 passed in 5.53s` (isolated SQLite; zero-write SQLAlchemy instrumentation, O(1) `22` queries across `1–250` attempts, & privacy sentinel checks)
+- **Backend pytest (`pytest -q`):** `171 passed, 6 skipped in 40.36s` (PostgreSQL integration skipped with `STUDY_PAL_TEST_POSTGRES_URL` unset)
+- **9-Subject Academic Evaluator Benchmark (`Phase 8E.3`):** `54` core + `4` targeted (`58` evaluated cases) — **`0` ordering violations, `0` contradiction false positives/negatives**
+- **Isolated PostgreSQL 17.12 (`Phase 8E.3`):** **`6 passed in 5.85s`** (not re-run in Phase 8F.1–8F.2)
+- **Frontend ESLint / Vitest / Build:** `0` errors / `12/12` (`38/38`, `9.57s`) / `863ms`
+- **Full Playwright E2E (all 8 specs × 4 projects):** **`36 passed in 6.2m`** (`desktop-dark`, `desktop-light`, `mobile-dark`, `mobile-light`)
 
 ## 11. Windows Development & Testing Commands
 

@@ -73,14 +73,12 @@ Projects in `frontend/playwright.config.js`: `desktop-dark`, `desktop-light`, `m
 
 > Note: When recording full-motion animation videos (`DayNightToggle`, `EyeFollow`, `DynamicIslandNav`, `NewtonCradleLoader`, `TaffyUploadButton`), create a temporary spec overriding `reducedMotion: "no-preference"`, save outputs outside Git (e.g., Windows Downloads), and remove the temporary spec before committing.
 
-## 7. Latest Verified Results (`feature/mock-exam-simulator` — Phase 8E.3)
+## 7. Latest Verified Results (`feature/exam-readiness-insights` — Phase 8F.2 + Corner Swing)
 
 | Suite | Result |
 |---|---|
-| Backend pytest | `151 passed, 6 skipped (22.54s)` (incl. 9-subject `test_academic_evaluator.py` `2/2`) |
-| Isolated PostgreSQL 17.12 (`psycopg` v3) | `6 passed in 5.85s` (incl. `test_mock_exam_postgres_concurrency.py` + `5e8f3c1b29d4` reversibility OK) |
-| Frontend ESLint | `0` errors |
-| Frontend Vitest | `11/11` files, `35/35` tests passed (`4.90s`) |
-| Frontend production build | Passed in `835ms` |
-| Playwright `mock-exams.spec.js` (all 4 projects: `desktop/mobile × dark/light`) | `4 passed (51.7s)` (full 7-spec 32-test suite passed in `6.7m` in Phase 8E.2) |
-| Responsive overflow audit (`320–1920px` × light/dark) | `16/16 OK` (`overflowIssues: []`) (Phase 8E.2) |
+| Focused Readiness & Insights (`tests/test_readiness.py`) | `20 passed in 5.53s` (isolated SQLite; zero-write, O(1) scaling, & privacy checks) |
+| Full Backend pytest (`pytest -q`) | `171 passed, 6 skipped in 40.36s` (`STUDY_PAL_TEST_POSTGRES_URL` unset) |
+| Isolated PostgreSQL 17.12 (`Phase 8E.3`) | `6 passed in 5.85s` (not re-run in Phase 8F.1–8F.2) |
+| Frontend ESLint / Vitest / Build | `0` errors / `12/12` (`38/38`, `9.57s`) / `863ms` |
+| Full Playwright E2E (all 8 specs × 4 projects) | `36 passed in 6.2m` (`desktop-dark`, `desktop-light`, `mobile-dark`, `mobile-light`) |
