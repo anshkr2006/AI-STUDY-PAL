@@ -287,15 +287,19 @@ def _classify_sentence_type(sent: str, difficulty: str) -> str:
 
 
 def _build_question_stem(sent: str, blanked: str, q_type: str, topic_name: str, difficulty: str) -> str:
-    """Format a clear, difficulty-aware question stem for the classified question type."""
+    """Format an honest, difficulty-aware question stem for the classified cloze question type.
+
+    Verbatim fill-in-the-blank questions are labeled honestly as technical cloze rather
+    than claiming full scenario-based application reasoning.
+    """
     prefix = f"[{difficulty.capitalize()} · {topic_name}]"
     if q_type == "comparison":
-        return f"{prefix} Comparison check — complete the contrast from your notes: \"{blanked}\""
+        return f"{prefix} Technical cloze (comparison) — complete the contrast from your notes: \"{blanked}\""
     if q_type == "cause_effect":
-        return f"{prefix} Cause-and-effect — which concept completes this mechanism: \"{blanked}\""
+        return f"{prefix} Technical cloze (cause & effect) — complete the mechanism from your notes: \"{blanked}\""
     if q_type == "application":
-        return f"{prefix} Applied concept — identify the term that fits this workflow: \"{blanked}\""
-    return f"{prefix} Conceptual check — which term accurately completes this definition: \"{blanked}\""
+        return f"{prefix} Technical cloze (context) — identify the term that completes this statement: \"{blanked}\""
+    return f"{prefix} Technical cloze (definition) — identify the term that completes this definition: \"{blanked}\""
 
 
 def generate_grounded_mcqs(

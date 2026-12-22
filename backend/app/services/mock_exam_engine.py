@@ -112,28 +112,53 @@ def analyze_university_pattern(user_id: int, subject_id: int) -> dict[str, Any]:
     qs = PyqQuestion.query.filter_by(analysis_id=latest.id).all()
     paper_ids = {q.document_id for q in qs if q.document_id is not None}
     dist: dict[str, int] = {}
+    qtype_dist: dict[str, int] = {"objective": 0, "descriptive": 0}
+    has_choices = False
     known = 0
     unknown = 0
+    seen_q: set[tuple[object, str]] = set()
+    dup_count = 0
     for q in qs:
+        key = (q.document_id, (q.question_text or "").strip().lower()[:140])
+        if key in seen_q:
+            dup_count += 1
+            continue
+        seen_q.add(key)
+        qt_low = (q.question_text or "").lower()
+        if " or " in qt_low or "either" in qt_low or "attempt any" in qt_low:
+            has_choices = True
         if q.marks is not None:
             known += 1
-            k = str(int(q.marks)) if float(q.marks).is_integer() else str(round(float(q.marks), 1))
+            m_val = float(q.marks)
+            k = str(int(m_val)) if m_val.is_integer() else str(round(m_val, 1))
             dist[k] = dist.get(k, 0) + 1
+            qtype_dist["objective" if m_val <= 2 else "descriptive"] += 1
         else:
             unknown += 1
-    complete = len(paper_ids) >= 2 and known >= max(1, len(qs) // 2)
+    unique_qs = len(seen_q)
+    complete = len(paper_ids) >= 2 and known >= max(1, unique_qs // 2)
     return {
-        "has_evidence": len(qs) > 0,
+        "has_evidence": unique_qs > 0,
         "is_complete": complete,
         "papers_count": len(paper_ids),
-        "questions_count": len(qs),
+        "questions_count": unique_qs,
+        "duplicate_questions_ignored": dup_count,
         "known_marks_count": known,
         "unknown_marks_count": unknown,
         "marks_distribution": dist,
+        "question_type_distribution": qtype_dist,
+        "has_internal_choices": has_choices,
         "note": (
-            f"Derived from {len(paper_ids)} analyzed paper(s) ({len(qs)} questions, {known} with known marks). "
+            f"Derived from {len(paper_ids)} distinct paper(s) ({unique_qs} unique questions, {known} with known marks"
+            + (f", {dup_count} duplicate ignored" if dup_count else "")
+            + "). "
             + (
-                "Historical patterns are approximate and editable."
+                "Internal-choice (OR) alternatives detected — configure compulsory question counts manually; automatic optional-choice branching is not yet simulated. "
+                if has_choices
+                else ""
+            )
+            + (
+                "Historical patterns are approximate and editable (not an official university format)."
                 if complete
                 else "Pattern evidence is incomplete; adjust section counts and marks manually before starting."
             )
@@ -395,7 +420,7 @@ def _collect_descriptive_candidates(
             topic_name=t_name,
             document_pages=pages,
             max_results=2,
-            max_sentences=4 if q_type == "long" else 2,
+            max_sentences=6 if q_type == "long" else 4,
             min_relevance=0.14,
         )
         if not ev_list:
@@ -754,7 +779,8 @@ def finalize_attempt(
                     "note": "Insufficient explanatory evidence to assign an automated grade; pending self-review."
                 }
             else:
-                # Reuse existing offline Viva rubric grader
+                # Reuse existing offline Viva rubric grader with filtered academic concepts & transparent breakdown
+                import re as _re
                 ev = evaluate_viva_answer(
                     student_answer=ans_text,
                     reference_answer=question.model_answer,
@@ -763,16 +789,71 @@ def finalize_attempt(
                 score_10 = float(ev.get("score") or 0.0)
                 ratio = max(0.0, min(1.0, score_10 / 10.0))
                 awarded = round(ratio * float(question.marks), 2)
+
+                _STOP_CONCEPTS = {
+                    "data", "inside", "made", "retains", "retain", "used", "using", "each",
+                    "every", "needs", "need", "makes", "make", "form", "forms", "based",
+                    "high", "low", "higher", "lower", "faster", "slower", "more", "less",
+                    "without", "within", "between", "through", "before", "after", "while",
+                    "when", "where", "which", "that", "this", "these", "those", "also",
+                    "only", "into", "from", "with", "both", "very", "such", "many",
+                }
+                def _clean_concepts(items):
+                    return [
+                        str(x) for x in (items or [])
+                        if str(x).strip().lower() not in _STOP_CONCEPTS and len(str(x).strip()) >= 3
+                    ]
+
+                ref_tokens = [
+                    t for t in dict.fromkeys(_re.findall(r"[A-Za-z][A-Za-z0-9\-]{3,}", question.model_answer))
+                    if t.lower() not in _STOP_CONCEPTS
+                ]
+                ans_low = ans_text.lower()
+                missing_clean = _clean_concepts(ev.get("missing_concepts"))
+                missing_low = {m.lower() for m in missing_clean}
+                covered_clean = [
+                    t for t in ref_tokens
+                    if t.lower() in ans_low or (t.lower()[:5] in ans_low and len(t) >= 5)
+                ][:8]
+                # Ensure required concepts don't duplicate noise
+                required_clean = list(dict.fromkeys(covered_clean[:5] + missing_clean[:5]))
+                if not missing_clean:
+                    missing_clean = [t for t in ref_tokens if t.lower() not in missing_low and t not in covered_clean][:4]
+
+                max_m = float(question.marks)
+                sem_s = float(ev.get("semantic_score") or ratio)
+                cov_s = float(ev.get("concept_coverage") or ratio)
+                cmp_s = float(ev.get("completeness_score") or ratio)
+                contradict = bool(ev.get("contradiction_detected"))
+                stuffing = bool(ev.get("keyword_stuffing_detected"))
+
+                k_marks = round(max_m * 0.45 * min(1.0, cov_s), 2)
+                m_marks = round(max_m * 0.35 * min(1.0, sem_s), 2)
+                r_marks = round(max(0.0, awarded - k_marks - m_marks), 2)
+
                 resp.awarded_marks = awarded
                 resp.negative_deducted = 0.0
                 resp.grading_status = "estimated_offline"
                 resp.feedback_json = {
                     "estimated_label": "Estimated offline educational assessment",
+                    "evidence_sufficiency": "partial" if ev.get("uncertainty") else "sufficient",
                     "score_out_of_10": score_10,
-                    "covered_concepts": ev.get("covered_concepts") or [],
-                    "missing_concepts": ev.get("missing_concepts") or [],
+                    "required_concepts": required_clean[:6],
+                    "covered_concepts": covered_clean[:6],
+                    "missing_concepts": missing_clean[:5],
+                    "rubric_breakdown": [
+                        {"dimension": "Key concepts", "awarded": k_marks, "max": round(max_m * 0.45, 2)},
+                        {"dimension": "Mechanism & alignment", "awarded": m_marks, "max": round(max_m * 0.35, 2)},
+                        {"dimension": "Reasoning & completeness", "awarded": r_marks, "max": round(max_m * 0.20, 2)},
+                    ],
+                    "suggested_improvement": (
+                        f"Also mention: {', '.join(missing_clean[:3])}."
+                        if missing_clean
+                        else "Clear and well-aligned with the uploaded reference notes."
+                    ),
                     "feedback": ev.get("feedback") or "",
-                    "contradiction_detected": bool(ev.get("contradiction_detected")),
+                    "contradiction_detected": contradict,
+                    "keyword_stuffing_detected": stuffing,
                 }
                 desc_earned += awarded
                 total_earned += awarded
@@ -818,6 +899,18 @@ def finalize_attempt(
         "unit_breakdown": [
             {"unit": k, "earned": round(v["earned"], 2), "max": round(v["max"], 2)}
             for k, v in sorted(unit_stats.items())
+        ],
+        "section_breakdown": [
+            {
+                "section_name": s.name,
+                "question_type": s.question_type,
+                "total_marks": round(float(s.total_marks), 2),
+                "earned_marks": round(
+                    sum(float(resp_by_qid[q.id].awarded_marks or 0.0) for q in exam.questions if q.section_id == s.id),
+                    2,
+                ),
+            }
+            for s in exam.sections
         ],
     }
 
