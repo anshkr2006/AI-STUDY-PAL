@@ -19,6 +19,7 @@ from app.routes.mock_exams import mock_exams_bp
 from app.routes.planner import planner_bp
 from app.routes.pyq import pyq_bp
 from app.routes.quizzes import quizzes_bp
+from app.routes.readiness import readiness_bp
 from app.routes.revision import revision_bp
 from app.routes.subjects import subjects_bp
 from app.routes.weakness import weakness_bp
@@ -119,5 +120,6 @@ def create_app(config_class: type[Config] = Config) -> Flask:
     app.register_blueprint(adaptive_bp, url_prefix="/api/adaptive")
     app.register_blueprint(exam_priority_bp, url_prefix="/api/exam-priority")
     app.register_blueprint(mock_exams_bp, url_prefix="/api/mock-exams")
+    app.register_blueprint(readiness_bp, url_prefix="/api/readiness")
 
     return app
