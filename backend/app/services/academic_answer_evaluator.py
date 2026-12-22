@@ -63,7 +63,6 @@ _ANTONYM_PAIRS: tuple[tuple[str, str, str], ...] = (
     ("allows", "eliminates", "allows vs eliminates conflict"),
     ("allows", "removes", "allows vs removes conflict"),
     ("keeps", "eliminates", "keeps vs eliminates conflict"),
-    ("reliable", "connectionless", "reliable vs connectionless claim"),
     ("preempted", "no preemption", "preemption requirement conflict"),
     ("shareable", "mutual exclusion", "shareable vs mutual exclusion conflict"),
     ("at least two", "only all three", "numeric threshold mismatch"),
@@ -232,13 +231,22 @@ def detect_relationship_contradictions(student_text: str, reference_text: str) -
                     if msg not in reasons:
                         reasons.append(msg)
 
-    # 3. Direct polarity mismatch on same entity clause (normalize paraphrases BEFORE negation check!)
+    # 3. Direct polarity mismatch on same entity clause (normalize paraphrases BEFORE negation check,
+    # and require the actual negated predicate word to appear in the opposing affirmative clause!)
+    def _neg_scope_kw(clause_text: str) -> set[str]:
+        scoped: set[str] = set()
+        for m in _NEG_RE.finditer(clause_text):
+            tail = " ".join(clause_text[m.end():m.end() + 48].split()[:4])
+            scoped |= tokenize_keywords(expand_academic_text(tail))
+        return scoped
+
     for sc, s_ent in stu_clauses:
         sc_norm = _normalize_text(sc)
         s_neg = bool(_NEG_RE.search(sc_norm))
         s_kw = tokenize_keywords(expand_academic_text(sc_norm))
         if len(s_kw) < 2:
             continue
+        s_scope = _neg_scope_kw(sc_norm) if s_neg else set()
         for rc, r_ent in ref_clauses:
             rc_norm = _normalize_text(rc)
             r_neg = bool(_NEG_RE.search(rc_norm))
@@ -247,6 +255,13 @@ def detect_relationship_contradictions(student_text: str, reference_text: str) -
             if s_ent and r_ent and s_ent != r_ent:
                 continue
             r_kw = tokenize_keywords(expand_academic_text(rc_norm))
+            if len(r_kw) < 2:
+                continue
+            r_scope = _neg_scope_kw(rc_norm) if r_neg else set()
+            if s_neg and s_scope and not (s_scope & r_kw):
+                continue
+            if r_neg and r_scope and not (r_scope & s_kw):
+                continue
             ov = s_kw & r_kw
             if len(ov) >= 2 and (len(ov) / min(len(s_kw), len(r_kw))) >= 0.55:
                 msg = "Negation/polarity mismatch with reference statement."
