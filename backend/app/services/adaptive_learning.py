@@ -19,6 +19,7 @@ import re
 from typing import Any
 
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import selectinload
 
 from app.extensions import db
 from app.models.adaptive import (
@@ -349,7 +350,8 @@ def build_topic_learning_profiles(
 
     # Ordinary submitted quizzes (independent practice)
     attempts = (
-        QuizAttempt.query.filter(
+        QuizAttempt.query.options(selectinload(QuizAttempt.responses))
+        .filter(
             QuizAttempt.user_id == user_id,
             QuizAttempt.subject_id.in_(subj_ids),
             QuizAttempt.status == "submitted",
