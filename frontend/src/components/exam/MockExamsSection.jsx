@@ -77,6 +77,12 @@ export function MockExamsSection() {
   const [detail, setDetail] = useState(null); // { attempt, exam, questions }
   const [currentIdx, setCurrentIdx] = useState(0);
   const [saveState, setSaveState] = useState("Saved");
+  const [isOnline, setIsOnline] = useState(
+    typeof navigator !== "undefined" ? navigator.onLine : true
+  );
+  const [timerWarning, setTimerWarning] = useState("");
+  const warned5mRef = useRef(false);
+  const warned1mRef = useRef(false);
   const [showSubmitModal, setShowSubmitModal] = useState(false);
   const [paletteOpenMobile, setPaletteOpenMobile] = useState(false);
   const [remainingSeconds, setRemainingSeconds] = useState(null);
@@ -202,10 +208,30 @@ export function MockExamsSection() {
     [detail, applyDetail]
   );
 
-  // Server-synchronized countdown timer
+  useEffect(() => {
+    const onOnline = () => {
+      setIsOnline(true);
+      setSaveState((prev) => (prev.startsWith("Offline") ? "Back online — click retry or keep editing" : prev));
+    };
+    const onOffline = () => {
+      setIsOnline(false);
+      setSaveState("Offline — pending reconnect");
+    };
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
+    return () => {
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
+    };
+  }, []);
+
+  // Server-synchronized countdown timer with non-repeating 5m / 1m warnings
   useEffect(() => {
     if (!detail || detail.attempt?.status !== "in_progress") {
       setRemainingSeconds(null);
+      setTimerWarning("");
+      warned5mRef.current = false;
+      warned1mRef.current = false;
       return undefined;
     }
     const expiresMs = Date.parse(detail.attempt.expires_at);
@@ -213,6 +239,13 @@ export function MockExamsSection() {
       const serverNow = Date.now() + serverOffsetMsRef.current;
       const secs = Math.max(0, Math.floor((expiresMs - serverNow) / 1000));
       setRemainingSeconds(secs);
+      if (secs <= 60 && secs > 0 && !warned1mRef.current) {
+        warned1mRef.current = true;
+        setTimerWarning("1 minute remaining. Review your answers and submit before time expires.");
+      } else if (secs <= 300 && secs > 60 && !warned5mRef.current) {
+        warned5mRef.current = true;
+        setTimerWarning("5 minutes remaining in this examination.");
+      }
       if (secs <= 0 && !autoSubmittedRef.current) {
         autoSubmittedRef.current = true;
         getMockExamAttempt(detail.attempt.id)
@@ -406,11 +439,14 @@ export function MockExamsSection() {
                 ? ir.selected_index !== null && ir.selected_index !== undefined
                 : Boolean((ir.descriptive_text || "").trim());
             const isCur = idx === currentIdx;
-            const cls = ir.marked_for_review
-              ? "border-amber-500 bg-amber-500/20 text-amber-900 dark:text-amber-200"
-              : hasAns
-              ? "border-emerald-500 bg-emerald-500/20 text-emerald-900 dark:text-emerald-200"
-              : "border-border-token bg-[var(--glass-bg-subtle)] text-text-primary";
+            const cls =
+              hasAns && ir.marked_for_review
+                ? "border-emerald-600 bg-amber-500/25 text-text-primary underline decoration-emerald-600 decoration-2"
+                : ir.marked_for_review
+                ? "border-amber-500 bg-amber-500/20 text-amber-900 dark:text-amber-200"
+                : hasAns
+                ? "border-emerald-500 bg-emerald-500/20 text-emerald-900 dark:text-emerald-200"
+                : "border-border-token bg-[var(--glass-bg-subtle)] text-text-primary";
             return (
               <button
                 key={item.id}
@@ -431,10 +467,31 @@ export function MockExamsSection() {
           })}
         </div>
 
+        <div className="flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-text-muted pt-1">
+          <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm border border-emerald-500 bg-emerald-500/25" />Answered</span>
+          <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm border border-amber-500 bg-amber-500/25" />Review</span>
+          <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm border border-emerald-600 bg-amber-500/25" />Ans+Rev</span>
+          <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm border border-border-token bg-[var(--glass-bg-subtle)]" />Left</span>
+          <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm ring-1 ring-[#073DF3]" />Current</span>
+        </div>
+
         <div className="space-y-2 pt-2 border-t border-border-token">
           <BlueprintButton variant="primary" className="w-full" onClick={() => setShowSubmitModal(true)}>
             Submit Examination
           </BlueprintButton>
+          <button
+            type="button"
+            onClick={() => {
+              if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen?.().catch(() => {});
+              } else {
+                document.exitFullscreen?.().catch(() => {});
+              }
+            }}
+            className="w-full rounded-lg border border-border-token py-1.5 text-[11px] font-medium text-text-muted hover:text-text-primary cursor-pointer"
+          >
+            Toggle Fullscreen (Optional)
+          </button>
           <div className="flex gap-2">
             <BlueprintButton
               variant="secondary"
@@ -479,6 +536,21 @@ export function MockExamsSection() {
 
         {paletteOpenMobile && (
           <BlueprintPanel className="p-4 lg:hidden">{paletteContent}</BlueprintPanel>
+        )}
+
+        {(timerWarning || !isOnline) && (
+          <div
+            role="status"
+            aria-live="polite"
+            className={`flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-medium ${
+              !isOnline
+                ? "border-rose-500/35 bg-rose-500/10 text-rose-800 dark:text-rose-200"
+                : "border-amber-500/35 bg-amber-500/10 text-amber-900 dark:text-amber-200"
+            }`}
+          >
+            <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{!isOnline ? "You are offline. Changes may not save until reconnected; the server timer keeps running." : timerWarning}</span>
+          </div>
         )}
 
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_280px]">
@@ -636,9 +708,14 @@ export function MockExamsSection() {
             title={detail.exam.title}
             description={`Formula: ${res.formula || "Reconciled objective and estimated descriptive marks."}`}
             actions={
-              <BlueprintButton variant="secondary" size="sm" onClick={() => { setDetail(null); loadList(); }}>
-                Back to Mock Exams
-              </BlueprintButton>
+              <div className="flex flex-wrap gap-2 print:hidden">
+                <BlueprintButton variant="secondary" size="sm" onClick={() => window.print()}>
+                  Print / Save PDF
+                </BlueprintButton>
+                <BlueprintButton variant="secondary" size="sm" onClick={() => { setDetail(null); loadList(); }}>
+                  Back to Mock Exams
+                </BlueprintButton>
+              </div>
             }
           />
 
@@ -668,7 +745,34 @@ export function MockExamsSection() {
             />
           </div>
 
-          <div className="mt-4 flex flex-wrap gap-2">
+          {(res.section_breakdown?.length > 0 || res.topic_breakdown?.length > 0) && (
+            <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2 text-xs">
+              {res.section_breakdown?.length > 0 && (
+                <div className="rounded-xl border border-border-token bg-[var(--glass-bg-subtle)] p-3 space-y-1.5">
+                  <p className="font-semibold text-text-primary">Section-wise Breakdown</p>
+                  {res.section_breakdown.map((s) => (
+                    <div key={s.section_name} className="flex justify-between gap-2 text-text-muted">
+                      <span className="truncate">{s.section_name}</span>
+                      <span className="font-mono text-text-primary">{s.earned_marks} / {s.total_marks}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {res.topic_breakdown?.length > 0 && (
+                <div className="rounded-xl border border-border-token bg-[var(--glass-bg-subtle)] p-3 space-y-1.5">
+                  <p className="font-semibold text-text-primary">Topic-wise Breakdown</p>
+                  {res.topic_breakdown.map((t) => (
+                    <div key={t.topic} className="flex justify-between gap-2 text-text-muted">
+                      <span className="truncate">{t.topic}</span>
+                      <span className="font-mono text-text-primary">{t.earned} / {t.max}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className="mt-4 flex flex-wrap gap-2 print:hidden">
             <BlueprintButton
               variant="secondary"
               size="sm"
@@ -716,14 +820,46 @@ export function MockExamsSection() {
                     </strong>
                   </p>
                 ) : (
-                  <div className="rounded-xl border border-border-token bg-[var(--glass-bg-subtle)] p-3 space-y-1 text-xs">
-                    <p className="font-semibold text-text-primary">
-                      {fb.estimated_label || "Offline descriptive review"}
-                    </p>
+                  <div className="rounded-xl border border-border-token bg-[var(--glass-bg-subtle)] p-3 space-y-2 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="font-semibold text-text-primary">
+                        {fb.estimated_label || "Offline descriptive review"}
+                      </p>
+                      {fb.evidence_sufficiency && (
+                        <span className="rounded-full border border-border-token px-2 py-0.5 font-mono text-[10px] uppercase text-text-muted">
+                          Evidence: {fb.evidence_sufficiency}
+                        </span>
+                      )}
+                    </div>
+                    {fb.rubric_breakdown?.length > 0 && (
+                      <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-3">
+                        {fb.rubric_breakdown.map((d) => (
+                          <div key={d.dimension} className="rounded-lg border border-border-token bg-surface-elevated px-2.5 py-1.5 flex justify-between gap-2">
+                            <span className="text-text-muted">{d.dimension}</span>
+                            <span className="font-mono font-semibold text-text-primary">{d.awarded}/{d.max}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    {fb.covered_concepts?.length > 0 && (
+                      <p className="text-emerald-800 dark:text-emerald-300">
+                        <strong>Covered concepts:</strong> {fb.covered_concepts.join(", ")}
+                      </p>
+                    )}
+                    {fb.missing_concepts?.length > 0 && (
+                      <p className="text-amber-800 dark:text-amber-300">
+                        <strong>Missing concepts:</strong> {fb.missing_concepts.join(", ")}
+                      </p>
+                    )}
+                    {fb.suggested_improvement && (
+                      <p className="text-text-muted">
+                        <strong className="text-text-primary">Suggested improvement:</strong> {fb.suggested_improvement}
+                      </p>
+                    )}
                     {fb.feedback && <p className="text-text-muted">{fb.feedback}</p>}
                     {q.model_answer && (
                       <p className="text-text-primary">
-                        <strong>Reference excerpt:</strong> {q.model_answer}
+                        <strong>Grounded reference excerpt:</strong> {q.model_answer}
                       </p>
                     )}
                   </div>
