@@ -76,10 +76,28 @@ _FUNCTION_WORD_RE = re.compile(
     re.IGNORECASE,
 )
 _REAL_VERB_RE = re.compile(
-    r"\b(?:is|are|was|were|uses?|using|requires?|provides?|guarantees?|allows?|ensures?|eliminates?|removes?|prevents?|causes?|maintains?|changes?|depends?|stores?|leaks?|differs?|contains?|reduces?|selects?|produces?|checks?|compares?|divides?|halves?|sends?|establishes?|enforces?|runs?|keeps?|occurs?|forms?|consists?|decreases?|increases?|must|should|has|have|can|cannot|needs?|retains?|discards?|splits?|merges?|maps?)\b",
+    r"\b(?:is|are|was|were|uses?|using|requires?|provides?|guarantees?|allows?|ensures?|eliminates?|removes?|prevents?|causes?|maintains?|changes?|depends?|stores?|leaks?|differs?|contains?|reduces?|selects?|produces?|checks?|compares?|divides?|halves?|sends?|establishes?|enforces?|runs?|keeps?|occurs?|forms?|consists?|decreases?|increases?|must|should|has|have|can|cannot|needs?|retains?|discards?|splits?|merges?|maps?|delivers?|executes?|passes?|turns?|arranges?|parses?|builds?|moves?|exceeds?|happens?|supports?|follows?|converts?|freezes?|frozen|travels?|works?)\b",
     re.IGNORECASE,
 )
 _ENTITY_RE = re.compile(r"\b(?:[A-Z]{2,}|[A-Za-z]*\d+[A-Za-z0-9]*)\b")
+_COMMON_LEAD_WORDS = frozenset(
+    {"the", "this", "that", "these", "those", "when", "where", "while", "each", "every", "first", "second", "third", "maximum", "minimum", "total", "both", "some", "many", "however", "therefore", "although", "because"}
+)
+
+
+def _extract_clause_entity(clause: str) -> str | None:
+    m = _ENTITY_RE.search(clause)
+    if m:
+        return m.group(0).lower()
+    # Fall back to leading capitalized subject noun (e.g., "Agile ...", "Waterfall ...")
+    # so general cross-entity swaps work beyond ALL-CAPS acronyms.
+    lead = re.match(r"^\s*(?:(?:The|A|An)\s+)?([A-Za-z][a-z]{3,})\b", clause)
+    if lead and lead.group(1).lower() not in _COMMON_LEAD_WORDS:
+        # Only accept lowercase word when immediately preceded by capitalized article (start of sentence)
+        tok = lead.group(1)
+        if tok[0].isupper() or clause.lstrip().startswith(("The ", "A ", "An ")):
+            return tok.lower()
+    return None
 _CLAUSE_SPLIT_RE = re.compile(
     r"(?<=[.!?])\s+|\n+|;\s+|\b(?:whereas|while|however|but)\b|,\s+(?:and|while|whereas|but)\b",
     re.IGNORECASE,
@@ -136,8 +154,7 @@ def _split_clauses_with_entity(text: str) -> list[tuple[str, str | None]]:
             sub = sub.strip()
             if len(sub) < 10:
                 continue
-            m = _ENTITY_RE.search(sub)
-            ent = m.group(0).lower() if m else None
+            ent = _extract_clause_entity(sub)
             if ent:
                 lead_ent = ent
             else:
@@ -318,7 +335,7 @@ def evaluate_academic_answer(
     if vec_sim < (0.28 if is_neural else 0.08) and kw_sim < 0.18:
         raw_score = min(raw_score, 0.18)
 
-    contradictions = detect_relationship_contradictions(cleaned, reference_answer)
+    contradictions = [] if intent == "list" else detect_relationship_contradictions(cleaned, reference_answer)
     has_contradiction = len(contradictions) > 0
     if has_contradiction:
         raw_score = min(raw_score, 0.32)
