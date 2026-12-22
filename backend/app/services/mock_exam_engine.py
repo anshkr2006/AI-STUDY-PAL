@@ -36,7 +36,7 @@ from app.services.evidence_selector import select_explanatory_evidence
 from app.services.exam_priority_engine import compute_exam_priorities
 from app.services.mistake_service import compute_question_fingerprint
 from app.services.quiz_generator import generate_grounded_mcqs, validate_mcq_payload
-from app.services.viva_engine import evaluate_viva_answer
+from app.services.academic_answer_evaluator import evaluate_academic_answer
 
 MAX_DESCRIPTIVE_LENGTH = 6000
 
@@ -779,52 +779,25 @@ def finalize_attempt(
                     "note": "Insufficient explanatory evidence to assign an automated grade; pending self-review."
                 }
             else:
-                # Reuse existing offline Viva rubric grader with filtered academic concepts & transparent breakdown
-                import re as _re
-                ev = evaluate_viva_answer(
+                # Single shared semantic & relationship-aware evaluator (reused across Viva & Mock Exams)
+                ev = evaluate_academic_answer(
                     student_answer=ans_text,
                     reference_answer=question.model_answer,
                     topic_name=question.canonical_topic,
+                    question_text=question.question_text,
                 )
                 score_10 = float(ev.get("score") or 0.0)
                 ratio = max(0.0, min(1.0, score_10 / 10.0))
                 awarded = round(ratio * float(question.marks), 2)
 
-                _STOP_CONCEPTS = {
-                    "data", "inside", "made", "retains", "retain", "used", "using", "each",
-                    "every", "needs", "need", "makes", "make", "form", "forms", "based",
-                    "high", "low", "higher", "lower", "faster", "slower", "more", "less",
-                    "without", "within", "between", "through", "before", "after", "while",
-                    "when", "where", "which", "that", "this", "these", "those", "also",
-                    "only", "into", "from", "with", "both", "very", "such", "many",
-                }
-                def _clean_concepts(items):
-                    return [
-                        str(x) for x in (items or [])
-                        if str(x).strip().lower() not in _STOP_CONCEPTS and len(str(x).strip()) >= 3
-                    ]
-
-                ref_tokens = [
-                    t for t in dict.fromkeys(_re.findall(r"[A-Za-z][A-Za-z0-9\-]{3,}", question.model_answer))
-                    if t.lower() not in _STOP_CONCEPTS
-                ]
-                ans_low = ans_text.lower()
-                missing_clean = _clean_concepts(ev.get("missing_concepts"))
-                missing_low = {m.lower() for m in missing_clean}
-                covered_clean = [
-                    t for t in ref_tokens
-                    if t.lower() in ans_low or (t.lower()[:5] in ans_low and len(t) >= 5)
-                ][:8]
-                # Ensure required concepts don't duplicate noise
-                required_clean = list(dict.fromkeys(covered_clean[:5] + missing_clean[:5]))
-                if not missing_clean:
-                    missing_clean = [t for t in ref_tokens if t.lower() not in missing_low and t not in covered_clean][:4]
-
+                covered_clean = list(ev.get("covered_concepts") or [])
+                missing_clean = list(ev.get("missing_concepts") or [])
+                required_clean = list(ev.get("required_concepts") or [])
                 max_m = float(question.marks)
                 sem_s = float(ev.get("semantic_score") or ratio)
                 cov_s = float(ev.get("concept_coverage") or ratio)
-                cmp_s = float(ev.get("completeness_score") or ratio)
                 contradict = bool(ev.get("contradiction_detected"))
+                contradictions = list(ev.get("contradictions") or [])
                 stuffing = bool(ev.get("keyword_stuffing_detected"))
 
                 k_marks = round(max_m * 0.45 * min(1.0, cov_s), 2)
@@ -837,6 +810,7 @@ def finalize_attempt(
                 resp.feedback_json = {
                     "estimated_label": "Estimated offline educational assessment",
                     "evidence_sufficiency": "partial" if ev.get("uncertainty") else "sufficient",
+                    "question_intent": ev.get("question_intent") or "explain",
                     "score_out_of_10": score_10,
                     "required_concepts": required_clean[:6],
                     "covered_concepts": covered_clean[:6],
@@ -847,12 +821,17 @@ def finalize_attempt(
                         {"dimension": "Reasoning & completeness", "awarded": r_marks, "max": round(max_m * 0.20, 2)},
                     ],
                     "suggested_improvement": (
-                        f"Also mention: {', '.join(missing_clean[:3])}."
-                        if missing_clean
-                        else "Clear and well-aligned with the uploaded reference notes."
+                        contradictions[0]
+                        if contradictions
+                        else (
+                            f"Also mention: {', '.join(missing_clean[:3])}."
+                            if missing_clean
+                            else "Clear and well-aligned with the uploaded reference notes."
+                        )
                     ),
                     "feedback": ev.get("feedback") or "",
                     "contradiction_detected": contradict,
+                    "contradictions": contradictions,
                     "keyword_stuffing_detected": stuffing,
                 }
                 desc_earned += awarded
