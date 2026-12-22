@@ -26,6 +26,11 @@ const ExamPrioritiesSection = lazy(() =>
     default: m.ExamPrioritiesSection,
   }))
 );
+const MockExamsSection = lazy(() =>
+  import("../components/exam/MockExamsSection").then((m) => ({
+    default: m.MockExamsSection,
+  }))
+);
 const PlannerSection = lazy(() =>
   import("../components/planner/PlannerSection").then((m) => ({
     default: m.PlannerSection,
@@ -103,6 +108,7 @@ export function DashboardPage() {
   const isQuizzesRoute = location.pathname.startsWith("/dashboard/quizzes");
   const isAdaptiveRoute = location.pathname.startsWith("/dashboard/adaptive");
   const isMistakesRoute = location.pathname.startsWith("/dashboard/mistakes");
+  const isMockExamsRoute = location.pathname.startsWith("/dashboard/mock-exams");
   const isExamPrioritiesRoute = location.pathname.startsWith("/dashboard/exam-priorities");
   const isPlannerRoute = location.pathname.startsWith("/dashboard/planner");
   const isVivaRoute = location.pathname.startsWith("/dashboard/viva");
@@ -126,6 +132,8 @@ export function DashboardPage() {
       ? "adaptive"
       : isMistakesRoute
       ? "mistakes"
+      : isMockExamsRoute
+      ? "mock-exams"
       : isExamPrioritiesRoute
       ? "exam-priorities"
       : isPlannerRoute
@@ -181,6 +189,8 @@ export function DashboardPage() {
       setActiveNavId("adaptive");
     } else if (location.pathname.startsWith("/dashboard/mistakes")) {
       setActiveNavId("mistakes");
+    } else if (location.pathname.startsWith("/dashboard/mock-exams")) {
+      setActiveNavId("mock-exams");
     } else if (location.pathname.startsWith("/dashboard/exam-priorities")) {
       setActiveNavId("exam-priorities");
     } else if (location.pathname.startsWith("/dashboard/planner")) {
@@ -202,6 +212,7 @@ export function DashboardPage() {
           "quizzes",
           "adaptive",
           "mistakes",
+          "mock-exams",
           "exam-priorities",
           "planner",
           "viva",
@@ -255,6 +266,8 @@ export function DashboardPage() {
       navigate("/dashboard/adaptive");
     } else if (id === "mistakes") {
       navigate("/dashboard/mistakes");
+    } else if (id === "mock-exams") {
+      navigate("/dashboard/mock-exams");
     } else if (id === "exam-priorities") {
       navigate("/dashboard/exam-priorities");
     } else if (id === "planner") {
@@ -338,6 +351,8 @@ export function DashboardPage() {
               <AdaptivePracticeSection />
             ) : activeItem.id === "mistakes" ? (
               <MistakeNotebookSection />
+            ) : activeItem.id === "mock-exams" ? (
+              <MockExamsSection />
             ) : activeItem.id === "exam-priorities" ? (
               <ExamPrioritiesSection />
             ) : activeItem.id === "planner" ? (

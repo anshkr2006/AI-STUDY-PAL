@@ -251,6 +251,7 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
     mistake_summary,
     adaptive_summary,
     exam_priority_summary,
+    mock_exam_summary,
     upcoming_exams,
     recommended_next_task,
     recent_activity,
@@ -780,6 +781,31 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
             onClick={() => navigate("/dashboard/exam-priorities")}
           >
             View priorities →
+          </BlueprintButton>
+        </BlueprintPanel>
+      )}
+
+      {/* Compact Mock Exams Overview (Phase 8E) */}
+      {mock_exam_summary && (
+        <BlueprintPanel className="p-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-1">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent-text">
+              Mock Exams
+            </p>
+            <p className="text-sm font-semibold text-text-primary">
+              {mock_exam_summary.has_active_attempt
+                ? "Active timed mock exam ready to resume"
+                : mock_exam_summary.completed_count > 0
+                ? `${mock_exam_summary.completed_count} completed · Latest ${mock_exam_summary.latest_marks_percent ?? 0}%`
+                : "Simulate a timed paper grounded in your notes"}
+            </p>
+          </div>
+          <BlueprintButton
+            variant="secondary"
+            size="sm"
+            onClick={() => navigate("/dashboard/mock-exams")}
+          >
+            {mock_exam_summary.has_active_attempt ? "Resume exam →" : "Open mock exams →"}
           </BlueprintButton>
         </BlueprintPanel>
       )}

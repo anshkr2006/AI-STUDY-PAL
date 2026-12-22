@@ -56,6 +56,13 @@ export const DASHBOARD_NAV_ITEMS = [
     comingSoon: false,
   },
   {
+    id: "mock-exams",
+    group: "Practice",
+    label: "Mock Exams",
+    description: "Timed, server-authoritative mock papers grounded in your notes and PYQs.",
+    comingSoon: false,
+  },
+  {
     id: "viva",
     group: "Practice",
     label: "AI Viva",
