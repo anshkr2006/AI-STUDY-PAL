@@ -3,8 +3,8 @@
 > **Purpose:** Portable, self-contained technical handoff so any new AI coding assistant or developer can understand and continue **AI Study Pal V2** immediately without prior chat history.  
 > **Last Updated:** 2026-12-21  
 > **Repository:** `https://github.com/anshkr2006/AI-STUDY-PAL`  
-> **Active Branch:** `feature/exam-priority-engine` (branched from `feature/adaptive-learning-engine` @ `dcfb3c4`)  
-> **Latest Verified Alembic Head:** `4d7e2b9a15c8` (Phase 8D adds zero schema migrations)
+> **Active Branch:** `feature/mock-exam-simulator` (local only, branched from `feature/exam-priority-engine` @ `121f709`)  
+> **Latest Verified Alembic Head:** `5e8f3c1b29d4` (reversible migration verified on SQLite & disposable PostgreSQL 17.12)
 
 ---
 
@@ -108,7 +108,7 @@ AI-Study-Pal-V2-glass-v4/
 14. `3c9f1a8d42e7` `mistake_records`, `mistake_occurrences`, `mistake_retry_sessions` *(Phase 8B)*
 15. `4d7e2b9a15c8` `adaptive_sessions`, `adaptive_session_items` *(Phase 8C)*
 
-**Personal DB Migration Status:** `3c9f1a8d42e7` and `4d7e2b9a15c8` have **NOT** yet been applied to the personal `ai_study_pal_v2` database. Phase 8D requires zero new migrations.
+**Personal DB Migration Status:** `3c9f1a8d42e7` (Phase 8B), `4d7e2b9a15c8` (Phase 8C), and `5e8f3c1b29d4` (Phase 8E) have **NOT** yet been applied to the personal `ai_study_pal_v2` database.
 
 ## 8. API Overview (All Under `/api/*`)
 
@@ -194,15 +194,15 @@ Push-Location frontend; npx playwright test; Pop-Location
 6. Exam config numeric inputs lacked visible labels and marks fields → added `htmlFor` visible labels with units, `total_marks`, `target_marks`, client-side validation, temporary-preview notice, and `?subject_id=&topic=` contextual links.
 7. Phase 8D PDF `Unit 1: Semiconductor Memories / Moore and Mealy Machines` and mobile `"Set exam date for budget"` were confirmed as synthetic capture-script fixture / unmount-reset behavior, not extraction bugs.
 
-## 15. Verified Test Results (Phase 8D.2 Final)
+## 15. Verified Test Results (Phase 8E.1 Final)
 
-- **Backend pytest:** `144 passed, 5 skipped` (includes `test_phase8d2_quality.py` `4/4` covering preposition rejection, original spelling preservation, heading-based context inheritance, adjacent-topic isolation, and 6-subject PDF-only invariants)
-- **Isolated PostgreSQL 17.12 (`study_pal_test_phase8d2`, `psycopg` v3):** `5 passed in 7.21s`
+- **Backend pytest:** `149 passed, 5 skipped (45.74s)` (incl. `test_mock_exams.py` `3/3`, `test_mock_exam_benchmark.py` `2/2` covering 36 cases across 6 subjects)
+- **Isolated PostgreSQL 17.12 (`psycopg` v3):** `5 passed in 31.86s` + `5e8f3c1b29d4` `upgrade → downgrade → re-upgrade` OK
 - **Frontend ESLint:** `0` errors
-- **Frontend Vitest:** `10/10` files, `33/33` tests passed (`12.12s`, includes `route-context-params.test.jsx` `3/3`)
-- **Frontend build:** Passed in `2.99s` (`useRouteContextParams` `0.49 kB`, `ExamPrioritiesSection` `17.34 kB` / `5.43 kB` gzip)
+- **Frontend Vitest:** `11/11` files, `35/35` tests passed (`9.53s`)
+- **Frontend build:** Passed in `1.50s` (`MockExamsSection` `32.70 kB` / `8.41 kB` gzip)
 - **Responsive overflow audit (`320–1920px` × light/dark):** `16/16 OK` (`overflowIssues: []`)
-- **Playwright E2E (all 6 specs × 4 projects):** `28 passed in 7.1m` (`desktop-dark`, `desktop-light`, `mobile-dark`, `mobile-light`)
+- **Full Playwright E2E (all 7 specs × 4 projects):** `32 passed in 8.3m` (`desktop-dark`, `desktop-light`, `mobile-dark`, `mobile-light`)
 - **6-Subject PDF-Only Offline MCQ Benchmark (Phase 8D.2):**
   - `Digital Electronics` (`RAM - Static and Dynamic`): `2` MCQs (`transistors`, `processor`) — zero truncated stems
   - `DBMS` (`Normalization`, prev `[]`): `2` MCQs (`indivisible`, `functional`) via heading-section inheritance

@@ -2,11 +2,16 @@
 
 > **Last Updated:** 2026-12-21  
 > **Active Branch:** `feature/mock-exam-simulator` (local only, branched from `feature/exam-priority-engine` @ `121f7090273b6f35ff692c07d36c46041306f8c4`)  
-> **Latest Completed Phase:** **Phase 8E — Intelligent Mock Exam Simulator & Source-Grounded Examination System**  
+> **Latest Completed Phase:** **Phase 8E.1 — Mock Exam Academic Accuracy, Reliability & UX Upgrade**  
 > **Alembic Head:** `5e8f3c1b29d4` (reversible migration verified on SQLite & disposable PostgreSQL 17.12)  
 > **Personal PostgreSQL Note:** Migrations `3c9f1a8d42e7` (Phase 8B), `4d7e2b9a15c8` (Phase 8C), and `5e8f3c1b29d4` (Phase 8E) have **NOT** been applied to the personal `ai_study_pal_v2` database.
 
-## 1. Latest Completed Work (Phase 8C.2 + 8D + 8D.1 + 8D.2)
+## 1. Latest Completed Work (Phase 8E.1)
+
+- **Descriptive Rubric Calibration (`mock_exam_engine.py`):** Expanded descriptive context (`max_sentences=4/6`) so core definitions aren't clipped (DECA SRAM/DRAM moved naturally from `2.2/4` → `2.72/4`), filtered generic stop-concepts (`data`, `inside`, `made`, `retains`), added dimension marks breakdown, `covered_concepts`, `missing_concepts`, `suggested_improvement`, and `evidence_sufficiency`.
+- **Honest MCQ Labeling (`quiz_generator.py`):** Verbatim cloze questions now display `"Technical cloze (definition/comparison/cause & effect/context)"` instead of `"Applied concept"`.
+- **University Pattern Evidence (`mock_exam_engine.py`):** Added duplicate question detection, objective vs descriptive distribution, and explicit `OR` internal-choice notice.
+- **Exam UX & Results (`MockExamsSection.jsx`):** Non-repeating 5m/1m timer warnings, online/offline save indicators, explicit palette legend (`Ans+Rev`), optional student-initiated fullscreen toggle, Section-wise & Topic-wise breakdown, and `Print / Save PDF`.
 
 - **Offline MCQ Quality Pipeline (`evidence_selector.py`, `quiz_generator.py` — Phase 8D.2):**
   - Replaced stemmed `tokenize_keywords()` distractor pool with `_extract_display_terms()` preserving **original source spelling** (eliminates `"processe"`, `"spontaneou"`, `"cycl"`).
@@ -28,18 +33,17 @@
   - Desktop `15h` vs mobile `"Set exam date for budget"` was caused by component unmount resetting local temporary preview `examDate` state when navigating back.
 - **Portable Context:** Added consolidated [`AI_PROJECT_HANDOFF.md`](./AI_PROJECT_HANDOFF.md) (also copied to Windows Downloads outside Git).
 
-## 2. Latest Verified Test Results (Phase 8D.2)
+## 2. Latest Verified Test Results (Phase 8E.1)
 
 | Suite | Result |
 |---|---|
-| Backend pytest | **`144 passed, 5 skipped`** (incl. `test_phase8d2_quality.py` `4/4`) |
-| Isolated PostgreSQL 17.12 (`study_pal_test_phase8d2`, `psycopg` v3) | **`5 passed in 7.21s`** |
+| Backend pytest | **`149 passed, 5 skipped (45.74s)`** (incl. 36-case benchmark `2/2` & `test_mock_exams.py` `3/3`) |
+| Isolated PostgreSQL 17.12 | **`5 passed in 31.86s`** + `5e8f3c1b29d4` reversibility OK |
 | Frontend ESLint (`npm run lint`) | **Passed (`0` errors)** |
-| Frontend Vitest (`npm test`) | **`10/10` files, `33/33` tests passed (`12.12s`)** |
-| Frontend production build (`npm run build`) | **Passed in `2.99s`** |
+| Frontend Vitest (`npm test`) | **`11/11` files, `35/35` tests passed (`9.53s`)** |
+| Frontend production build (`npm run build`) | **Passed in `1.50s`** (`MockExamsSection` `32.70 kB` / `8.41 kB` gzip) |
 | Responsive overflow audit (`320–1920px` × light/dark) | **`16/16 OK` (`overflowIssues: []`)** |
-| Full Playwright E2E (`mock-exams.spec.js` × 4 projects) | **`4 passed in 1.2m`** (`desktop-dark`, `desktop-light`, `mobile-dark`, `mobile-light`) |
-| Existing Playwright E2E (6 specs × 4 projects, verified at `121f709`) | **`28 passed in 7.1m`** |
+| Full Playwright E2E (all 7 specs × 4 projects) | **`32 passed in 8.3m`** (`desktop-dark`, `desktop-light`, `mobile-dark`, `mobile-light`) |
 
 ## 3. Known Limitations (Honest)
 
