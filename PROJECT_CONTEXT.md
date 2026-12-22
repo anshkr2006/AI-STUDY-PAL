@@ -24,10 +24,10 @@ AI-Study-Pal-V2-glass-v4/
 │   │   ├── __init__.py          # Flask app factory (create_app)
 │   │   ├── config.py            # Environment config (never commit .env)
 │   │   ├── extensions.py        # db, migrate, login_manager, csrf, limiter
-│   │   ├── models/              # SQLAlchemy ORM models (11 domain files)
-│   │   ├── routes/              # Flask blueprints under /api/* (14 files)
-│   │   └── services/            # Pure domain, NLP, RAG, and AI engines (18 files)
-│   ├── migrations/versions/     # 13 non-destructive Alembic revisions
+│   │   ├── models/              # SQLAlchemy ORM models (incl. Mistake, Adaptive, MockExam)
+│   │   ├── routes/              # Flask blueprints under /api/* (incl. /api/exam-priority, /api/mock-exams)
+│   │   └── services/            # Pure domain, NLP, RAG, and AI engines (incl. academic_answer_evaluator, mock_exam_engine)
+│   ├── migrations/versions/     # 16 non-destructive Alembic revisions (head: 5e8f3c1b29d4)
 │   ├── tests/                   # Pytest unit, regression, Postgres integration & e2e_server.py
 │   └── run.py                   # Dev server entrypoint (http://127.0.0.1:5000)
 ├── frontend/

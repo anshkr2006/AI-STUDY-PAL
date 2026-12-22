@@ -4,10 +4,11 @@ Use this card to orient any new AI coding assistant in under 60 seconds without 
 
 ## Where You Are
 - **Repository:** `AI-Study-Pal-V2-glass-v4` (`https://github.com/anshkr2006/AI-STUDY-PAL.git`)
-- **Active Branch:** `feature/mock-exam-simulator` (local only, branched from `feature/exam-priority-engine` @ `121f709`)
-- **Latest Completed Phase:** **Phase 8E.2 — Semantic Answer Evaluation, Academic Reliability & Handoff Sync**
+- **Active Branch:** `feature/mock-exam-simulator` (branched from `feature/exam-priority-engine` @ `121f709`)
+- **Latest Completed Phase:** **Phase 8E.3 — Final Evidence Correction, Documentation Audit & Safe GitHub Backup**
+- **Next Planned Phase:** **Phase 8F — Personalized Exam Readiness and Learning Insights**
 - **Alembic Head:** `5e8f3c1b29d4` (16 migrations; personal `ai_study_pal_v2` DB has **not** been migrated to `3c9f1a8d42e7`, `4d7e2b9a15c8`, or `5e8f3c1b29d4`)
-- **Verified Results:** Backend `151 passed, 6 skipped (22.46s)`, 9-subject evaluator benchmark `2/2` (0 ordering violations, 0 contradiction false pos/neg), PostgreSQL 17.12 **`6 passed (8.14s)`** (incl. concurrent mock-exam submit), ESLint `0` errors, Vitest `11/11` (`35/35`), build OK (`1.50s`), full Playwright E2E **all 32 tests passed (`6.7m`)**, overflow audit `16/16 OK`.
+- **Verified Results:** Backend `151 passed, 6 skipped (22.54s)`, 9-subject evaluator benchmark `2/2` (`54` core + `4` targeted = `58` evaluated cases, 0 ordering violations, 0 contradiction false pos/neg), PostgreSQL 17.12 **`6 passed (5.85s)`** (incl. concurrent mock-exam submit), ESLint `0` errors, Vitest `11/11` (`35/35`, `4.90s`), build OK (`835ms`), Playwright E2E `mock-exams.spec.js` **`4 passed (51.7s)`** (full 32-test 7-spec suite passed in `6.7m` in Phase 8E.2).
 
 ## Must Preserve
 - Personal `ai_study_pal_v2` PostgreSQL database, private PDFs, and `.env` (never read/print/commit secrets).

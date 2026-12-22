@@ -176,4 +176,4 @@ Push-Location frontend; npx playwright test; Pop-Location
 - **Offline heuristics:** `academic_answer_evaluator.py` is deterministic and conservative; it is not a substitute for human or consented LLM grading on complex multi-step derivations.
 - **No background scheduler:** Expired mock exam attempts finalize lazily and idempotently on subsequent read/write access using server UTC timestamps.
 - **Internal choices (`OR`):** Detected and reported in `analyze_university_pattern()`; automatic optional-choice branching during exam execution is not yet simulated.
-- **Next planned phase:** **Phase 8F** (do **not** start until explicitly requested; read `AGENTS.md`, `AI_HANDOFF.md`, `CURRENT_STATUS.md`, and this file first).
+- **Next planned phase:** **Phase 8F — Personalized Exam Readiness and Learning Insights** (do **not** start until explicitly requested; read `AGENTS.md`, `AI_HANDOFF.md`, `CURRENT_STATUS.md`, and this file first).

@@ -8,21 +8,20 @@
 - **Phase 5 / 5.2:** Streaming RAG AI Mentor (`gemini-3.5-flash-lite`), multi-turn history, stop/retry/continue, Markdown/KaTeX, quotas (`50`/`450`).
 - **Phase 6 / 6.1:** Centralized topic matching, shared `ai_quota.py`, Gemini opt-in controls across Quiz/Viva/Revision, PYQ disambiguation, Planner exam-day exclusion, Syllabus accordions, theme contrast fixes, Mentor source labels.
 - **Phase 7A / 7A.1:** `DayNightToggle`, `NewtonCradleLoader`, `EyeFollow`, `DynamicIslandNav`, pre-mount dark flash fix, unified mastery classification (`MIN_QUESTIONS_FOR_STRONG = 3`), E2E login selector fix.
-- **Phase 7B.1:** Deformable SVG `TaffyUploadButton` integrated into `UploadDocumentModal`.
-- **Phase 7B.2:** Content-aware `evidence_selector.py` across Viva & Smart Revision, mobile AI Mentor composer placeholder fix, 16 unseen-subject regression tests.
+- **Phase 7B.1 / 7B.2:** Deformable SVG `TaffyUploadButton` (live XHR `%`), content-aware `evidence_selector.py`, unclipped mobile AI Mentor composer.
+- **Phase 7C–7E.2:** Complete Blueprint drafting-paper design system across Landing, Auth, Dashboard, and all internal modules; verified connected workflows.
+- **Phase 8A / 8A.1:** Academic intelligence & accuracy engine, distractor locality, empty-retrieval fixes.
+- **Phase 8B / 8B.1 / 8B.2:** Intelligent Mistake Notebook (migration `3c9f1a8d42e7`), retry sessions, Smart Revision linking.
+- **Phase 8C / 8C.1 / 8C.2:** Adaptive Learning Engine (migration `4d7e2b9a15c8`), PDF-only automatic adaptive generation, syllabus line-boundary segmentation fix.
+- **Phase 8D / 8D.1 / 8D.2:** Intelligent Exam Priority Engine (`/api/exam-priority/*`), labeled preview configuration, cross-module `?subject_id=&topic=` navigation (`useRouteContextParams.js`), original-spelling MCQ display tokens & heading-context inheritance.
+- **Phase 8E / 8E.1 / 8E.2 / 8E.3:** Intelligent Mock Exam Simulator (migration `5e8f3c1b29d4`), 5 modes, server-authoritative UTC timer, strict active-exam privacy, shared `academic_answer_evaluator.py`, real PostgreSQL 17 concurrency, and 9-subject benchmark.
 
-## Planned / Future Improvements
+## Planned Next Phase
 
-### Planned Next Phase
-- **Phase 8B — Intelligent Mistake Notebook:** Track recurring mistakes from quizzes and Viva sessions, cluster error patterns by concept, surface targeted remedial flashcards, and link straight to source lecture notes.
+- **Phase 8F — Personalized Exam Readiness and Learning Insights:** Cross-module readiness synthesis, longitudinal progress insights, and targeted exam-prep recommendations built on top of the verified Mistake Notebook, Adaptive Practice, Exam Priority, and Mock Exam data.
 
-### Near-Term Polish
-1. **Clause-scoped Viva negation & balanced multi-concept excerpts:** Improve offline `viva_engine.py` so comparative topics (e.g., SRAM vs DRAM) retrieve balanced excerpts covering both concepts and avoid false contradiction penalties.
-2. **Retire transitional light-theme CSS overrides:** Replace remaining legacy `.bg-slate-900` / `.text-white` utility usages with semantic theme tokens so transitional rules in `frontend/src/index.css` can be removed cleanly.
-3. **Permanent Taffy Vitest/Playwright unit coverage:** Add lightweight unit tests for `buildTaffyPath` / reduced-motion states and `evidence_selector.py` edge cases as new document types arise.
+## Near-Term & Optional Future Polish
 
-### Medium-Term Enhancements
-4. **GitHub branch consolidation (user-approved):** Review, merge verified feature branches into `v2-development` (or `main`), and archive obsolete local checkpoints only with explicit user confirmation.
-5. **Drag-and-drop visual highlight zone:** Pair `TaffyUploadButton` with an enhanced visual drop-zone cue in `UploadDocumentModal`.
-6. **Expanded solved-PYQ parsing:** Handle multi-column and numbered `Ans (i)` / `(a)` sub-answer structures inside uploaded solved papers.
-7. **Deployment readiness (optional):** Production WSGI config, environment validation checklist, HTTPS cookie flags, and automated CI running pytest + ESLint + Vitest + build + Playwright.
+1. **Apply pending personal DB migrations (`3c9f1a8d42e7`, `4d7e2b9a15c8`, `5e8f3c1b29d4`)** to `ai_study_pal_v2` only after a verified backup and explicit user confirmation.
+2. **Optional-choice (`OR`) branching execution** inside `MockExamsSection` (currently detected and reported in `analyze_university_pattern()`).
+3. **GitHub branch consolidation (user-approved):** Merge verified feature branches when explicitly requested.
