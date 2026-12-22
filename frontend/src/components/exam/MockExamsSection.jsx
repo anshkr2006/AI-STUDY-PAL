@@ -83,6 +83,16 @@ export function MockExamsSection() {
   const [timerWarning, setTimerWarning] = useState("");
   const warned5mRef = useRef(false);
   const warned1mRef = useRef(false);
+
+  // Signal active timed examination so Corner Swing transition is bypassed during exam flow
+  useEffect(() => {
+    if (typeof document === "undefined") return undefined;
+    const isActive = detail?.attempt?.status === "in_progress";
+    document.body.dataset.mockExamActive = isActive ? "1" : "0";
+    return () => {
+      document.body.dataset.mockExamActive = "0";
+    };
+  }, [detail?.attempt?.status]);
   const [showSubmitModal, setShowSubmitModal] = useState(false);
   const [paletteOpenMobile, setPaletteOpenMobile] = useState(false);
   const [remainingSeconds, setRemainingSeconds] = useState(null);

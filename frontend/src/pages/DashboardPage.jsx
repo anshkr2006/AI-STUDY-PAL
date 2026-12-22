@@ -1,7 +1,7 @@
-import { AnimatePresence, m } from "framer-motion";
 import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { getAnalyticsOverview } from "../api/analytics";
+import { CornerSwingTransition } from "../components/blueprint/CornerSwingTransition";
 import { AnalyticsOverview } from "../components/dashboard/AnalyticsOverview";
 import { ComingSoonPanel } from "../components/dashboard/ComingSoonPanel";
 import { DashboardHeader } from "../components/dashboard/DashboardHeader";
@@ -9,7 +9,6 @@ import { Sidebar } from "../components/dashboard/Sidebar";
 import { Skeleton } from "../components/ui";
 import { DASHBOARD_NAV_ITEMS } from "../config/navigation";
 import { useAuth } from "../context/AuthContext";
-import { pageTransition } from "../lib/motion";
 
 const MaterialsSection = lazy(() =>
   import("../components/materials/MaterialsSection").then((m) => ({
@@ -317,69 +316,68 @@ export function DashboardPage() {
           isLoggingOut={isLoggingOut}
         />
 
-        <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8">
-          <AnimatePresence mode="wait">
-            <m.div
-              key={activeItem.id}
-              initial={pageTransition.initial}
-              animate={pageTransition.animate}
-              exit={pageTransition.exit}
-              className="mx-auto max-w-6xl space-y-6"
-            >
-            <Suspense fallback={<SectionFallback />}>
-              {activeItem.id === "subjects" ? (
-              <SubjectsSection
-                selectedSubjectId={subjectId || null}
-                onClearSelectedSubject={() => {
-                  if (subjectId) {
-                    navigate("/dashboard/subjects", { replace: true });
-                  }
-                }}
-                onSubjectsChanged={fetchOverviewAnalytics}
-              />
-            ) : activeItem.id === "materials" ? (
-              <MaterialsSection />
-            ) : activeItem.id === "syllabus" ? (
-              <SyllabusAnalyzerSection />
-            ) : activeItem.id === "pyq" ? (
-              <PyqAnalyzerSection />
-            ) : activeItem.id === "mentor" ? (
-              <MentorSection />
-            ) : activeItem.id === "quizzes" ? (
-              <QuizzesSection />
-            ) : activeItem.id === "adaptive" ? (
-              <AdaptivePracticeSection />
-            ) : activeItem.id === "mistakes" ? (
-              <MistakeNotebookSection />
-            ) : activeItem.id === "mock-exams" ? (
-              <MockExamsSection />
-            ) : activeItem.id === "exam-priorities" ? (
-              <ExamPrioritiesSection />
-            ) : activeItem.id === "planner" ? (
-              <PlannerSection />
-            ) : activeItem.id === "viva" ? (
-              <VivaSection />
-            ) : activeItem.id === "revision" ? (
-              <RevisionSection />
-            ) : activeItem.id === "settings" ? (
-              <SettingsSection />
-            ) : activeItem.comingSoon ? (
-              <ComingSoonPanel
-                item={activeItem}
-                onReturnToOverview={() => handleSelectNav("overview")}
-              />
-            ) : (
-              <AnalyticsOverview
-                user={user}
-                data={analyticsData}
-                isLoading={overviewLoading}
-                error={overviewError}
-                onRefresh={fetchOverviewAnalytics}
-              />
-            )}
-            </Suspense>
-            </m.div>
-          </AnimatePresence>
+        <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8 overflow-x-clip">
+          <CornerSwingTransition routeKey={activeItem.id}>
+            {(displayedNavId) => {
+              const displayedItem =
+                DASHBOARD_NAV_ITEMS.find((item) => item.id === displayedNavId) ||
+                activeItem;
+              return (
+                <Suspense fallback={<SectionFallback />}>
+                  {displayedNavId === "subjects" ? (
+                    <SubjectsSection
+                      selectedSubjectId={subjectId || null}
+                      onClearSelectedSubject={() => {
+                        if (subjectId) {
+                          navigate("/dashboard/subjects", { replace: true });
+                        }
+                      }}
+                      onSubjectsChanged={fetchOverviewAnalytics}
+                    />
+                  ) : displayedNavId === "materials" ? (
+                    <MaterialsSection />
+                  ) : displayedNavId === "syllabus" ? (
+                    <SyllabusAnalyzerSection />
+                  ) : displayedNavId === "pyq" ? (
+                    <PyqAnalyzerSection />
+                  ) : displayedNavId === "mentor" ? (
+                    <MentorSection />
+                  ) : displayedNavId === "quizzes" ? (
+                    <QuizzesSection />
+                  ) : displayedNavId === "adaptive" ? (
+                    <AdaptivePracticeSection />
+                  ) : displayedNavId === "mistakes" ? (
+                    <MistakeNotebookSection />
+                  ) : displayedNavId === "mock-exams" ? (
+                    <MockExamsSection />
+                  ) : displayedNavId === "exam-priorities" ? (
+                    <ExamPrioritiesSection />
+                  ) : displayedNavId === "planner" ? (
+                    <PlannerSection />
+                  ) : displayedNavId === "viva" ? (
+                    <VivaSection />
+                  ) : displayedNavId === "revision" ? (
+                    <RevisionSection />
+                  ) : displayedNavId === "settings" ? (
+                    <SettingsSection />
+                  ) : displayedItem.comingSoon ? (
+                    <ComingSoonPanel
+                      item={displayedItem}
+                      onReturnToOverview={() => handleSelectNav("overview")}
+                    />
+                  ) : (
+                    <AnalyticsOverview
+                      user={user}
+                      data={analyticsData}
+                      isLoading={overviewLoading}
+                      error={overviewError}
+                      onRefresh={fetchOverviewAnalytics}
+                    />
+                  )}
+                </Suspense>
+              );
+            }}
+          </CornerSwingTransition>
         </main>
       </div>
     </div>

@@ -342,3 +342,75 @@ html[data-theme="light"] .border-slate-800\/80,
 html[data-theme="light"] .border-slate-700 {
   border-color: var(--border);
 }
+
+/* ========================================================================
+   Phase 8F.2 — Corner Swing Dashboard Content Transition (Reference #14)
+   Scoped solely to `.dashboard-swing-stage` so Sidebar & Header stay static.
+   ======================================================================== */
+html.dashboard-swing-active {
+  view-transition-name: none;
+}
+
+html.dashboard-swing-active .dashboard-swing-stage {
+  view-transition-name: dashboard-content;
+}
+
+::view-transition-group(dashboard-content) {
+  overflow: hidden;
+  border-radius: 1rem;
+  isolation: isolate;
+}
+
+::view-transition-old(dashboard-content) {
+  transform-origin: 0% 0%;
+  z-index: 2;
+  will-change: transform, opacity;
+  box-shadow: 16px 24px 48px rgba(7, 17, 42, 0.22);
+  animation: corner-swing-out 540ms cubic-bezier(0.76, 0, 0.24, 1) forwards;
+}
+
+::view-transition-new(dashboard-content) {
+  transform-origin: 50% 50%;
+  z-index: 1;
+  will-change: transform, opacity;
+  animation: corner-swing-in 540ms cubic-bezier(0.76, 0, 0.24, 1) forwards;
+}
+
+@keyframes corner-swing-out {
+  0% {
+    transform: rotate(0deg) translateZ(0);
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(94deg) translateZ(0);
+    opacity: 0;
+  }
+}
+
+@keyframes corner-swing-in {
+  0% {
+    transform: scale(0.985) translateZ(0);
+    opacity: 0.92;
+  }
+  100% {
+    transform: scale(1) translateZ(0);
+    opacity: 1;
+  }
+}
+
+@media (max-width: 767px) {
+  ::view-transition-old(dashboard-content),
+  ::view-transition-new(dashboard-content) {
+    animation-duration: 400ms;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(dashboard-content),
+  ::view-transition-new(dashboard-content) {
+    animation: none !important;
+  }
+}
