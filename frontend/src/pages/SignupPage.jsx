@@ -3,7 +3,9 @@ import { Link, useNavigate } from "react-router-dom";
 import { AuthLayout } from "../components/AuthLayout";
 import { FormField } from "../components/FormField";
 import { PasswordField } from "../components/PasswordField";
+import { PasswordStrengthMeter } from "../components/PasswordStrengthMeter";
 import { useAuth } from "../context/AuthContext";
+import { loadPasswordEstimator } from "../utils/passwordStrength";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -157,21 +159,31 @@ export function SignupPage() {
           error={emailError}
         />
 
-        <PasswordField
-          id="signup-password"
-          name="password"
-          label="Password"
-          value={values.password}
-          onChange={handleChange("password")}
-          onBlur={handleBlur("password")}
-          autoComplete="new-password"
-          placeholder="Create a strong password"
-          hint="Must be at least 8 characters."
-          minLength={8}
-          enterKeyHint="done"
-          required
-          error={passwordError}
-        />
+        <div>
+          <PasswordField
+            id="signup-password"
+            name="password"
+            label="Password"
+            value={values.password}
+            onChange={handleChange("password")}
+            onBlur={handleBlur("password")}
+            onFocus={() => loadPasswordEstimator().catch(() => {})}
+            autoComplete="new-password"
+            placeholder="Create a strong password"
+            hint="Must be at least 8 characters."
+            describedByIds="signup-password-strength"
+            minLength={8}
+            enterKeyHint="done"
+            required
+            error={passwordError}
+          />
+          <PasswordStrengthMeter
+            id="signup-password-strength"
+            password={values.password}
+            userContext={{ name: values.name, email: values.email }}
+            minLength={8}
+          />
+        </div>
 
         <button
           type="submit"

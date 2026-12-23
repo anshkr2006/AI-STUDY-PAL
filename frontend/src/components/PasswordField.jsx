@@ -8,10 +8,12 @@ export function PasswordField({
   value,
   onChange,
   onBlur,
+  onFocus,
   autoComplete,
   placeholder,
   hint,
   error,
+  describedByIds,
   required = false,
   minLength,
   enterKeyHint,
@@ -20,7 +22,8 @@ export function PasswordField({
 
   const hintId = hint ? `${id}-hint` : null;
   const errorId = error ? `${id}-error` : null;
-  const describedBy = [hintId, errorId].filter(Boolean).join(" ") || undefined;
+  const describedBy =
+    [hintId, describedByIds, errorId].filter(Boolean).join(" ") || undefined;
 
   return (
     <div className="space-y-1.5">
@@ -45,6 +48,7 @@ export function PasswordField({
           value={value}
           onChange={onChange}
           onBlur={onBlur}
+          onFocus={onFocus}
           autoComplete={autoComplete}
           placeholder={placeholder}
           required={required}
