@@ -60,6 +60,11 @@ const RevisionSection = lazy(() =>
     default: m.RevisionSection,
   }))
 );
+const ReadinessSection = lazy(() =>
+  import("../components/readiness/ReadinessSection").then((m) => ({
+    default: m.ReadinessSection,
+  }))
+);
 const SettingsSection = lazy(() =>
   import("../components/settings/SettingsSection").then((m) => ({
     default: m.SettingsSection,
@@ -110,6 +115,7 @@ export function DashboardPage() {
   const isMockExamsRoute = location.pathname.startsWith("/dashboard/mock-exams");
   const isExamPrioritiesRoute = location.pathname.startsWith("/dashboard/exam-priorities");
   const isPlannerRoute = location.pathname.startsWith("/dashboard/planner");
+  const isReadinessRoute = location.pathname.startsWith("/dashboard/readiness");
   const isVivaRoute = location.pathname.startsWith("/dashboard/viva");
   const isRevisionRoute = location.pathname.startsWith("/dashboard/revision");
   const isSettingsRoute = location.pathname.startsWith("/dashboard/settings");
@@ -137,6 +143,8 @@ export function DashboardPage() {
       ? "exam-priorities"
       : isPlannerRoute
       ? "planner"
+      : isReadinessRoute
+      ? "readiness"
       : isVivaRoute
       ? "viva"
       : isRevisionRoute
@@ -194,6 +202,8 @@ export function DashboardPage() {
       setActiveNavId("exam-priorities");
     } else if (location.pathname.startsWith("/dashboard/planner")) {
       setActiveNavId("planner");
+    } else if (location.pathname.startsWith("/dashboard/readiness")) {
+      setActiveNavId("readiness");
     } else if (location.pathname.startsWith("/dashboard/viva")) {
       setActiveNavId("viva");
     } else if (location.pathname.startsWith("/dashboard/revision")) {
@@ -214,6 +224,7 @@ export function DashboardPage() {
           "mock-exams",
           "exam-priorities",
           "planner",
+          "readiness",
           "viva",
           "revision",
           "settings",
@@ -271,6 +282,8 @@ export function DashboardPage() {
       navigate("/dashboard/exam-priorities");
     } else if (id === "planner") {
       navigate("/dashboard/planner");
+    } else if (id === "readiness") {
+      navigate("/dashboard/readiness");
     } else if (id === "viva") {
       navigate("/dashboard/viva");
     } else if (id === "revision") {
@@ -354,6 +367,8 @@ export function DashboardPage() {
                     <ExamPrioritiesSection />
                   ) : displayedNavId === "planner" ? (
                     <PlannerSection />
+                  ) : displayedNavId === "readiness" ? (
+                    <ReadinessSection />
                   ) : displayedNavId === "viva" ? (
                     <VivaSection />
                   ) : displayedNavId === "revision" ? (

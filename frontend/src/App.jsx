@@ -135,6 +135,14 @@ function App() {
                   }
                 />
                 <Route
+                  path="/dashboard/readiness"
+                  element={
+                    <ProtectedRoute>
+                      <DashboardPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
                   path="/dashboard/subjects"
                   element={
                     <ProtectedRoute>

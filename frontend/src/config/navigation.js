@@ -7,6 +7,13 @@ export const DASHBOARD_NAV_ITEMS = [
     comingSoon: false,
   },
   {
+    id: "readiness",
+    group: "Overview",
+    label: "Exam Readiness",
+    description: "Check your preparation for the selected subject and focus on what needs attention.",
+    comingSoon: false,
+  },
+  {
     id: "subjects",
     group: "Library",
     label: "My Subjects",

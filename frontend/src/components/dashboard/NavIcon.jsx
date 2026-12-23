@@ -3,6 +3,7 @@ import {
   BookOpenCheck,
   Brain,
   CalendarDays,
+  ClipboardCheck,
   Clock,
   Compass,
   FileQuestion,
@@ -18,6 +19,7 @@ import {
 
 const ICON_MAP = {
   overview: LayoutDashboard,
+  readiness: ClipboardCheck,
   subjects: BookOpen,
   materials: FileText,
   syllabus: ScanSearch,

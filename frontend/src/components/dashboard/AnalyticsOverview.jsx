@@ -13,6 +13,7 @@ import {
 import { AnimatedNumber, Skeleton } from "../ui";
 import { EmptyStateCard } from "./EmptyStateCard";
 import { NavIcon } from "./NavIcon";
+import { ReadinessSummaryCard } from "../readiness/ReadinessSummaryCard";
 
 function getGreetingPrefix() {
   const hour = new Date().getHours();
@@ -809,6 +810,9 @@ export function AnalyticsOverview({ user, data, isLoading, error, onRefresh }) {
           </BlueprintButton>
         </BlueprintPanel>
       )}
+
+      {/* Compact Exam Readiness Summary (Phase 8F.3) */}
+      <ReadinessSummaryCard subjectProgress={subject_progress} />
 
       {/* Compact Personalized Practice Overview (Phase 8C) */}
       {adaptive_summary &&
