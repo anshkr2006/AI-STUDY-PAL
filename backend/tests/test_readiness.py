@@ -996,8 +996,143 @@ def test_recommendations_safe_encoding_and_insights_bounds(app):
         act = r_mist["recommended_action"]
         assert act["type"] == "review_mistakes"
         assert "Gray+Code+%26+Logic" in act["route"]
+        assert act["reason"] == "You have 1 unresolved mistake in this topic."
         assert len(r_mist["learning_insights"]) <= 5
         ids = [i["id"] for i in r_mist["learning_insights"]]
         assert len(ids) == len(set(ids))
+
+
+def test_phase8f4a_topic_scoped_next_action_trend_wording_and_cross_subject_isolation(app):
+    """Verify topic-level Next Action mistake counts, Observed trend wording, 15-topic DECA math, and identical-topic cross-subject isolation."""
+    with app.app_context():
+        u = _create_user("p8f4a@test.edu")
+        deca = _create_subject(u.id, "Digital Electronics and Computer Architecture")
+        other = _create_subject(u.id, "Computer Organization")
+
+        topics15 = [
+            "Number Systems", "Boolean Algebra", "Logic Gates", "Karnaugh Maps",
+            "Combinational Circuits", "Multiplexers", "Decoders", "Flip-Flops",
+            "Registers", "Counters", "RAM - Static and Dynamic", "ROM",
+            "Gray Code Conversion", "Instruction Sets", "CPU Architecture",
+        ]
+        _add_syllabus(u.id, deca.id, [(t, "covered", 0.9) for t in topics15])
+        _add_syllabus(u.id, other.id, [("CPU Architecture", "covered", 0.9)])
+        t0 = datetime(2026, 12, 20, 10, 0, tzinfo=timezone.utc)
+
+        def run_q(subj_id, topic, total, correct, diff="medium", dt=t0):
+            pairs = []
+            for i in range(total):
+                q = _add_question(u.id, subj_id, topic, f"{subj_id}:{topic}:{diff}:{i}?")
+                ok = i < correct
+                pairs.append((q, 0 if ok else 1, ok))
+            att = _add_quiz_attempt(u.id, subj_id, topic, pairs, submitted_at=dt)
+            att.difficulty = diff
+            record_quiz_attempt_mistakes(att)
+
+        # 4 Strong (13/14)
+        run_q(deca.id, "Number Systems", 3, 3)
+        run_q(deca.id, "Boolean Algebra", 3, 3)
+        run_q(deca.id, "Logic Gates", 3, 3)
+        run_q(deca.id, "RAM - Static and Dynamic", 2, 1, diff="easy", dt=t0)
+        run_q(deca.id, "RAM - Static and Dynamic", 2, 2, diff="easy", dt=t0 + timedelta(minutes=10))
+        # 3 Developing (7/9)
+        run_q(deca.id, "Multiplexers", 4, 3)
+        run_q(deca.id, "Decoders", 3, 2)
+        run_q(deca.id, "Flip-Flops", 2, 2)
+        # 2 Weak (2/7) + RAM 3/3 medium => 24/32 = 75.0% and 8 mistakes!
+        run_q(deca.id, "RAM - Static and Dynamic", 3, 3, diff="medium", dt=t0 + timedelta(minutes=20))
+        run_q(deca.id, "Karnaugh Maps", 4, 1)
+        run_q(deca.id, "Gray Code Conversion", 3, 1)
+
+        # Identical topic in other subject must NOT bleed into DECA
+        run_q(other.id, "CPU Architecture", 3, 3)
+        db.session.commit()
+
+        r_deca = compute_subject_readiness(u.id, deca.id, now=t0 + timedelta(hours=1))
+        assert r_deca["assessment_breadth"]["assessed_syllabus_topics"] == 9
+        assert r_deca["assessment_breadth"]["total_syllabus_topics"] == 15
+        assert r_deca["assessment_breadth"]["assessed_percent"] == 60.0
+        assert r_deca["practice_evidence"]["correct_count"] == 24
+        assert r_deca["practice_evidence"]["answered_count"] == 32
+        assert r_deca["practice_evidence"]["answered_accuracy_percent"] == 75.0
+        assert r_deca["mistakes_summary"]["unresolved"] == 8
+
+        cpu_deca = next(t for t in r_deca["topic_mastery"]["topics"] if t["canonical_topic"] == "CPU Architecture")
+        assert cpu_deca["answered_count"] == 0
+        assert cpu_deca["mastery_status"] == "untested"
+
+        # Next Action recommends Karnaugh Maps with topic-level 3 AND subject-wide 8
+        act = r_deca["recommended_action"]
+        assert act["topic"] == "Karnaugh Maps"
+        assert act["reason"] == "You have 3 unresolved mistakes in this topic (8 across this subject)."
+        assert act["evidence"]["topic_unresolved"] == 3
+        assert act["evidence"]["subject_unresolved"] == 8
+
+        # Observed (not Verified) improvement wording
+        trend_insight = next(i for i in r_deca["learning_insights"] if i["id"] == "verified_learning_improvement")
+        assert trend_insight["title"] == "Observed improvement in RAM - Static and Dynamic"
+
+
+def test_analytics_overview_canonicalizes_topic_aliases_preserving_quiz_only_scope(app, client):
+    """Verify Dashboard analytics merges supported aliases/case/whitespace via topic_matcher without merging unrelated topics or leaking adaptive scores."""
+    with app.app_context():
+        u = _create_user("alias_dash@test.edu")
+        s = _create_subject(u.id, "DECA")
+        s2 = _create_subject(u.id, "Digital Logic")
+        _add_syllabus(u.id, s.id, [("Karnaugh Maps", "covered", 0.9), ("Multiplexers", "covered", 0.8)])
+        _add_syllabus(u.id, s2.id, [("Karnaugh Map", "covered", 0.9)])
+
+        q1 = _add_question(u.id, s.id, "Karnaugh Maps", "Q1?")
+        q2 = _add_question(u.id, s.id, "karnaugh   maps", "Q2?")
+        _add_quiz_attempt(u.id, s.id, "Karnaugh Maps", [(q1, 1, False)])
+        _add_quiz_attempt(u.id, s.id, "karnaugh   maps", [(q2, 0, True)])
+
+        # Singular "Karnaugh Map" + "K-Map" alias in s2
+        qk1 = _add_question(u.id, s2.id, "Karnaugh Map", "QK1?")
+        qk2 = _add_question(u.id, s2.id, "K-Map", "QK2?")
+        _add_quiz_attempt(u.id, s2.id, "Karnaugh Map", [(qk1, 1, False)])
+        _add_quiz_attempt(u.id, s2.id, "K-Map", [(qk2, 1, False)])
+
+        # Unrelated topic must stay separate
+        qm = _add_question(u.id, s.id, "Multiplexers", "QM?")
+        _add_quiz_attempt(u.id, s.id, "Multiplexers", [(qm, 0, True)])
+
+        # Non-retry adaptive session (100%) must NOT inflate Dashboard quiz_accuracy
+        sess = AdaptiveSession(
+            user_id=u.id, subject_id=s.id, focus_topic="Multiplexers",
+            requested_count=1, actual_count=1, status="completed",
+        )
+        db.session.add(sess)
+        db.session.flush()
+        db.session.add(AdaptiveSessionItem(
+            session_id=sess.id, subject_id=s.id, canonical_topic="Multiplexers",
+            order_index=0, question_text="QAd?", options=["A", "B"], correct_index=0,
+            selected_index=0, is_correct=True, is_identical_retry=False,
+            fingerprint="fp_ad_mux", submitted_at=datetime.now(timezone.utc),
+        ))
+        db.session.commit()
+        sid = s.id
+
+    _login(client, "alias_dash@test.edu")
+    resp = client.get("/api/analytics/overview")
+    assert resp.status_code == 200
+    data = resp.get_json()
+
+    # Case/whitespace variants merged into 1 canonical "Karnaugh Maps" weak concept (1/2 = 50.0%)
+    kmap_s1 = [c for c in data["weak_concepts"] if c["subject_id"] == sid and "karnaugh" in c["topic_name"].lower()]
+    assert len(kmap_s1) == 1
+    assert kmap_s1[0]["topic_name"] == "Karnaugh Maps"
+    assert kmap_s1[0]["total_questions"] == 2
+    assert kmap_s1[0]["accuracy_percent"] == 50.0
+
+    # K-Map scores 0.717 (< 0.72 auto_threshold) against "Karnaugh Map" so it is not silently auto-merged
+    kmap_s2 = [c for c in data["weak_concepts"] if c["subject_id"] != sid]
+    assert {c["topic_name"] for c in kmap_s2} == {"Karnaugh Map", "K-Map"}
+
+    # Quiz-only accuracy on DECA: 2/3 = 66.7% (excludes adaptive 1/1)
+    subj_row = next(r for r in data["subject_progress"] if r["id"] == sid)
+    assert subj_row["quiz_accuracy"] == 66.7
+
+
 
 
