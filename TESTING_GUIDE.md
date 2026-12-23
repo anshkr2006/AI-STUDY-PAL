@@ -73,12 +73,13 @@ Projects in `frontend/playwright.config.js`: `desktop-dark`, `desktop-light`, `m
 
 > Note: When recording full-motion animation videos (`DayNightToggle`, `EyeFollow`, `DynamicIslandNav`, `NewtonCradleLoader`, `TaffyUploadButton`), create a temporary spec overriding `reducedMotion: "no-preference"`, save outputs outside Git (e.g., Windows Downloads), and remove the temporary spec before committing.
 
-## 7. Latest Verified Results (`feature/exam-readiness-insights` — Phase 8F.2 + Corner Swing)
+## 7. Latest Verified Results (`feature/exam-readiness-insights` — Phase 8F Final)
 
 | Suite | Result |
 |---|---|
-| Focused Readiness & Insights (`tests/test_readiness.py`) | `20 passed in 5.53s` (isolated SQLite; zero-write, O(1) scaling, & privacy checks) |
-| Full Backend pytest (`pytest -q`) | `171 passed, 6 skipped in 40.36s` (`STUDY_PAL_TEST_POSTGRES_URL` unset) |
-| Isolated PostgreSQL 17.12 (`Phase 8E.3`) | `6 passed in 5.85s` (not re-run in Phase 8F.1–8F.2) |
-| Frontend ESLint / Vitest / Build | `0` errors / `12/12` (`38/38`, `9.57s`) / `863ms` |
-| Full Playwright E2E (all 8 specs × 4 projects) | `36 passed in 6.2m` (`desktop-dark`, `desktop-light`, `mobile-dark`, `mobile-light`) |
+| Focused Readiness & Topic Identity (`tests/test_readiness.py`) | `22 passed in 19.32s` (isolated SQLite; zero-write, O(1) scaling, alias canonicalization, & privacy checks) |
+| Full Backend pytest (`pytest -q`) | `173 passed, 6 skipped in 62.48s` (`STUDY_PAL_TEST_POSTGRES_URL` unset) |
+| Isolated PostgreSQL 17.12 (`Phase 8E.3`) | `6 passed in 5.85s` (not re-run in Phase 8F) |
+| Frontend ESLint / Vitest / Build | `0` errors / `13/13` (`44/44`, `12.08s`) / `2.27s` |
+| Complete Playwright E2E (all 9 specs × 4 projects = 40 tests) | `40 passed in 7.8m` (`desktop-dark`, `desktop-light`, `mobile-dark`, `mobile-light`) |
+| Chronological Stages 0–5 & 320/390px Bounding Box Check | `6/6` stages passed (`scrollWidth <= innerWidth` & CTA inside card) |

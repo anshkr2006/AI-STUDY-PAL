@@ -1,12 +1,17 @@
 # AI Study Pal V2 — Current Status
 
-> **Last Updated:** 2026-12-22  
-> **Active Branch:** `feature/exam-readiness-insights` (branched from `feature/mock-exam-simulator` @ `631409c8239cf34404f2c0c8b89b146aec75696f`)  
-> **Latest Completed Phase:** **Phase 8F.2 — Personalized Learning Insights + Corner Swing Transition**  
-> **Alembic Head:** `5e8f3c1b29d4` (16 migrations; no new migration required for Phase 8F.1–8F.2)  
-> **Personal PostgreSQL Note:** Migrations `3c9f1a8d42e7` (Phase 8B), `4d7e2b9a15c8` (Phase 8C), and `5e8f3c1b29d4` (Phase 8E) have **NOT** been applied to the personal `ai_study_pal_v2` database.
+> **Last Updated:** 2026-12-23  
+> **Active Branch:** `feature/exam-readiness-insights` (synchronized with `origin/feature/exam-readiness-insights`)  
+> **Latest Completed Phase:** **Phase 8F (8F.1–8F.4A) — Personalized Exam Readiness Dashboard, Connected Workflows & Consistency Verification**  
+> **Alembic Head:** `5e8f3c1b29d4` (16 migrations; no new migration required for Phase 8F)  
+> **Personal PostgreSQL Note:** Migrations `3c9f1a8d42e7` (Phase 8B), `4d7e2b9a15c8` (Phase 8C), and `5e8f3c1b29d4` (Phase 8E) have **NOT** been applied to the personal `ai_study_pal_v2` database (pending explicit backup + user confirmation).
 
-## 1. Latest Completed Work (Phase 8F.2 + Corner Swing)
+## 1. Latest Completed Work (Phase 8F.3–8F.4A Final Verification)
+
+- **Dashboard Topic Canonicalization (`backend/app/routes/analytics.py`):** Canonicalized `QuizAttempt.topic_name` against each subject's latest `SyllabusTopic` list via `resolve_topic_name` (when `status in ("exact", "matched")`), preserving quiz-only scope (`quiz_accuracy`), user/subject boundaries, and original DB records. (Plural vs singular alias gaps like `"Karnaugh Maps"` vs `"K-Map"` under `auto_threshold = 0.72` remain documented as future `topic_matcher.py` policy work.)
+- **Next Action & Trend Wording (`backend/app/services/learning_insights.py`):** Topic-scoped unresolved mistake counts (`"You have 3 unresolved mistakes in this topic (8 across this subject)."`) and `"Observed improvement in ..."` trend titles.
+- **Mistake Notebook, Mobile Layout & Header Polish (`MistakeNotebookSection.jsx`, `ReadinessSection.jsx`, `TopicOverview.jsx`, `RecommendedActionCard.jsx`, `DashboardHeader.jsx`, `ReadinessSummaryCard.jsx`):** Added `"Account-wide summary (all subjects & topics)"` scope header, fixed `subjectsReady` route-context race, added `grid-cols-1 min-w-0` + `whitespace-normal` button wrapping so `320px` mobile Next Action & Topics fit inside card boundaries, compact `320px` header sizing, and deterministic `selectFeaturedSubject()` on `AnalyticsOverview`.
+- **Chronological Stages 0–5 & Adaptive Verification:** Verified `9/15` -> `10/15` (`66.7%`) -> `Karnaugh Maps` retry (`7` unresolved, `1` improving) -> Smart Revision (`0` due) -> actual non-retry Adaptive Practice (`Gray Code Conversion`, `35` -> `36` readiness answered while Dashboard `quiz_accuracy` stayed `77.1%` quiz-only) -> Mock isolation (`5/11` = `45.5%`). Generated `Downloads\AI_Study_Pal_Phase8F_Final_Verification.pdf` (`14` pages).
 
 - **Personalized Learning Insights (`backend/app/services/learning_insights.py`):** Added deterministic, offline `preparation_summary`, `learning_trends` (non-overlapping same-topic, same-difficulty quiz batches `>= 2` answered Qs, `+/-15.0%` heuristic threshold), prioritized `learning_insights` (capped at `5`), and single non-mutating `recommended_action` (using only verified `useRouteContextParams` routes) to `GET /api/readiness/overview?subject_id=<id>`.
 - **Corner Swing Page Transition (`frontend/src/components/blueprint/CornerSwingTransition.jsx`, `index.css`, `DashboardPage.jsx`, `MockExamsSection.jsx`):** Implemented scoped `document.startViewTransition` (`dashboard-content`) rotating outgoing dashboard content clockwise around `0% 0%` (`0deg -> 94deg`, `540ms` desktop / `400ms` mobile, `cubic-bezier(0.76, 0, 0.24, 1)`), keeping Sidebar & Header stationary, scoping `view-transition-name` strictly to `html.dashboard-swing-active` so mobile drawers stay above `z-20` headers, and bypassing during initial load, same-route query updates, `prefers-reduced-motion`, and active timed mock exams.
@@ -41,15 +46,16 @@
   - Desktop `15h` vs mobile `"Set exam date for budget"` was caused by component unmount resetting local temporary preview `examDate` state when navigating back.
 - **Portable Context:** Added consolidated [`AI_PROJECT_HANDOFF.md`](./AI_PROJECT_HANDOFF.md) (also copied to Windows Downloads outside Git).
 
-## 2. Latest Verified Test Results (Phase 8F.2 + Corner Swing)
+## 2. Latest Verified Test Results (Phase 8F Final)
 
 | Suite | Result |
 |---|---|
-| Focused Readiness & Insights (`tests/test_readiness.py`) | **`20 passed in 5.53s`** (isolated SQLite, incl. zero-write, N+1 scaling, & privacy checks) |
-| Full Backend pytest (`pytest -q`) | **`171 passed, 6 skipped in 40.36s`** (`STUDY_PAL_TEST_POSTGRES_URL` unset) |
-| Isolated PostgreSQL 17.12 (`Phase 8E.3`) | **`6 passed in 5.85s`** (not re-run in Phase 8F.1–8F.2; no schema/migration changes) |
-| Frontend ESLint / Vitest / Build | **`0` errors / `12/12` (`38/38`, `9.57s`) / `863ms`** |
-| Full Playwright E2E (all 8 specs × 4 projects) | **`36 passed in 6.2m`** (`desktop-dark`, `desktop-light`, `mobile-dark`, `mobile-light`) |
+| Focused Readiness & Topic Identity (`tests/test_readiness.py`) | **`22 passed in 19.32s`** (isolated SQLite, incl. zero-write, N+1 scaling, alias canonicalization, & privacy checks) |
+| Full Backend pytest (`pytest -q`) | **`173 passed, 6 skipped in 62.48s`** (`STUDY_PAL_TEST_POSTGRES_URL` unset) |
+| Isolated PostgreSQL 17.12 (`Phase 8E.3`) | **`6 passed in 5.85s`** (not re-run in Phase 8F; no schema/migration changes) |
+| Frontend ESLint / Vitest / Build | **`0` errors / `13/13` (`44/44`, `12.08s`) / `2.27s`** |
+| Complete Playwright E2E (all 9 specs × 4 projects = 40 tests) | **`40 passed in 7.8m`** (`desktop-dark`, `desktop-light`, `mobile-dark`, `mobile-light`) |
+| Chronological Stages 0–5 Verification & 320/390px Bounding Checks | **`6/6` stages passed (`scrollWidth <= innerWidth` & CTA inside card)** |
 
 ## 3. Known Limitations (Honest)
 
@@ -61,5 +67,5 @@
 
 ## 4. Exact Next Step
 
-- **Phase 8F.2** and **Corner Swing** are complete and verified on `feature/exam-readiness-insights`.
-- Next: **Phase 8F.3 — Blueprint Readiness Dashboard** (dedicated lazy-loaded `ReadinessSection.jsx` + `AnalyticsOverview` summary card) when authorized.
+- **Phase 8F (8F.1–8F.4A)** is complete, verified, committed, and pushed to `origin/feature/exam-readiness-insights`.
+- Next: Apply pending personal DB migrations (`3c9f1a8d42e7`, `4d7e2b9a15c8`, `5e8f3c1b29d4`) only after verified backup and explicit user confirmation, or merge `feature/exam-readiness-insights` when authorized.

@@ -4,11 +4,11 @@ Use this card to orient any new AI coding assistant in under 60 seconds without 
 
 ## Where You Are
 - **Repository:** `AI-Study-Pal-V2-glass-v4` (`https://github.com/anshkr2006/AI-STUDY-PAL.git`)
-- **Active Branch:** `feature/exam-readiness-insights` (branched from pushed `feature/mock-exam-simulator` @ `631409c`)
-- **Latest Completed Phase:** **Phase 8F.2 — Personalized Learning Insights + Corner Swing Transition** (`GET /api/readiness/overview?subject_id=...`)
-- **Next Planned Phase:** **Phase 8F.3 — Blueprint Readiness Dashboard**
+- **Active Branch:** `feature/exam-readiness-insights` (synchronized with `origin/feature/exam-readiness-insights`)
+- **Latest Completed Phase:** **Phase 8F (8F.1–8F.4A) — Exam Readiness Dashboard, Connected Workflows & Consistency Verification**
+- **Next Planned Phase:** **Personal DB migration backup/apply or branch merge** (only when explicitly authorized)
 - **Alembic Head:** `5e8f3c1b29d4` (16 migrations; personal `ai_study_pal_v2` DB has **not** been migrated to `3c9f1a8d42e7`, `4d7e2b9a15c8`, or `5e8f3c1b29d4`)
-- **Verified Results:** Readiness `20 passed (5.53s)`, full backend pytest **`171 passed, 6 skipped (40.36s)`** (O(1) `22` queries across `1–250` attempts), ESLint `0` errors, Vitest `12/12` (`38/38`, `9.57s`), build `863ms`, full Playwright E2E **`36 passed (6.2m)`** (`PG17` not re-run, last passed `6/6` in 8E.3).
+- **Verified Results:** Readiness & topic identity `22 passed (19.32s)`, full backend pytest **`173 passed, 6 skipped (62.48s)`**, ESLint `0` errors, Vitest `13/13` (`44/44`, `12.08s`), build `2.27s`, complete Playwright E2E **`40 passed (7.8m)`** across all 4 projects, chronological Stages 0–5 `6/6` passed (`PG17` not re-run, last passed `6/6` in 8E.3).
 
 ## Must Preserve
 - Personal `ai_study_pal_v2` PostgreSQL database, private PDFs, and `.env` (never read/print/commit secrets).

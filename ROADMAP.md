@@ -17,10 +17,11 @@
 - **Phase 8E / 8E.1 / 8E.2 / 8E.3:** Intelligent Mock Exam Simulator (migration `5e8f3c1b29d4`), 5 modes, server-authoritative UTC timer, strict active-exam privacy, shared `academic_answer_evaluator.py`, real PostgreSQL 17 concurrency, and 9-subject benchmark.
 
 - **Phase 8F.0–8F.2 — Read-Only Academic Evidence, Learning Insights & Corner Swing (`feature/exam-readiness-insights`):** Completed repository/evidence audit, `readiness_engine.py`, `learning_insights.py`, `GET /api/readiness/overview?subject_id=<id>`, `selectinload` O(1) query fix, `CornerSwingTransition.jsx`, and full verification (`171 passed, 6 skipped`, `38/38` Vitest, `36/36` Playwright E2E).
+- **Phase 8F.3–8F.4A — Blueprint Readiness Dashboard, Connected Workflows & Final Verification (`feature/exam-readiness-insights`):** Implemented `/dashboard/readiness`, `ReadinessSummaryCard.jsx`, `analytics.py` canonical topic grouping (quiz-only scope preserved), topic-scoped Next Action mistake counts, `"Observed improvement"` trend wording, `MistakeNotebookSection` summary scope & race fix, `320px` mobile card containment, chronological Stages 0–5 + adaptive verification (`22/22` readiness, `173 passed, 6 skipped` backend, `44/44` Vitest, `0` ESLint errors, `2.27s` build, **`40/40` Playwright E2E in `7.8m`**).
 
 ## Planned Next Phase
 
-- **Phase 8F.3 — Blueprint Readiness Dashboard:** Dedicated lazy-loaded Blueprint `ReadinessSection.jsx`, `AnalyticsOverview` summary card, `?subject_id=&topic=` deep links, and Playwright verification.
+- **Personal DB Migration & Branch Consolidation:** Only when explicitly authorized after verified backup.
 
 ## Near-Term & Optional Future Polish
 
