@@ -451,8 +451,8 @@ def generate_learning_insights(
             "verified_learning_improvement",
             "trend",
             "positive",
-            f"Verified improvement in {tr['canonical_topic']}",
-            f"Comparable {tr['difficulty']} quiz batches improved from {tr['earlier_percent']}% to {tr['recent_percent']}%.",
+            f"Observed improvement in {tr['canonical_topic']}",
+            f"Comparable {tr['difficulty']} quiz batches moved from {tr['earlier_percent']}% to {tr['recent_percent']}%.",
             topic=tr["canonical_topic"],
             evidence=tr,
         )
@@ -535,15 +535,30 @@ def select_recommended_action(
         }
 
     if mistakes["unresolved"] > 0:
-        target_topic = next((t["canonical_topic"] for t in topics if int(t["unresolved_mistakes"] or 0) > 0), None)
+        topic_row = next((t for t in topics if int(t["unresolved_mistakes"] or 0) > 0), None)
+        target_topic = topic_row["canonical_topic"] if topic_row else None
+        topic_unresolved = int(topic_row["unresolved_mistakes"] or 0) if topic_row else 0
+        if target_topic and topic_unresolved > 0:
+            if mistakes["unresolved"] > topic_unresolved:
+                reason = (
+                    f"You have {_plural(topic_unresolved, 'unresolved mistake')} in this topic "
+                    f"({mistakes['unresolved']} across this subject)."
+                )
+            else:
+                reason = f"You have {_plural(topic_unresolved, 'unresolved mistake')} in this topic."
+        else:
+            reason = f"{_plural(mistakes['unresolved'], 'unresolved mistake')} await retry practice."
         return {
             "type": "review_mistakes",
             "label": f"Review {target_topic} mistakes" if target_topic else "Review unresolved mistakes",
-            "reason": f"{_plural(mistakes['unresolved'], 'unresolved mistake')} await retry practice.",
+            "reason": reason,
             "subject_id": sid,
             "topic": target_topic,
             "route": _safe_route("/dashboard/mistakes", subject_id=sid, topic=target_topic),
-            "evidence": {"unresolved": mistakes["unresolved"]},
+            "evidence": {
+                "topic_unresolved": topic_unresolved,
+                "subject_unresolved": mistakes["unresolved"],
+            },
         }
 
     if revision["overdue_cards"] > 0:

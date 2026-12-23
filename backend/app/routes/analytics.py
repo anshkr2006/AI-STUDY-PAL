@@ -9,8 +9,9 @@ from app.models.planner import StudyPlan, StudyPlanTask
 from app.models.quiz import QuizAttempt
 from app.models.revision import RevisionCard, RevisionLog
 from app.models.subject import Subject
-from app.models.syllabus_analysis import SyllabusAnalysis
+from app.models.syllabus_analysis import SyllabusAnalysis, SyllabusTopic
 from app.models.viva import VivaSession
+from app.services.topic_matcher import resolve_topic_name
 from app.services.weakness_engine import (
     MIN_QUESTIONS_FOR_STRONG,
     classify_mastery_status,
@@ -53,13 +54,26 @@ def get_analytics_overview():
         .all()
     )
 
-    # Latest syllabus coverage per subject
+    # Latest syllabus coverage and canonical topics per subject
     latest_cov_by_subj: dict[int, float] = {}
+    latest_analysis_by_subj: dict[int, int] = {}
     for a in analyses:
         if a.subject_id not in latest_cov_by_subj:
             latest_cov_by_subj[a.subject_id] = a.overall_coverage
+            latest_analysis_by_subj[a.subject_id] = a.id
 
-    # Quiz stats per subject and per topic
+    canon_topics_by_subj: dict[int, list[dict[str, object]]] = {}
+    if latest_analysis_by_subj:
+        analysis_ids = list(latest_analysis_by_subj.values())
+        subj_by_analysis = {aid: sid for sid, aid in latest_analysis_by_subj.items()}
+        for st in SyllabusTopic.query.filter(SyllabusTopic.analysis_id.in_(analysis_ids)).all():
+            sid = subj_by_analysis.get(st.analysis_id)
+            if sid is not None:
+                canon_topics_by_subj.setdefault(sid, []).append(
+                    {"id": st.id, "topic_name": st.topic_name}
+                )
+
+    # Quiz stats per subject and per canonical topic (quiz-only scope preserved)
     quiz_by_subj: dict[int, dict[str, int]] = {}
     topic_stats: dict[tuple[int, str], dict[str, int]] = {}
     subject_names = {s.id: s.name for s in subjects}
@@ -69,7 +83,14 @@ def get_analytics_overview():
         sb["correct"] += att.correct_count
         sb["total"] += att.total_questions
 
-        tb = topic_stats.setdefault((att.subject_id, att.topic_name), {"correct": 0, "total": 0})
+        resolved_topic = att.topic_name
+        canon_list = canon_topics_by_subj.get(att.subject_id)
+        if canon_list:
+            match = resolve_topic_name(att.topic_name, canon_list)
+            if match["status"] in ("exact", "matched") and match["canonical_name"]:
+                resolved_topic = str(match["canonical_name"])
+
+        tb = topic_stats.setdefault((att.subject_id, resolved_topic), {"correct": 0, "total": 0})
         tb["correct"] += att.correct_count
         tb["total"] += att.total_questions
 
