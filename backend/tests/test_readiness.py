@@ -1134,5 +1134,99 @@ def test_analytics_overview_canonicalizes_topic_aliases_preserving_quiz_only_sco
     assert subj_row["quiz_accuracy"] == 66.7
 
 
+def test_adaptive_evidence_scenarios_a_through_f(app):
+    """Exact numerator/denominator verification for adaptive Scenarios A-F."""
+    with app.app_context():
+        u = _create_user("adp_scenarios@test.edu")
+        now = datetime(2026, 12, 23, 10, 0, tzinfo=timezone.utc)
+
+        # Scenario A: 3 genuine qualifying non-retry adaptive answers (2/3 = 66.7%)
+        s_a = _create_subject(u.id, "SubjA")
+        _add_syllabus(u.id, s_a.id, [("TopicA", "covered", 0.9)])
+        sess_a = AdaptiveSession(user_id=u.id, subject_id=s_a.id, focus_topic="TopicA", requested_count=3, actual_count=3, status="completed")
+        db.session.add(sess_a)
+        db.session.flush()
+        for i in range(3):
+            db.session.add(AdaptiveSessionItem(
+                session_id=sess_a.id, subject_id=s_a.id, canonical_topic="TopicA",
+                order_index=i, question_text=f"AQ {i}?", options=["Yes", "No"], correct_index=0,
+                selected_index=0 if i < 2 else 1, is_correct=(i < 2), is_identical_retry=False,
+                fingerprint=f"fp_a_{i}", submitted_at=now + timedelta(minutes=i),
+            ))
+
+        # Scenario B & C: Mixed retry (2 retries, both correct) + 1 non-retry (incorrect)
+        s_b = _create_subject(u.id, "SubjB")
+        _add_syllabus(u.id, s_b.id, [("TopicB", "covered", 0.9)])
+        sess_b = AdaptiveSession(user_id=u.id, subject_id=s_b.id, focus_topic="TopicB", requested_count=3, actual_count=3, status="completed")
+        db.session.add(sess_b)
+        db.session.flush()
+        for i in range(2):
+            db.session.add(AdaptiveSessionItem(
+                session_id=sess_b.id, subject_id=s_b.id, canonical_topic="TopicB",
+                order_index=i, question_text=f"Retry {i}?", options=["Yes", "No"], correct_index=0,
+                selected_index=0, is_correct=True, is_identical_retry=True,
+                fingerprint=f"fp_b_ret_{i}", submitted_at=now + timedelta(minutes=i),
+            ))
+        db.session.add(AdaptiveSessionItem(
+            session_id=sess_b.id, subject_id=s_b.id, canonical_topic="TopicB",
+            order_index=2, question_text="New NonRetry?", options=["Yes", "No"], correct_index=0,
+            selected_index=1, is_correct=False, is_identical_retry=False,
+            fingerprint="fp_b_new", submitted_at=now + timedelta(minutes=2),
+        ))
+
+        # Scenario D & E: Repeated non-retry adaptive exposure (3x same fp), 1 unsubmitted adaptive item, + 1 unanswered QuizResponse
+        s_d = _create_subject(u.id, "SubjD")
+        _add_syllabus(u.id, s_d.id, [("SharedTopic", "covered", 0.9)])
+        sess_d = AdaptiveSession(user_id=u.id, subject_id=s_d.id, focus_topic="SharedTopic", requested_count=4, actual_count=4, status="completed")
+        db.session.add(sess_d)
+        db.session.flush()
+        for i in range(3):
+            db.session.add(AdaptiveSessionItem(
+                session_id=sess_d.id, subject_id=s_d.id, canonical_topic="SharedTopic",
+                order_index=i, question_text="Same Q?", options=["Yes", "No"], correct_index=0,
+                selected_index=0, is_correct=True, is_identical_retry=False,
+                fingerprint="fp_same", submitted_at=now + timedelta(minutes=i),
+            ))
+        db.session.add(AdaptiveSessionItem(
+            session_id=sess_d.id, subject_id=s_d.id, canonical_topic="SharedTopic",
+            order_index=3, question_text="Unsubmitted Adp Q?", options=["Yes", "No"], correct_index=0,
+            selected_index=None, is_correct=None, is_identical_retry=False,
+            fingerprint="fp_unsubmitted", submitted_at=None,
+        ))
+        q_skip = _add_question(u.id, s_d.id, "SharedTopic", "Skipped Quiz Q?")
+        _add_quiz_attempt(u.id, s_d.id, "SharedTopic", [(q_skip, None, False)], submitted_at=now + timedelta(minutes=4))
+
+        # Scenario F: Identical topic name in another subject stays isolated
+        s_f = _create_subject(u.id, "SubjF")
+        _add_syllabus(u.id, s_f.id, [("SharedTopic", "covered", 0.9)])
+        db.session.commit()
+
+        r_a = compute_subject_readiness(u.id, s_a.id, now=now + timedelta(hours=1))
+        assert r_a["practice_evidence"]["qualifying_questions"] == 3
+        assert r_a["practice_evidence"]["answered_count"] == 3
+        assert r_a["practice_evidence"]["correct_count"] == 2
+        assert r_a["practice_evidence"]["answered_accuracy_percent"] == 66.7
+        assert r_a["practice_evidence"]["distinct_answered_question_count"] == 3
+
+        r_b = compute_subject_readiness(u.id, s_b.id, now=now + timedelta(hours=1))
+        assert r_b["practice_evidence"]["excluded_identical_retries"] == 2
+        assert r_b["practice_evidence"]["qualifying_questions"] == 1
+        assert r_b["practice_evidence"]["answered_count"] == 1
+        assert r_b["practice_evidence"]["correct_count"] == 0
+        assert r_b["practice_evidence"]["answered_accuracy_percent"] == 0.0
+
+        r_d = compute_subject_readiness(u.id, s_d.id, now=now + timedelta(hours=1))
+        assert r_d["practice_evidence"]["qualifying_questions"] == 4
+        assert r_d["practice_evidence"]["answered_count"] == 3
+        assert r_d["practice_evidence"]["unanswered_count"] == 1
+        assert r_d["practice_evidence"]["distinct_answered_question_count"] == 1
+        assert r_d["practice_evidence"]["repeated_answered_exposure_count"] == 2
+
+        r_f = compute_subject_readiness(u.id, s_f.id, now=now + timedelta(hours=1))
+        assert r_f["practice_evidence"]["qualifying_questions"] == 0
+        assert r_f["assessment_breadth"]["assessed_syllabus_topics"] == 0
+
+
+
 
 
