@@ -13,6 +13,7 @@ import {
 } from "../../api/syllabus";
 import { EmptyStateCard } from "../dashboard/EmptyStateCard";
 import { NavIcon } from "../dashboard/NavIcon";
+import { useRouteContextParams } from "../../hooks/useRouteContextParams";
 
 const STATUS_BADGES = {
   covered: "border-emerald-300 dark:border-emerald-500/30 bg-emerald-100 dark:bg-emerald-100 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300",
@@ -27,6 +28,11 @@ export function SyllabusAnalyzerSection() {
 
   const [subjectId, setSubjectId] = useState("");
   const [syllabusDocId, setSyllabusDocId] = useState("");
+
+  useRouteContextParams({
+    subjects,
+    onApplySubject: useCallback((id) => setSubjectId(id), []),
+  });
   const [selectedNoteIds, setSelectedNoteIds] = useState([]);
 
   const [editableUnits, setEditableUnits] = useState([]);

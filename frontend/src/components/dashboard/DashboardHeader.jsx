@@ -52,30 +52,30 @@ export function DashboardHeader({
   });
 
   return (
-    <header className="bp-workspace-topbar sticky top-0 z-20 flex h-16 items-center justify-between px-4 sm:px-6">
-      <div className="flex items-center gap-3 min-w-0">
+    <header className="bp-workspace-topbar sticky top-0 z-20 flex h-16 items-center justify-between gap-2 px-3 sm:px-6">
+      <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
         <button
           type="button"
           onClick={onOpenMobileMenu}
           aria-label="Open navigation menu"
-          className="rounded-xl border border-border-token bg-[var(--glass-bg-subtle)] p-2 text-text-muted hover:text-text-primary lg:hidden cursor-pointer transition"
+          className="rounded-xl border border-border-token bg-[var(--glass-bg-subtle)] p-2 text-text-muted hover:text-text-primary lg:hidden cursor-pointer transition shrink-0"
         >
           <Menu className="h-5 w-5" aria-hidden="true" />
         </button>
 
         <div className="min-w-0">
-          <p className="text-[11px] font-medium uppercase tracking-wider text-accent-text truncate">
+          <p className="hidden min-[360px]:block text-[10px] sm:text-[11px] font-medium uppercase tracking-wider text-accent-text truncate">
             Academic Workspace
             <span className="hidden sm:inline text-text-muted"> &middot; {todayLabel}</span>
           </p>
-          <h1 className="truncate font-display text-base sm:text-lg font-bold text-text-primary">
+          <h1 className="truncate font-display text-sm sm:text-lg font-bold text-text-primary">
             {title}
           </h1>
         </div>
       </div>
 
       {/* Theme Toggle & User Profile Menu */}
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2 sm:gap-3 shrink-0">
         <DayNightToggle compact />
 
         <div className="relative" ref={menuRef}>

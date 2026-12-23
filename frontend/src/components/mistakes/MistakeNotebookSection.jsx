@@ -64,22 +64,23 @@ export function MistakeNotebookSection() {
     repeated_count: 0,
   });
   const [subjects, setSubjects] = useState([]);
+  const [subjectsReady, setSubjectsReady] = useState(false);
 
   const [search, setSearch] = useState("");
   const [subjectFilter, setSubjectFilter] = useState("");
   const [topicFilter, setTopicFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
 
-  useRouteContextParams({
+  const { rawSubjectId } = useRouteContextParams({
     subjects,
-    onApplySubject: (id) => {
+    onApplySubject: useCallback((id) => {
       setSubjectFilter(id);
       setPage(1);
-    },
-    onApplyTopic: (t) => {
+    }, []),
+    onApplyTopic: useCallback((t) => {
       setTopicFilter(t);
       setPage(1);
-    },
+    }, []),
   });
   const [repeatedOnly, setRepeatedOnly] = useState(false);
   const [sort, setSort] = useState("recent");
@@ -98,6 +99,7 @@ export function MistakeNotebookSection() {
   const retryPanelRef = useRef(null);
   const lastFocusedTriggerRef = useRef(null);
   const lastScrolledSessionKeyRef = useRef(null);
+  const requestSeqRef = useRef(0);
 
   useEffect(() => {
     const key = retryQueue && !retryQueue.showSummary ? retryQueue.sessions[0]?.session_id : null;
@@ -121,34 +123,56 @@ export function MistakeNotebookSection() {
     }
   }, []);
 
+  useEffect(() => {
+    let active = true;
+    listSubjects()
+      .then((sRes) => {
+        if (active) setSubjects(sRes.subjects || []);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setSubjectsReady(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const fetchAll = useCallback(async () => {
+    if (!subjectsReady) return;
+    if (
+      rawSubjectId &&
+      subjects.some((s) => String(s.id) === rawSubjectId) &&
+      subjectFilter !== rawSubjectId
+    ) {
+      return;
+    }
+    const seq = ++requestSeqRef.current;
     setIsLoading(true);
     setError("");
     try {
-      const [mRes, sRes] = await Promise.all([
-        listMistakes({
-          subjectId: subjectFilter,
-          topic: topicFilter,
-          status: statusFilter,
-          repeated: repeatedOnly,
-          search,
-          sort,
-          page,
-          perPage: PER_PAGE,
-        }),
-        listSubjects(),
-      ]);
+      const mRes = await listMistakes({
+        subjectId: subjectFilter,
+        topic: topicFilter,
+        status: statusFilter,
+        repeated: repeatedOnly,
+        search,
+        sort,
+        page,
+        perPage: PER_PAGE,
+      });
+      if (requestSeqRef.current !== seq) return;
       setMistakes(mRes.mistakes || []);
       setTotal(Number(mRes.total || 0));
       setTopics(Array.isArray(mRes.topics) ? mRes.topics : []);
       if (mRes.summary) setSummary(mRes.summary);
-      setSubjects(sRes.subjects || []);
+      setIsLoading(false);
     } catch (err) {
+      if (requestSeqRef.current !== seq) return;
       setError(err instanceof Error ? err.message : "Failed to load Mistake Notebook.");
-    } finally {
       setIsLoading(false);
     }
-  }, [subjectFilter, topicFilter, statusFilter, repeatedOnly, search, sort, page]);
+  }, [subjectsReady, subjects, rawSubjectId, subjectFilter, topicFilter, statusFilter, repeatedOnly, search, sort, page]);
 
   useEffect(() => {
     fetchAll();
@@ -369,7 +393,18 @@ export function MistakeNotebookSection() {
       </BlueprintPanel>
 
       {/* Summary Metrics (always reflect the full notebook across all pages) */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-text-muted">
+          <span className="font-medium">
+            Account-wide summary (all subjects &amp; topics)
+          </span>
+          {hasFilters && (
+            <span>
+              Filtered list below: {total} matching {total === 1 ? "mistake" : "mistakes"}
+            </span>
+          )}
+        </div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         <BlueprintStat
           label="Unique Mistakes"
           value={summary.total_unique_mistakes}
@@ -400,6 +435,7 @@ export function MistakeNotebookSection() {
             sublabel="Missed 2+ times"
           />
         </div>
+      </div>
       </div>
 
       {/* Active Retry Panel (supports both single and batch retry sessions) */}
