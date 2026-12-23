@@ -4,11 +4,11 @@ Use this card to orient any new AI coding assistant in under 60 seconds without 
 
 ## Where You Are
 - **Repository:** `AI-Study-Pal-V2-glass-v4` (`https://github.com/anshkr2006/AI-STUDY-PAL.git`)
-- **Active Branch:** `feature/exam-readiness-insights` (synchronized with `origin/feature/exam-readiness-insights`)
-- **Latest Completed Phase:** **Phase 8F (8F.1–8F.4A) — Exam Readiness Dashboard, Connected Workflows & Consistency Verification**
-- **Next Planned Phase:** **Personal DB migration backup/apply or branch merge** (only when explicitly authorized)
-- **Alembic Head:** `5e8f3c1b29d4` (16 migrations; personal `ai_study_pal_v2` DB has **not** been migrated to `3c9f1a8d42e7`, `4d7e2b9a15c8`, or `5e8f3c1b29d4`)
-- **Verified Results:** Readiness & topic identity `22 passed (19.32s)`, full backend pytest **`173 passed, 6 skipped (62.48s)`**, ESLint `0` errors, Vitest `13/13` (`44/44`, `12.08s`), build `2.27s`, complete Playwright E2E **`40 passed (7.8m)`** across all 4 projects, chronological Stages 0–5 `6/6` passed (`PG17` not re-run, last passed `6/6` in 8E.3).
+- **Active Branch:** `feature/exam-readiness-insights` (Phase 8F.5 finalization & Phase 8G.1 read-only DB audit complete)
+- **Latest Completed Phase:** **Phase 8F.5 Finalization + Phase 8G.1 Read-Only Database Readiness Audit** (lazy-loaded `@zxcvbn-ts` with `onFocus` preload on `/signup`, 5-tier verification, adaptive Scenarios A–F, and read-only DB migration plan)
+- **Next Planned Phase:** **Phase 8G.2 / 8G.3 — Verified Backup & Sequential Migration Application** (only after explicit user approval)
+- **Alembic Head:** `5e8f3c1b29d4` (16 migrations; personal DB remains at `2b8e4c7a9103` with 3 additive pending migrations `3c9f1a8d42e7`, `4d7e2b9a15c8`, `5e8f3c1b29d4` — not yet applied)
+- **Verified Results:** Backend pytest **`174 passed, 6 skipped (74.60s)`** (`23/23` readiness), ESLint `0` errors, Vitest `14/14` (`53/53`, `7.19s`), build `905ms`, complete Playwright E2E **`44 passed (8.1m)`** across all 4 projects (`PG17` not re-run, last passed `6/6` in 8E.3).
 
 ## Must Preserve
 - Personal `ai_study_pal_v2` PostgreSQL database, private PDFs, and `.env` (never read/print/commit secrets).

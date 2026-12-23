@@ -2,11 +2,16 @@
 
 > **Last Updated:** 2026-12-23  
 > **Active Branch:** `feature/exam-readiness-insights` (synchronized with `origin/feature/exam-readiness-insights`)  
-> **Latest Completed Phase:** **Phase 8F (8F.1–8F.4A) — Personalized Exam Readiness Dashboard, Connected Workflows & Consistency Verification**  
-> **Alembic Head:** `5e8f3c1b29d4` (16 migrations; no new migration required for Phase 8F)  
-> **Personal PostgreSQL Note:** Migrations `3c9f1a8d42e7` (Phase 8B), `4d7e2b9a15c8` (Phase 8C), and `5e8f3c1b29d4` (Phase 8E) have **NOT** been applied to the personal `ai_study_pal_v2` database (pending explicit backup + user confirmation).
+> **Latest Completed Phase:** **Phase 8F.5 Finalization + Phase 8G.1 Read-Only Database Readiness Audit**  
+> **Alembic Head:** `5e8f3c1b29d4` (16 migrations; no new migration required for Phase 8F.5)  
+> **Personal PostgreSQL Note:** Phase 8G.1 read-only audit confirmed PostgreSQL 17.12 is at Alembic `2b8e4c7a9103` with 3 additive pending migrations (`3c9f1a8d42e7`, `4d7e2b9a15c8`, `5e8f3c1b29d4`). No backup or migration has been executed yet.
 
-## 1. Latest Completed Work (Phase 8F.3–8F.4A Final Verification)
+## 1. Latest Completed Work (Phase 8F.5 Finalization & Phase 8G.1 Audit)
+
+- **Lazy-Loaded Client-Side Estimator (`frontend/src/utils/passwordStrength.js`):** Uses `@zxcvbn-ts/core`, `@zxcvbn-ts/language-common`, and `@zxcvbn-ts/language-en` via `ZxcvbnFactory` (singleton dynamic `import()`, zero initial-bundle increase to `index.js`, zero network calls, advisory only). Preloads on signup password `onFocus` (`PasswordField.jsx` / `SignupPage.jsx`), incorporates `name`/`email` user inputs, and handles load failures gracefully.
+- **Accessible Strength Meter & Confirmation Indicator (`PasswordStrengthMeter.jsx`, `PasswordMatchIndicator.jsx`, `PasswordField.jsx`, `SignupPage.jsx`):** Continuous `6px` rounded bar verified across all 5 `@zxcvbn-ts` levels (`0` Very Weak `20%` `bg-rose-500` → `1` Weak `40%` `bg-orange-500` → `2` Fair `60%` `bg-amber-500` → `3` Strong `80%` `bg-green-500` → `4` Very Strong `100%` `bg-emerald-500`), `role="meter"` (`aria-valuemin/max/now/text`), polite level-change announcements, `motion-safe` 250ms transitions + `motion-reduce:transition-none`, `aria-describedby` wiring, and reusable `PasswordMatchIndicator` (no confirm/reset/change-password flows exist in the app yet). Login page remains untouched.
+- **Adaptive Evidence Eligibility Verification (`backend/tests/test_readiness.py`):** Added `test_adaptive_evidence_scenarios_a_through_f` verifying exact numerators/denominators across new adaptive questions (`is_identical_retry=False`), excluded identical retries (`is_identical_retry=True`), unsubmitted adaptive items, repeated exposures, skipped quiz responses, and cross-subject isolation (`23/23` readiness tests passing).
+- **Phase 8G.1 Read-Only Database Readiness Audit:** Executed a strict `SET TRANSACTION READ ONLY` audit confirming PostgreSQL 17.12 compatibility, matching `pg_dump` / `pg_restore` 17.12 binaries, and purely additive pending migrations (`3c9f1a8d42e7`, `4d7e2b9a15c8`, `5e8f3c1b29d4`). Prepared Phase 8G.2/8G.3 backup-and-migration plan without modifying database state.
 
 - **Dashboard Topic Canonicalization (`backend/app/routes/analytics.py`):** Canonicalized `QuizAttempt.topic_name` against each subject's latest `SyllabusTopic` list via `resolve_topic_name` (when `status in ("exact", "matched")`), preserving quiz-only scope (`quiz_accuracy`), user/subject boundaries, and original DB records. (Plural vs singular alias gaps like `"Karnaugh Maps"` vs `"K-Map"` under `auto_threshold = 0.72` remain documented as future `topic_matcher.py` policy work.)
 - **Next Action & Trend Wording (`backend/app/services/learning_insights.py`):** Topic-scoped unresolved mistake counts (`"You have 3 unresolved mistakes in this topic (8 across this subject)."`) and `"Observed improvement in ..."` trend titles.
@@ -46,16 +51,15 @@
   - Desktop `15h` vs mobile `"Set exam date for budget"` was caused by component unmount resetting local temporary preview `examDate` state when navigating back.
 - **Portable Context:** Added consolidated [`AI_PROJECT_HANDOFF.md`](./AI_PROJECT_HANDOFF.md) (also copied to Windows Downloads outside Git).
 
-## 2. Latest Verified Test Results (Phase 8F Final)
+## 2. Latest Verified Test Results (Phase 8F.5 Finalization)
 
 | Suite | Result |
 |---|---|
-| Focused Readiness & Topic Identity (`tests/test_readiness.py`) | **`22 passed in 19.32s`** (isolated SQLite, incl. zero-write, N+1 scaling, alias canonicalization, & privacy checks) |
-| Full Backend pytest (`pytest -q`) | **`173 passed, 6 skipped in 62.48s`** (`STUDY_PAL_TEST_POSTGRES_URL` unset) |
-| Isolated PostgreSQL 17.12 (`Phase 8E.3`) | **`6 passed in 5.85s`** (not re-run in Phase 8F; no schema/migration changes) |
-| Frontend ESLint / Vitest / Build | **`0` errors / `13/13` (`44/44`, `12.08s`) / `2.27s`** |
-| Complete Playwright E2E (all 9 specs × 4 projects = 40 tests) | **`40 passed in 7.8m`** (`desktop-dark`, `desktop-light`, `mobile-dark`, `mobile-light`) |
-| Chronological Stages 0–5 Verification & 320/390px Bounding Checks | **`6/6` stages passed (`scrollWidth <= innerWidth` & CTA inside card)** |
+| Full Backend pytest (`pytest -q`) | **`174 passed, 6 skipped in 74.60s`** (`23/23` readiness tests incl. Scenarios A–F; `STUDY_PAL_TEST_POSTGRES_URL` unset) |
+| Isolated PostgreSQL 17.12 (`Phase 8E.3`) | **`6 passed in 5.85s`** (not re-run in Phase 8F.5; no schema/migration changes) |
+| Frontend ESLint / Vitest / Build | **`0` errors / `14/14` (`53/53`, `7.19s`) / `905ms`** (`index` `356.87 kB`, lazy `@zxcvbn-ts` chunks) |
+| Complete Playwright E2E (all 10 specs × 4 projects = 44 tests) | **`44 passed (8.1m)`** (`desktop-dark`, `desktop-light`, `mobile-dark`, `mobile-light`) |
+| Visual Evidence (`Downloads\Phase8F5_Final_Verification`) | **12-page PDF + WebM live-typing demo + `reconciliation.json`; 5/5 strength tiers & `320/390/768px` zero overflow** |
 
 ## 3. Known Limitations (Honest)
 
@@ -67,5 +71,4 @@
 
 ## 4. Exact Next Step
 
-- **Phase 8F (8F.1–8F.4A)** is complete, verified, committed, and pushed to `origin/feature/exam-readiness-insights`.
-- Next: Apply pending personal DB migrations (`3c9f1a8d42e7`, `4d7e2b9a15c8`, `5e8f3c1b29d4`) only after verified backup and explicit user confirmation, or merge `feature/exam-readiness-insights` when authorized.
+- **Phase 8G.2 / 8G.3 (Awaiting Explicit Approval):** Execute a verified `pg_dump` backup of `ai_study_pal_v2` and sequentially apply the 3 additive migrations (`3c9f1a8d42e7` -> `4d7e2b9a15c8` -> `5e8f3c1b29d4`) only after explicit user authorization.

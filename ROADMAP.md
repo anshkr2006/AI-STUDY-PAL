@@ -19,9 +19,11 @@
 - **Phase 8F.0–8F.2 — Read-Only Academic Evidence, Learning Insights & Corner Swing (`feature/exam-readiness-insights`):** Completed repository/evidence audit, `readiness_engine.py`, `learning_insights.py`, `GET /api/readiness/overview?subject_id=<id>`, `selectinload` O(1) query fix, `CornerSwingTransition.jsx`, and full verification (`171 passed, 6 skipped`, `38/38` Vitest, `36/36` Playwright E2E).
 - **Phase 8F.3–8F.4A — Blueprint Readiness Dashboard, Connected Workflows & Final Verification (`feature/exam-readiness-insights`):** Implemented `/dashboard/readiness`, `ReadinessSummaryCard.jsx`, `analytics.py` canonical topic grouping (quiz-only scope preserved), topic-scoped Next Action mistake counts, `"Observed improvement"` trend wording, `MistakeNotebookSection` summary scope & race fix, `320px` mobile card containment, chronological Stages 0–5 + adaptive verification (`22/22` readiness, `173 passed, 6 skipped` backend, `44/44` Vitest, `0` ESLint errors, `2.27s` build, **`40/40` Playwright E2E in `7.8m`**).
 
+- **Phase 8F.5 & 8G.1 — Password Strength Meter Finalization & Read-Only Database Readiness Audit (`feature/exam-readiness-insights`):** Added lazy-loaded `@zxcvbn-ts` `passwordStrength.js` with `onFocus` preload, accessible `PasswordStrengthMeter.jsx` on `/signup` (verified across all 5 strength levels `0..4`), reusable `PasswordMatchIndicator.jsx`, adaptive Scenarios A–F readiness tests (`23/23`), and a strict read-only PostgreSQL 17.12 audit + Phase 8G.2/8G.3 backup & migration plan (`174 passed, 6 skipped in 74.60s`, `53/53` Vitest in `7.19s`, `0` ESLint errors, `905ms` build, **`44 passed (8.1m)`** Playwright E2E).
+
 ## Planned Next Phase
 
-- **Personal DB Migration & Branch Consolidation:** Only when explicitly authorized after verified backup.
+- **Phase 8G.2 / 8G.3 — Verified Backup & Sequential Migration Application** (only after explicit user confirmation).
 
 ## Near-Term & Optional Future Polish
 

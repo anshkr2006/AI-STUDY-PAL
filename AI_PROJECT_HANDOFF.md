@@ -3,8 +3,8 @@
 > **Purpose:** Portable, self-contained technical handoff so any new AI coding assistant or developer can understand and continue **AI Study Pal V2** immediately without prior chat history.  
 > **Last Updated:** 2026-12-23  
 > **Repository:** `https://github.com/anshkr2006/AI-STUDY-PAL`  
-> **Active Local Branch:** `feature/exam-readiness-insights` (synchronized with `origin/feature/exam-readiness-insights`)  
-> **Latest Pushed Branch:** `feature/exam-readiness-insights` (`6fb9f6b`)  
+> **Active Local Branch:** `feature/exam-readiness-insights` (Phase 8F.5 finalization & Phase 8G.1 read-only DB audit complete)  
+> **Latest Pushed Branch:** `feature/exam-readiness-insights`  
 > **Current Alembic Head:** `5e8f3c1b29d4` (16 migrations total; verified reversible on SQLite & disposable PostgreSQL 17.12)
 
 ---
@@ -145,14 +145,13 @@ AI-Study-Pal-V2-glass-v4/
 - Only **wrong objective MCQs** from submitted/expired mock exams sync idempotently into Mistake Notebook; uncertain offline descriptive grades are **never** auto-logged as confirmed mistakes, and abandoned exams never affect mastery.
 - Never read, print, or commit `backend/.env`, `backend/instance/uploads/`, or database dumps.
 
-## 10. Verified Test Results (Phase 8F Final)
+## 10. Verified Test Results (Phase 8F.5 Finalization)
 
-- **Focused Readiness & Topic Identity (`tests/test_readiness.py`):** `22 passed in 19.32s` (isolated SQLite; zero-write SQLAlchemy instrumentation, O(1) `22` queries across `1–250` attempts, alias canonicalization, & privacy sentinel checks)
-- **Backend pytest (`pytest -q`):** `173 passed, 6 skipped in 62.48s` (PostgreSQL integration skipped with `STUDY_PAL_TEST_POSTGRES_URL` unset)
+- **Backend pytest (`pytest -q`):** `174 passed, 6 skipped in 74.60s` (`23/23` readiness tests incl. adaptive Scenarios A–F; PostgreSQL integration skipped with `STUDY_PAL_TEST_POSTGRES_URL` unset)
 - **9-Subject Academic Evaluator Benchmark (`Phase 8E.3`):** `54` core + `4` targeted (`58` evaluated cases) — **`0` ordering violations, `0` contradiction false positives/negatives**
-- **Isolated PostgreSQL 17.12 (`Phase 8E.3`):** **`6 passed in 5.85s`** (not re-run in Phase 8F)
-- **Frontend ESLint / Vitest / Build:** `0` errors / `13/13` (`44/44`, `12.08s`) / `2.27s`
-- **Complete Playwright E2E (all 9 specs × 4 projects = 40 tests):** **`40 passed in 7.8m`** (`desktop-dark`, `desktop-light`, `mobile-dark`, `mobile-light`)
+- **Isolated PostgreSQL 17.12 (`Phase 8E.3`):** **`6 passed in 5.85s`** (not re-run in Phase 8F.5)
+- **Frontend ESLint / Vitest / Build:** `0` errors / `14/14` (`53/53`, `7.19s`) / `905ms`
+- **Complete Playwright E2E (all 10 specs × 4 projects = 44 tests):** **`44 passed (8.1m)`** (`desktop-dark`, `desktop-light`, `mobile-dark`, `mobile-light`)
 
 ## 11. Windows Development & Testing Commands
 
@@ -175,4 +174,4 @@ Push-Location frontend; npx playwright test; Pop-Location
 - **Offline heuristics:** `academic_answer_evaluator.py` is deterministic and conservative; it is not a substitute for human or consented LLM grading on complex multi-step derivations.
 - **No background scheduler:** Expired mock exam attempts finalize lazily and idempotently on subsequent read/write access using server UTC timestamps.
 - **Internal choices (`OR`):** Detected and reported in `analyze_university_pattern()`; automatic optional-choice branching during exam execution is not yet simulated.
-- **Next planned step:** Apply pending personal DB migrations (`3c9f1a8d42e7`, `4d7e2b9a15c8`, `5e8f3c1b29d4`) after verified backup, or merge `feature/exam-readiness-insights` when explicitly authorized.
+- **Next planned step:** Phase 8G.2 / 8G.3 — Verified `pg_dump` backup and sequential migration application (`3c9f1a8d42e7` -> `4d7e2b9a15c8` -> `5e8f3c1b29d4`) only after explicit user confirmation.
