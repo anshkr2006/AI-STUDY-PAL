@@ -1,8 +1,9 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { AspLogo } from "../components/branding/AspLogo";
 import { BrandLogo } from "../components/branding/BrandLogo";
-import { OwlLogo } from "../components/branding/OwlLogo";
+import { EyeFollow } from "../components/ui/EyeFollow";
 import { ThemeProvider } from "../context/ThemeContext";
 import { LoginPage } from "../pages/LoginPage";
 import { SignupPage } from "../pages/SignupPage";
@@ -22,8 +23,8 @@ function mockMatchMedia({ reduced = false, touchOnly = false } = {}) {
     value: vi.fn().mockImplementation((query) => {
       let matches = false;
       if (query.includes("prefers-reduced-motion: reduce")) matches = reduced;
-      if (query.includes("hover: none") && query.includes("pointer: coarse")) matches = touchOnly;
-      if (query.includes("any-pointer: fine")) matches = !touchOnly;
+      if (query.includes("pointer: coarse")) matches = touchOnly;
+      if (query.includes("pointer: fine")) matches = !touchOnly;
       return {
         matches,
         media: query,
@@ -38,7 +39,7 @@ function mockMatchMedia({ reduced = false, touchOnly = false } = {}) {
   });
 }
 
-describe("Official Concept 02 Owl Brand Identity", () => {
+describe("Official Concept 03 ASP Brand Identity & Standalone Interactive Eyes", () => {
   beforeEach(() => {
     mockMatchMedia({ reduced: false, touchOnly: false });
   });
@@ -48,32 +49,34 @@ describe("Official Concept 02 Owl Brand Identity", () => {
     vi.restoreAllMocks();
   });
 
-  it("renders OwlLogo at supported sizes and variants with accessible labeling", () => {
-    const { rerender } = render(<OwlLogo size={16} variant="rounded" label="AI Study Pal" />);
+  it("renders AspLogo at supported sizes and variants with accessible labeling", () => {
+    const { rerender } = render(<AspLogo size={16} variant="standalone" label="AI Study Pal" />);
     let svg = screen.getByRole("img", { name: "AI Study Pal" });
     expect(svg).toHaveAttribute("width", "16");
     expect(svg).toHaveAttribute("height", "16");
-    expect(svg.querySelector("rect[fill='#073DF3']")).not.toBeNull();
+    expect(svg.querySelector("rect[fill='#073DF3']")).toBeNull();
 
-    rerender(<OwlLogo size={512} variant="transparent" decorative />);
-    svg = screen.getByTestId("owl-logo");
+    rerender(<AspLogo size={512} variant="rounded" decorative />);
+    svg = screen.getByTestId("asp-logo");
     expect(svg).toHaveAttribute("width", "512");
     expect(svg).toHaveAttribute("aria-hidden", "true");
-    expect(svg.querySelector("rect[fill='#073DF3']")).toBeNull();
+    expect(svg.querySelector("rect[fill='#073DF3']")).not.toBeNull();
   });
 
-  it("renders BrandLogo horizontal wordmark as 'AI Study Pal' without V2 or Blueprint subtitles", () => {
-    render(<BrandLogo size={36} />);
+  it("renders BrandLogo as [ASP LOGO] AI Study Pal [INTERACTIVE EYES] without V2 or Blueprint", () => {
+    render(<BrandLogo size={42} showEyes />);
+    expect(screen.getByTestId("asp-logo")).toBeInTheDocument();
     expect(screen.getByText("AI Study Pal")).toBeInTheDocument();
+    expect(screen.getByTestId("eye-follow")).toBeInTheDocument();
     expect(screen.queryByText(/V2/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Blueprint/i)).not.toBeInTheDocument();
   });
 
-  it("registers pointermove listener when interactive and cleans up listeners/timers on unmount", () => {
+  it("registers pointermove on EyeFollow and cleans up listeners on unmount", () => {
     const addSpy = vi.spyOn(window, "addEventListener");
     const removeSpy = vi.spyOn(window, "removeEventListener");
 
-    const { unmount } = render(<OwlLogo size={40} interactive />);
+    const { unmount } = render(<EyeFollow size="lg" />);
     expect(addSpy).toHaveBeenCalledWith("pointermove", expect.any(Function), { passive: true });
 
     unmount();
@@ -84,12 +87,12 @@ describe("Official Concept 02 Owl Brand Identity", () => {
     mockMatchMedia({ reduced: true, touchOnly: false });
     const addSpy = vi.spyOn(window, "addEventListener");
 
-    render(<OwlLogo size={40} interactive />);
+    render(<EyeFollow size="md" />);
     const pointerCalls = addSpy.mock.calls.filter(([evt]) => evt === "pointermove");
     expect(pointerCalls).toHaveLength(0);
   });
 
-  it("closes owl eyes on password focus and reopens on blur on LoginPage and SignupPage", () => {
+  it("closes standalone eyes on password focus and reopens on blur on LoginPage and SignupPage", () => {
     const { unmount } = render(
       <ThemeProvider>
         <MemoryRouter>
@@ -98,15 +101,15 @@ describe("Official Concept 02 Owl Brand Identity", () => {
       </ThemeProvider>
     );
 
-    const loginInput = screen.getByLabelText("Password");
-    const loginOwls = screen.getAllByTestId("owl-logo");
-    expect(loginOwls.every((el) => el.getAttribute("data-eyes-closed") === "false")).toBe(true);
+    const loginPw = screen.getByLabelText("Password");
+    const loginEyes = screen.getByTestId("eye-follow");
+    expect(loginEyes).toHaveAttribute("data-eyes-closed", "false");
 
-    fireEvent.focus(loginInput);
-    expect(loginOwls.every((el) => el.getAttribute("data-eyes-closed") === "true")).toBe(true);
+    fireEvent.focus(loginPw);
+    expect(loginEyes).toHaveAttribute("data-eyes-closed", "true");
 
-    fireEvent.blur(loginInput);
-    expect(loginOwls.every((el) => el.getAttribute("data-eyes-closed") === "false")).toBe(true);
+    fireEvent.blur(loginPw);
+    expect(loginEyes).toHaveAttribute("data-eyes-closed", "false");
     unmount();
 
     render(
@@ -117,11 +120,11 @@ describe("Official Concept 02 Owl Brand Identity", () => {
       </ThemeProvider>
     );
 
-    const signupInput = screen.getByLabelText("Password");
-    const signupOwls = screen.getAllByTestId("owl-logo");
-    fireEvent.focus(signupInput);
-    expect(signupOwls.every((el) => el.getAttribute("data-eyes-closed") === "true")).toBe(true);
-    fireEvent.blur(signupInput);
-    expect(signupOwls.every((el) => el.getAttribute("data-eyes-closed") === "false")).toBe(true);
+    const signupPw = screen.getByLabelText("Password");
+    const signupEyes = screen.getByTestId("eye-follow");
+    fireEvent.focus(signupPw);
+    expect(signupEyes).toHaveAttribute("data-eyes-closed", "true");
+    fireEvent.blur(signupPw);
+    expect(signupEyes).toHaveAttribute("data-eyes-closed", "false");
   });
 });
