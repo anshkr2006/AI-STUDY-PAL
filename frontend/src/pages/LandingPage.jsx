@@ -353,12 +353,15 @@ export function LandingPage() {
         style={scrolled ? { backgroundColor: "var(--bp-nav-bg)" } : undefined}
       >
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
-          {/* Left: Official Owl logo + wordmark with interactive eyes */}
+          {/* Left: Official ASP monogram + wordmark + standalone interactive eyes */}
           <div className="flex items-center gap-2.5 shrink-0">
             <Link to="/" className="flex items-center gap-2.5">
               <BrandLogo
-                size={36}
-                interactive
+                size={42}
+                variant="standalone"
+                showEyes
+                eyeSize="lg"
+                textClassName="text-[18px] sm:text-[20px]"
                 wordmarkStyle={{ color: "var(--bp-heading)" }}
               />
             </Link>
@@ -368,12 +371,12 @@ export function LandingPage() {
           <DynamicIslandNav />
 
           {/* Right: Existing DayNightToggle + Login + Black Get Started capsule */}
-          <div className="hidden md:flex items-center gap-3">
+          <div className="hidden lg:flex items-center gap-3 shrink-0">
             <DayNightToggle />
             {user ? (
               <Link
                 to="/dashboard"
-                className="bp-cta-capsule inline-flex items-center gap-1.5 rounded-full px-5 py-2 text-sm font-semibold"
+                className="bp-cta-capsule inline-flex items-center gap-1.5 rounded-full px-5 py-2 text-sm font-semibold whitespace-nowrap shrink-0"
               >
                 <span>Dashboard</span>
                 <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
@@ -382,13 +385,13 @@ export function LandingPage() {
               <>
                 <Link
                   to="/login"
-                  className="bp-outline-capsule rounded-full px-4 py-2 text-sm font-semibold"
+                  className="bp-outline-capsule rounded-full px-4 py-2 text-sm font-semibold whitespace-nowrap shrink-0"
                 >
                   Login
                 </Link>
                 <Link
                   to="/signup"
-                  className="bp-cta-capsule inline-flex items-center gap-1.5 rounded-full px-5 py-2 text-sm font-semibold"
+                  className="bp-cta-capsule inline-flex items-center gap-1.5 rounded-full px-5 py-2 text-sm font-semibold whitespace-nowrap shrink-0"
                 >
                   <span>Get Started</span>
                   <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
@@ -397,22 +400,24 @@ export function LandingPage() {
             )}
           </div>
 
-          {/* Mobile Menu Toggle */}
-          <button
-            type="button"
-            onClick={() => setMobileOpen((v) => !v)}
-            aria-label="Toggle navigation menu"
-            aria-expanded={mobileOpen}
-            className="md:hidden bp-outline-capsule rounded-xl p-2 cursor-pointer"
-          >
-            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </button>
+          {/* Mobile & Tablet Menu Toggle */}
+          <div className="flex items-center gap-2 lg:hidden">
+            <button
+              type="button"
+              onClick={() => setMobileOpen((v) => !v)}
+              aria-label="Toggle navigation menu"
+              aria-expanded={mobileOpen}
+              className="bp-outline-capsule rounded-xl p-2 cursor-pointer"
+            >
+              {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+          </div>
         </div>
 
-        {/* Mobile Drawer */}
+        {/* Mobile & Tablet Drawer */}
         {mobileOpen && (
           <div
-            className="md:hidden border-t border-[var(--bp-border)] px-4 py-4 space-y-3 backdrop-blur-xl"
+            className="lg:hidden border-t border-[var(--bp-border)] px-4 py-4 space-y-3 backdrop-blur-xl"
             style={{ backgroundColor: "var(--bp-nav-bg)" }}
           >
             <div className="flex flex-col gap-2 text-sm font-medium" style={{ color: "var(--bp-heading)" }}>

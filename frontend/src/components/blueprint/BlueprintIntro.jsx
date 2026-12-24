@@ -2,7 +2,7 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { OwlLogo } from "../branding/OwlLogo";
+import { AspLogo } from "../branding/AspLogo";
 
 gsap.registerPlugin(useGSAP);
 
@@ -190,8 +190,8 @@ export function BlueprintIntro({ onComplete }) {
       {/* Top Bar: White AI Study Pal Logo + Skip Intro */}
       <div className="relative z-10 flex items-center justify-between px-6 py-6 sm:px-10">
         <div className="flex items-center gap-2.5">
-          <OwlLogo size={36} variant="rounded" interactive={false} decorative />
-          <span className="font-display text-lg font-bold tracking-tight" style={{ color: "#ffffff" }}>
+          <AspLogo size={42} variant="standalone" surface="cobalt" decorative />
+          <span className="font-display text-xl font-bold tracking-tight" style={{ color: "#ffffff" }}>
             AI Study Pal
           </span>
         </div>

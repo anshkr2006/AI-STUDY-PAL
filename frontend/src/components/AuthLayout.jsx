@@ -1,8 +1,8 @@
 import { m, useReducedMotion } from "framer-motion";
 import { ArrowLeft, ShieldCheck } from "lucide-react";
 import { Link } from "react-router-dom";
+import { AspLogo } from "./branding/AspLogo";
 import { BrandLogo } from "./branding/BrandLogo";
-import { OwlLogo } from "./branding/OwlLogo";
 import { DayNightToggle } from "./ui/DayNightToggle";
 
 function LoginArtwork({ reduced }) {
@@ -162,10 +162,13 @@ export function AuthLayout({
         <div className="relative z-10 flex items-center justify-between">
           <Link to="/" className="inline-flex items-center gap-2.5">
             <BrandLogo
-              size={40}
-              interactive
+              size={46}
+              variant="standalone"
+              surface="cobalt"
+              showEyes
+              eyeSize="lg"
               eyesClosed={eyesClosed}
-              textClassName="text-lg text-white"
+              textClassName="text-[22px] text-white"
             />
           </Link>
         </div>
@@ -216,13 +219,13 @@ export function AuthLayout({
 
         {/* Mobile Compact Branded Cobalt Banner */}
         <div className="mt-5 mb-2 flex items-center justify-between rounded-2xl bp-cobalt-panel px-4 py-3 lg:hidden">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <OwlLogo size={32} variant="rounded" interactive={false} eyesClosed={eyesClosed} decorative />
+          <div className="flex items-center gap-3 min-w-0">
+            <AspLogo size={36} variant="standalone" surface="cobalt" decorative />
             <div className="min-w-0">
-              <p className="font-display text-sm font-bold text-white leading-tight">
+              <p className="font-display text-base font-bold text-white leading-tight">
                 AI Study Pal
               </p>
-              <p className="text-[11px] text-white/80 truncate">
+              <p className="text-xs text-white/80 truncate">
                 {heroHeadline.join(" ")}
               </p>
             </div>

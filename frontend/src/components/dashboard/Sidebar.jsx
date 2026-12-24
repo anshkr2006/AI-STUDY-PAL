@@ -156,7 +156,7 @@ export function Sidebar({
           }`}
         >
           {!collapsed && (
-            <BrandLogo size={32} interactive textClassName="text-sm text-text-primary" />
+            <BrandLogo size={36} variant="standalone" showEyes={false} textClassName="text-base text-text-primary" />
           )}
 
           <button
@@ -200,7 +200,7 @@ export function Sidebar({
               className="bp-workspace-sidebar relative z-50 flex w-72 max-w-[85vw] flex-col border-r border-border-token shadow-2xl"
             >
               <div className="flex h-16 items-center justify-between border-b border-border-token px-4">
-                <BrandLogo size={32} interactive={false} textClassName="text-sm text-text-primary" />
+                <BrandLogo size={36} variant="standalone" showEyes={false} textClassName="text-base text-text-primary" />
                 <button
                   type="button"
                   onClick={onCloseMobile}

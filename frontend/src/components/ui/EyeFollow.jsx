@@ -16,12 +16,31 @@ function clampOffset(dx, dy) {
   };
 }
 
-export function EyeFollow({ className = "" }) {
+const EYE_DIMENSIONS = {
+  sm: { eye: "h-[18px] w-[15px]", pupil: "h-[7px] w-[7px]", glint: "h-[2px] w-[2px]" },
+  md: { eye: "h-[21px] w-[18px]", pupil: "h-[8px] w-[8px]", glint: "h-[2.4px] w-[2.4px]" },
+  lg: { eye: "h-[23px] w-[20px]", pupil: "h-[9px] w-[9px]", glint: "h-[2.6px] w-[2.6px]" },
+};
+
+export function EyeFollow({
+  className = "",
+  size = "md",
+  eyesClosed = false,
+}) {
   const containerRef = useRef(null);
   const leftEyeRef = useRef(null);
   const rightEyeRef = useRef(null);
   const leftPupilRef = useRef(null);
   const rightPupilRef = useRef(null);
+  const closedRef = useRef(eyesClosed);
+
+  useEffect(() => {
+    closedRef.current = eyesClosed;
+    const scaleY = eyesClosed ? "scaleY(0.08)" : "scaleY(1)";
+    [leftEyeRef.current, rightEyeRef.current].forEach((el) => {
+      if (el) el.style.transform = scaleY;
+    });
+  }, [eyesClosed]);
 
   useEffect(() => {
     const prefersReduced =
@@ -52,7 +71,7 @@ export function EyeFollow({ className = "" }) {
 
     const animate = () => {
       rafId = 0;
-      if (destroyed || document.hidden) return;
+      if (destroyed || document.hidden || closedRef.current) return;
 
       const updateEye = (eyeEl, pupilEl, cur) => {
         if (!eyeEl || !pupilEl) return false;
@@ -85,13 +104,13 @@ export function EyeFollow({ className = "" }) {
     };
 
     const scheduleTick = () => {
-      if (!rafId && !destroyed && !document.hidden) {
+      if (!rafId && !destroyed && !document.hidden && !closedRef.current) {
         rafId = window.requestAnimationFrame(animate);
       }
     };
 
     const handlePointerMove = (event) => {
-      if (isTouchOnly || event.pointerType === "touch") return;
+      if (isTouchOnly || event.pointerType === "touch" || closedRef.current) return;
       pointer.x = event.clientX;
       pointer.y = event.clientY;
       pointer.active = true;
@@ -104,17 +123,18 @@ export function EyeFollow({ className = "" }) {
     };
 
     const setBlinking = (blinking) => {
+      const scaleY = closedRef.current || blinking ? "scaleY(0.08)" : "scaleY(1)";
       [leftEyeRef.current, rightEyeRef.current].forEach((el) => {
         if (!el) return;
-        el.style.transform = blinking ? "scaleY(0.08)" : "scaleY(1)";
+        el.style.transform = scaleY;
       });
     };
 
     const scheduleNextBlink = () => {
       if (destroyed) return;
-      const delay = 2800 + Math.random() * 3600;
+      const delay = 4000 + Math.random() * 4000;
       blinkTimerId = window.setTimeout(() => {
-        if (destroyed || document.hidden) {
+        if (destroyed || document.hidden || closedRef.current) {
           scheduleNextBlink();
           return;
         }
@@ -122,7 +142,7 @@ export function EyeFollow({ className = "" }) {
         unblinkTimerId = window.setTimeout(() => {
           setBlinking(false);
           scheduleNextBlink();
-        }, 145);
+        }, 130);
       }, delay);
     };
 
@@ -157,10 +177,14 @@ export function EyeFollow({ className = "" }) {
     };
   }, []);
 
+  const dims = EYE_DIMENSIONS[size] || EYE_DIMENSIONS.md;
+
   return (
     <span
       ref={containerRef}
       aria-hidden="true"
+      data-testid="eye-follow"
+      data-eyes-closed={eyesClosed ? "true" : "false"}
       className={`eye-follow-pair inline-flex shrink-0 items-center gap-[3px] select-none pointer-events-none ${className}`}
     >
       {[
@@ -170,14 +194,14 @@ export function EyeFollow({ className = "" }) {
         <span
           key={key}
           ref={eyeRef}
-          className="relative flex h-[21px] w-[18px] items-center justify-center overflow-hidden rounded-full bg-white border border-slate-900/30 dark:border-white/30 ring-1 ring-slate-900/10 dark:ring-white/10 shadow-[0_2px_7px_-1px_rgba(15,23,42,0.22),0_0_0_1px_rgba(15,23,42,0.06),inset_0_1px_2px_rgba(15,23,42,0.08)] transition-transform duration-150 ease-in-out origin-center"
+          className={`relative flex ${dims.eye} items-center justify-center overflow-hidden rounded-full bg-white border border-slate-900/30 dark:border-white/30 ring-1 ring-slate-900/10 dark:ring-white/10 shadow-[0_2px_7px_-1px_rgba(15,23,42,0.22),0_0_0_1px_rgba(15,23,42,0.06),inset_0_1px_2px_rgba(15,23,42,0.08)] transition-transform duration-130 ease-in-out origin-center`}
         >
           <span
             ref={pupilRef}
-            className="relative block h-[8px] w-[8px] rounded-full"
+            className={`relative block ${dims.pupil} rounded-full`}
             style={{ willChange: "transform", backgroundColor: "#0f172a" }}
           >
-            <span className="absolute top-[1.2px] left-[1.4px] h-[2.4px] w-[2.4px] rounded-full bg-white/95" />
+            <span className={`absolute top-[1.2px] left-[1.4px] ${dims.glint} rounded-full bg-white/95`} />
           </span>
         </span>
       ))}

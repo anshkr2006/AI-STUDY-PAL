@@ -23,7 +23,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { OwlLogo } from "../branding/OwlLogo";
+import { AspLogo } from "../branding/AspLogo";
 import {
   continueMentorMessage,
   createMentorConversation,
@@ -831,7 +831,7 @@ export function MentorSection() {
             >
               <History className="h-4 w-4" />
             </button>
-            <OwlLogo size={32} interactive={false} decorative />
+            <AspLogo size={36} variant="rounded" decorative />
             <div className="min-w-0">
               <h2 className="truncate font-display text-sm font-semibold text-text-primary">
                 {activeConversation?.title || "AI Academic Mentor"}
@@ -997,7 +997,7 @@ export function MentorSection() {
             <div className="mx-auto max-w-2xl py-8 space-y-6 text-center">
               <div className="space-y-2">
                 <div className="mx-auto flex justify-center">
-                  <OwlLogo size={48} interactive label="AI Academic Mentor" />
+                  <AspLogo size={54} variant="rounded" label="AI Academic Mentor" />
                 </div>
                 <h3 className="font-display text-lg font-semibold text-text-primary">
                   Your Personalized Academic Mentor
