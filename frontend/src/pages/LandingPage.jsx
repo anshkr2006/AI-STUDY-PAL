@@ -15,17 +15,37 @@ import {
   Target,
   X,
 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Component, Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { BlueprintFlashcardStack } from "../components/blueprint/BlueprintFlashcardStack";
 import {
   BlueprintIntro,
   shouldShowBlueprintIntro,
 } from "../components/blueprint/BlueprintIntro";
+import { shouldShowCinematicIntro } from "../components/landing/intro/introConfig";
 import { DayNightToggle } from "../components/ui/DayNightToggle";
 import { DynamicIslandNav } from "../components/ui/DynamicIslandNav";
 import { EyeFollow } from "../components/ui/EyeFollow";
 import { useAuth } from "../context/AuthContext";
+
+const loadCinematicIntro = () => import("../components/landing/intro/CinematicIntro");
+const LazyCinematicIntro = lazy(loadCinematicIntro);
+
+class CinematicFallbackBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false };
+  }
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  componentDidCatch() {
+    this.props.onFail?.();
+  }
+  render() {
+    return this.state.hasError ? null : this.props.children;
+  }
+}
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
@@ -111,18 +131,29 @@ export function LandingPage() {
   const rootRef = useRef(null);
   const scrollBarRef = useRef(null);
 
-  const [showIntro, setShowIntro] = useState(() => shouldShowBlueprintIntro({ isAuthenticated: false }));
+  const [introPhase, setIntroPhase] = useState(() => {
+    if (shouldShowBlueprintIntro({ isAuthenticated: false })) return "loader";
+    if (shouldShowCinematicIntro({ isAuthenticated: false })) return "cinematic";
+    return "landing";
+  });
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [selectedOption, setSelectedOption] = useState(1);
   const [openFaq, setOpenFaq] = useState(0);
 
+  // Preload lazy GSAP cinematic intro while original 0-100% loader plays
+  useEffect(() => {
+    if (introPhase === "loader" && !user && shouldShowCinematicIntro({ isAuthenticated: false })) {
+      loadCinematicIntro().catch(() => {});
+    }
+  }, [introPhase, user]);
+
   // Never block returning authenticated users with the opening intro
   useEffect(() => {
-    if (!authLoading && user && showIntro) {
-      setShowIntro(false);
+    if (!authLoading && user && introPhase !== "landing") {
+      setIntroPhase("landing");
     }
-  }, [authLoading, user, showIntro]);
+  }, [authLoading, user, introPhase]);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -131,8 +162,20 @@ export function LandingPage() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  const handleIntroComplete = useCallback(() => {
-    setShowIntro(false);
+  const handleLoaderComplete = useCallback(() => {
+    if (shouldShowCinematicIntro({ isAuthenticated: Boolean(user) })) {
+      setIntroPhase("cinematic");
+    } else {
+      setIntroPhase("landing");
+    }
+  }, [user]);
+
+  const handleCinematicComplete = useCallback(() => {
+    setIntroPhase("landing");
+    const main = document.getElementById("main-content");
+    if (main && typeof main.focus === "function") {
+      main.focus({ preventScroll: true });
+    }
   }, []);
 
   // Scoped GSAP ScrollTrigger storytelling (native scrolling, smooth reverse, zero hijacking)
@@ -251,10 +294,42 @@ export function LandingPage() {
 
   const primaryHref = user ? "/dashboard" : "/signup";
 
+  const overlayActive = !user && introPhase !== "landing";
+  const keepBackdropShield = overlayActive && shouldShowCinematicIntro({ isAuthenticated: false });
+
   return (
     <div ref={rootRef} className="bp-shell bp-dot-bg min-h-screen overflow-x-clip">
-      {/* Phase 7C.2: Cinematic Opening Loader (plays once per session for guests) */}
-      {showIntro && !user && <BlueprintIntro onComplete={handleIntroComplete} />}
+      {/* Seamless backdrop shield between 0-100% loader fade-out and cinematic intro */}
+      {keepBackdropShield && (
+        <div
+          aria-hidden="true"
+          data-testid="intro-backdrop-shield"
+          className="bp-shell bp-dot-bg"
+          style={{ position: "fixed", inset: 0, zIndex: 94 }}
+        />
+      )}
+
+      {/* Phase 7C.2: Original 0-100% Cinematic Opening Loader (unchanged) */}
+      {!user && introPhase === "loader" && (
+        <BlueprintIntro onComplete={handleLoaderComplete} />
+      )}
+
+      {/* Landing Experience V2: Lazy-loaded GSAP Cinematic Product Introduction */}
+      {!user && introPhase === "cinematic" && (
+        <CinematicFallbackBoundary onFail={handleCinematicComplete}>
+          <Suspense
+            fallback={
+              <div
+                aria-hidden="true"
+                className="bp-shell bp-dot-bg"
+                style={{ position: "fixed", inset: 0, zIndex: 95 }}
+              />
+            }
+          >
+            <LazyCinematicIntro onComplete={handleCinematicComplete} />
+          </Suspense>
+        </CinematicFallbackBoundary>
+      )}
 
       {/* Subtle Scroll Progress Line */}
       <div
@@ -270,6 +345,8 @@ export function LandingPage() {
 
       {/* Navigation Header */}
       <header
+        aria-hidden={overlayActive ? "true" : undefined}
+        inert={overlayActive}
         className={`sticky top-0 z-40 transition-all duration-200 ${
           scrolled
             ? "border-b border-[var(--bp-border)] backdrop-blur-xl"
@@ -374,7 +451,13 @@ export function LandingPage() {
         )}
       </header>
 
-      <main id="main-content" className="relative z-10">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        aria-hidden={overlayActive ? "true" : undefined}
+        inert={overlayActive}
+        className="relative z-10 outline-none"
+      >
         {/* ================================================================
             HERO — Approved Blueprint Split Composition
             ================================================================ */}
