@@ -1,4 +1,7 @@
-# AI Study Pal V2
+<h1>
+  <img src="frontend/public/owl-logo.svg" alt="AI Study Pal Owl Logo" width="44" height="44" align="absmiddle" />
+  &nbsp;AI Study Pal V2
+</h1>
 
 An offline-first, evidence-grounded academic preparation platform that turns university syllabi, lecture notes, and previous year question papers (PYQs) into connected study workflows—covering gap analysis, adaptive practice, mistake tracking, spaced repetition, mock examinations, and exam readiness.
 
