@@ -1,14 +1,17 @@
-import { OwlLogo } from "./OwlLogo";
+import { AspLogo } from "./AspLogo";
+import { EyeFollow } from "../ui/EyeFollow";
 
 /**
- * Horizontal or icon-only AI Study Pal brand lockup.
- * Wordmark always reads "AI Study Pal" with zero version/theme subtitles.
+ * Official horizontal branding lockup:
+ * [ASP LOGO] AI Study Pal [INTERACTIVE EYES]
  */
 export function BrandLogo({
-  size = 36,
+  size = 42,
+  variant = "standalone",
+  surface = "auto",
   showWordmark = true,
-  variant = "rounded",
-  interactive = true,
+  showEyes = false,
+  eyeSize = "md",
   eyesClosed = false,
   textClassName = "",
   className = "",
@@ -16,22 +19,22 @@ export function BrandLogo({
 }) {
   return (
     <span className={`inline-flex items-center gap-2.5 min-w-0 ${className}`}>
-      <OwlLogo
+      <AspLogo
         size={size}
         variant={variant}
-        interactive={interactive}
-        eyesClosed={eyesClosed}
+        surface={surface}
         decorative={showWordmark}
         label="AI Study Pal"
       />
       {showWordmark && (
         <span
-          className={`truncate font-display text-base font-bold tracking-tight ${textClassName}`}
+          className={`truncate font-display font-bold tracking-tight ${textClassName || "text-lg sm:text-[20px]"}`}
           style={wordmarkStyle}
         >
           AI Study Pal
         </span>
       )}
+      {showEyes && <EyeFollow size={eyeSize} eyesClosed={eyesClosed} className="ml-0.5" />}
     </span>
   );
 }
