@@ -1,6 +1,7 @@
-import { GraduationCap, Pause, Play } from "lucide-react";
+import { Pause, Play } from "lucide-react";
 import { Component, useCallback, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
+import { BrandLogo } from "../../branding/BrandLogo";
 import { IntroComparison } from "./IntroComparison";
 import { IntroFinalReveal } from "./IntroFinalReveal";
 import { IntroProductShowcase } from "./IntroProductShowcase";
@@ -86,20 +87,12 @@ function CinematicIntroStage({ onComplete }) {
 
       {/* Top Bar: Logo + Controls */}
       <div className="relative z-20 flex items-center justify-between px-4 py-4 sm:px-8 sm:py-5">
-        <div className="flex items-center gap-2.5">
-          <span
-            className="flex h-8 w-8 items-center justify-center rounded-xl shadow-[0_6px_18px_-6px_rgba(7,61,243,0.45)] sm:h-9 sm:w-9"
-            style={{ backgroundColor: "#073DF3", color: "#ffffff" }}
-          >
-            <GraduationCap className="h-4 w-4" aria-hidden="true" />
-          </span>
-          <span
-            className="font-display text-sm font-bold tracking-tight sm:text-base"
-            style={{ color: "var(--bp-heading)" }}
-          >
-            AI Study Pal
-          </span>
-        </div>
+        <BrandLogo
+          size={34}
+          interactive
+          textClassName="text-sm sm:text-base"
+          wordmarkStyle={{ color: "var(--bp-heading)" }}
+        />
 
         <div className="flex items-center gap-2">
           <button

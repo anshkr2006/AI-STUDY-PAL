@@ -1,4 +1,4 @@
-import { GraduationCap } from "lucide-react";
+import { OwlLogo } from "../../branding/OwlLogo";
 
 export function IntroWelcome() {
   return (
@@ -8,11 +8,8 @@ export function IntroWelcome() {
       className="ci-scene"
     >
       <div className="mx-auto flex w-full max-w-4xl flex-col items-center text-center">
-        <div
-          className="ci-welcome-logo mb-6 flex h-16 w-16 items-center justify-center rounded-2xl shadow-[0_14px_34px_-12px_rgba(7,61,243,0.5)] sm:h-20 sm:w-20"
-          style={{ backgroundColor: "var(--bp-primary)", color: "#ffffff" }}
-        >
-          <GraduationCap className="h-8 w-8 sm:h-10 sm:w-10" aria-hidden="true" />
+        <div className="ci-welcome-logo mb-6 shadow-[0_14px_34px_-12px_rgba(7,61,243,0.5)] rounded-[18px]">
+          <OwlLogo size={72} variant="rounded" interactive label="AI Study Pal" />
         </div>
 
         <h1 className="bp-display text-[clamp(2.35rem,6vw,4.75rem)] font-bold tracking-tight">

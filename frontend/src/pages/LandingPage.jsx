@@ -8,9 +8,7 @@ import {
   CheckCircle2,
   ChevronDown,
   FileText,
-  GraduationCap,
   Menu,
-  ShieldCheck,
   Sparkles,
   Target,
   X,
@@ -22,10 +20,10 @@ import {
   BlueprintIntro,
   shouldShowBlueprintIntro,
 } from "../components/blueprint/BlueprintIntro";
+import { BrandLogo } from "../components/branding/BrandLogo";
 import { shouldShowCinematicIntro } from "../components/landing/intro/introConfig";
 import { DayNightToggle } from "../components/ui/DayNightToggle";
 import { DynamicIslandNav } from "../components/ui/DynamicIslandNav";
-import { EyeFollow } from "../components/ui/EyeFollow";
 import { useAuth } from "../context/AuthContext";
 
 const loadCinematicIntro = () => import("../components/landing/intro/CinematicIntro");
@@ -121,7 +119,7 @@ const FAQ_ITEMS = [
     a: "Uploaded PDFs are stored outside publicly served web directories, authenticated via session cookies and CSRF protection, and strictly isolated per user in PostgreSQL.",
   },
   {
-    q: "Does AI Study Pal V2 require external AI APIs?",
+    q: "Does AI Study Pal require external AI APIs?",
     a: "No. Core parsing, gap analysis, PYQ clustering, weakness graphs, study planning, Viva heuristics, and SM-2 spaced repetition run locally. Optional Gemini API features only run if you explicitly grant consent in Settings.",
   },
 ];
@@ -355,23 +353,15 @@ export function LandingPage() {
         style={scrolled ? { backgroundColor: "var(--bp-nav-bg)" } : undefined}
       >
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
-          {/* Left: Blue logo + wordmark + existing cursor-following eyes */}
+          {/* Left: Official Owl logo + wordmark with interactive eyes */}
           <div className="flex items-center gap-2.5 shrink-0">
             <Link to="/" className="flex items-center gap-2.5">
-              <span
-                className="flex h-9 w-9 items-center justify-center rounded-xl shadow-[0_6px_18px_-6px_rgba(7,61,243,0.45)]"
-                style={{ backgroundColor: "#073DF3", color: "#ffffff" }}
-              >
-                <GraduationCap className="h-4 w-4" aria-hidden="true" />
-              </span>
-              <span
-                className="font-display text-base font-bold tracking-tight"
-                style={{ color: "var(--bp-heading)" }}
-              >
-                AI Study Pal
-              </span>
+              <BrandLogo
+                size={36}
+                interactive
+                wordmarkStyle={{ color: "var(--bp-heading)" }}
+              />
             </Link>
-            <EyeFollow className="ml-0.5" />
           </div>
 
           {/* Center: Existing Dynamic Island Navigation */}
@@ -510,12 +500,8 @@ export function LandingPage() {
                 style={{ color: "var(--bp-text-muted)" }}
               >
                 <span className="inline-flex items-center gap-1.5">
-                  <ShieldCheck className="h-3.5 w-3.5" style={{ color: "var(--bp-primary)" }} aria-hidden="true" />
-                  Offline-first core NLP
-                </span>
-                <span className="inline-flex items-center gap-1.5">
                   <FileText className="h-3.5 w-3.5" style={{ color: "var(--bp-orange)" }} aria-hidden="true" />
-                  Page-cited PDF evidence
+                  Find answers with page references
                 </span>
               </div>
             </div>
@@ -976,9 +962,8 @@ export function LandingPage() {
           style={{ color: "var(--bp-text-muted)" }}
         >
           <span className="font-semibold" style={{ color: "var(--bp-heading)" }}>
-            AI Study Pal V2 · Blueprint Experience
+            © {new Date().getFullYear()} AI Study Pal
           </span>
-          <span>Offline-first NLP · Opt-in Gemini · Per-user isolated data</span>
         </div>
       </footer>
     </div>

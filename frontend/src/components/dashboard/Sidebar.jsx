@@ -1,8 +1,9 @@
 import { AnimatePresence, m } from "framer-motion";
-import { ChevronLeft, ChevronRight, GraduationCap, LogOut, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, LogOut, X } from "lucide-react";
 import { useEffect } from "react";
 import { DASHBOARD_NAV_ITEMS } from "../../config/navigation";
 import { APPLE_SPRING, fadeIn } from "../../lib/motion";
+import { BrandLogo } from "../branding/BrandLogo";
 import { NavIcon } from "./NavIcon";
 
 function getInitials(name) {
@@ -155,22 +156,7 @@ export function Sidebar({
           }`}
         >
           {!collapsed && (
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div
-                className="bp-on-primary flex h-8 w-8 shrink-0 items-center justify-center rounded-xl shadow-[0_6px_16px_-6px_rgba(7,61,243,0.48)]"
-                style={{ backgroundColor: "#073DF3", color: "#ffffff" }}
-              >
-                <GraduationCap className="h-4 w-4" aria-hidden="true" />
-              </div>
-              <div className="min-w-0">
-                <span className="block truncate font-display text-sm font-bold text-text-primary leading-tight">
-                  AI Study Pal
-                </span>
-                <span className="block font-mono text-[9px] uppercase tracking-[0.14em] text-text-muted">
-                  Blueprint V2
-                </span>
-              </div>
-            </div>
+            <BrandLogo size={32} interactive textClassName="text-sm text-text-primary" />
           )}
 
           <button
@@ -214,17 +200,7 @@ export function Sidebar({
               className="bp-workspace-sidebar relative z-50 flex w-72 max-w-[85vw] flex-col border-r border-border-token shadow-2xl"
             >
               <div className="flex h-16 items-center justify-between border-b border-border-token px-4">
-                <div className="flex items-center gap-2.5">
-                  <div
-                    className="bp-on-primary flex h-8 w-8 items-center justify-center rounded-xl"
-                    style={{ backgroundColor: "#073DF3", color: "#ffffff" }}
-                  >
-                    <GraduationCap className="h-4 w-4" aria-hidden="true" />
-                  </div>
-                  <span className="font-display text-sm font-bold text-text-primary">
-                    AI Study Pal V2
-                  </span>
-                </div>
+                <BrandLogo size={32} interactive={false} textClassName="text-sm text-text-primary" />
                 <button
                   type="button"
                   onClick={onCloseMobile}

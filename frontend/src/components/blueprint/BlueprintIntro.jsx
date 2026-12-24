@@ -1,8 +1,8 @@
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
-import { GraduationCap } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { OwlLogo } from "../branding/OwlLogo";
 
 gsap.registerPlugin(useGSAP);
 
@@ -190,12 +190,7 @@ export function BlueprintIntro({ onComplete }) {
       {/* Top Bar: White AI Study Pal Logo + Skip Intro */}
       <div className="relative z-10 flex items-center justify-between px-6 py-6 sm:px-10">
         <div className="flex items-center gap-2.5">
-          <span
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/35 bg-white/15"
-            style={{ color: "#ffffff" }}
-          >
-            <GraduationCap className="h-5 w-5" aria-hidden="true" />
-          </span>
+          <OwlLogo size={36} variant="rounded" interactive={false} decorative />
           <span className="font-display text-lg font-bold tracking-tight" style={{ color: "#ffffff" }}>
             AI Study Pal
           </span>
@@ -410,7 +405,7 @@ export function BlueprintIntro({ onComplete }) {
         <div className="mt-2 flex items-center justify-between gap-3 text-[10px] sm:text-[11px] uppercase tracking-wider sm:tracking-widest text-white/70">
           <span>Intro sequence</span>
           <span className="hidden sm:inline">Adaptive Academic Intelligence</span>
-          <span className="sm:hidden">AI Study Pal V2</span>
+          <span className="sm:hidden">AI Study Pal</span>
         </div>
       </div>
     </div>

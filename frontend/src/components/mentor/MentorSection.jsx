@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { OwlLogo } from "../branding/OwlLogo";
 import {
   continueMentorMessage,
   createMentorConversation,
@@ -830,9 +831,7 @@ export function MentorSection() {
             >
               <History className="h-4 w-4" />
             </button>
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-accent text-white shadow-[0_6px_18px_-6px_var(--accent-glow)]">
-              <Sparkles className="h-4 w-4" aria-hidden="true" />
-            </div>
+            <OwlLogo size={32} interactive={false} decorative />
             <div className="min-w-0">
               <h2 className="truncate font-display text-sm font-semibold text-text-primary">
                 {activeConversation?.title || "AI Academic Mentor"}
@@ -997,8 +996,8 @@ export function MentorSection() {
           ) : messages.length === 0 ? (
             <div className="mx-auto max-w-2xl py-8 space-y-6 text-center">
               <div className="space-y-2">
-                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-soft border border-accent/35 text-accent">
-                  <Sparkles className="h-6 w-6" />
+                <div className="mx-auto flex justify-center">
+                  <OwlLogo size={48} interactive label="AI Academic Mentor" />
                 </div>
                 <h3 className="font-display text-lg font-semibold text-text-primary">
                   Your Personalized Academic Mentor

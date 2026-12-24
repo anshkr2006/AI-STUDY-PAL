@@ -48,6 +48,7 @@ export function SignupPage() {
   const [submitted, setSubmitted] = useState(false);
   const [serverError, setServerError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [passwordFocused, setPasswordFocused] = useState(false);
 
   const validationErrors = validateSignup(values);
   const nameError =
@@ -106,6 +107,7 @@ export function SignupPage() {
       eyebrow="Create your account"
       title="Create your student account"
       subtitle="Start organizing your syllabus, notes, and exam prep."
+      eyesClosed={passwordFocused}
       footer={
         <>
           Already have an account?{" "}
@@ -166,8 +168,14 @@ export function SignupPage() {
             label="Password"
             value={values.password}
             onChange={handleChange("password")}
-            onBlur={handleBlur("password")}
-            onFocus={() => loadPasswordEstimator().catch(() => {})}
+            onBlur={() => {
+              setPasswordFocused(false);
+              handleBlur("password")();
+            }}
+            onFocus={() => {
+              setPasswordFocused(true);
+              loadPasswordEstimator().catch(() => {});
+            }}
             autoComplete="new-password"
             placeholder="Create a strong password"
             hint="Must be at least 8 characters."

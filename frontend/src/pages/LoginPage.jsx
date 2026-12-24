@@ -33,6 +33,7 @@ export function LoginPage() {
   const [submitted, setSubmitted] = useState(false);
   const [serverError, setServerError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [passwordFocused, setPasswordFocused] = useState(false);
 
   const registrationMessage = location.state?.registeredMessage || "";
   const redirectPath = location.state?.from?.pathname || "/dashboard";
@@ -84,6 +85,7 @@ export function LoginPage() {
       eyebrow="Welcome back"
       title="Sign in to your account"
       subtitle="Continue your adaptive study sessions."
+      eyesClosed={passwordFocused}
       footer={
         <>
           New to AI Study Pal?{" "}
@@ -137,7 +139,11 @@ export function LoginPage() {
           label="Password"
           value={values.password}
           onChange={handleChange("password")}
-          onBlur={handleBlur("password")}
+          onFocus={() => setPasswordFocused(true)}
+          onBlur={() => {
+            setPasswordFocused(false);
+            handleBlur("password")();
+          }}
           autoComplete="current-password"
           placeholder="Enter your password"
           enterKeyHint="done"

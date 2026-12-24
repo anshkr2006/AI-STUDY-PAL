@@ -1,8 +1,9 @@
 import { m, useReducedMotion } from "framer-motion";
-import { ArrowLeft, GraduationCap, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ShieldCheck } from "lucide-react";
 import { Link } from "react-router-dom";
+import { BrandLogo } from "./branding/BrandLogo";
+import { OwlLogo } from "./branding/OwlLogo";
 import { DayNightToggle } from "./ui/DayNightToggle";
-import { EyeFollow } from "./ui/EyeFollow";
 
 function LoginArtwork({ reduced }) {
   return (
@@ -138,6 +139,7 @@ export function AuthLayout({
   subtitle,
   variant = "login",
   eyebrow,
+  eyesClosed = false,
   children,
   footer,
 }) {
@@ -156,26 +158,22 @@ export function AuthLayout({
         <div aria-hidden="true" className="pointer-events-none absolute top-6 right-6 bp-crosshair text-white/45" />
         <div aria-hidden="true" className="pointer-events-none absolute bottom-6 left-6 bp-crosshair text-white/45" />
 
-        {/* Brand + Eyes */}
+        {/* Brand */}
         <div className="relative z-10 flex items-center justify-between">
           <Link to="/" className="inline-flex items-center gap-2.5">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/30 bg-white/15 text-white">
-              <GraduationCap className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <span className="font-display text-lg font-bold tracking-tight text-white">
-              AI Study Pal
-            </span>
+            <BrandLogo
+              size={40}
+              interactive
+              eyesClosed={eyesClosed}
+              textClassName="text-lg text-white"
+            />
           </Link>
-          <EyeFollow className="opacity-95" />
         </div>
 
         {/* Headline + Artwork */}
         <div className="relative z-10 my-auto py-8 space-y-8">
           <div className="max-w-md">
-            <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-white/75">
-              {isSignup ? "BLUEPRINT · NEW WORKSPACE" : "BLUEPRINT · MEMBER ACCESS"}
-            </p>
-            <h2 className="mt-3 font-display text-4xl xl:text-[3.1rem] font-bold leading-[1.02] tracking-tight text-white">
+            <h2 className="font-display text-4xl xl:text-[3.1rem] font-bold leading-[1.02] tracking-tight text-white">
               {heroHeadline[0]}
               <br />
               {heroHeadline[1]}
@@ -197,7 +195,7 @@ export function AuthLayout({
         {/* Footer Security Guarantee */}
         <div className="relative z-10 flex items-center gap-2.5 border-t border-white/20 pt-5 text-xs text-white/80">
           <ShieldCheck className="h-4 w-4 shrink-0 text-[#ff9f7d]" aria-hidden="true" />
-          <span>HttpOnly session cookies, CSRF protection, and strict per-user data isolation.</span>
+          <span>Your privacy matters.</span>
         </div>
       </aside>
 
@@ -219,9 +217,7 @@ export function AuthLayout({
         {/* Mobile Compact Branded Cobalt Banner */}
         <div className="mt-5 mb-2 flex items-center justify-between rounded-2xl bp-cobalt-panel px-4 py-3 lg:hidden">
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/30 bg-white/15 text-white">
-              <GraduationCap className="h-4 w-4" aria-hidden="true" />
-            </span>
+            <OwlLogo size={32} variant="rounded" interactive={false} eyesClosed={eyesClosed} decorative />
             <div className="min-w-0">
               <p className="font-display text-sm font-bold text-white leading-tight">
                 AI Study Pal
@@ -231,7 +227,6 @@ export function AuthLayout({
               </p>
             </div>
           </div>
-          <span className="font-mono text-[10px] uppercase tracking-wider text-white/75">V2</span>
         </div>
 
         {/* Centered Form Container */}
@@ -264,10 +259,6 @@ export function AuthLayout({
             )}
           </m.div>
         </div>
-
-        <p className="text-center text-[11px] text-text-muted lg:text-left">
-          Offline-first academic intelligence · Optional Gemini opt-in
-        </p>
       </main>
     </div>
   );
