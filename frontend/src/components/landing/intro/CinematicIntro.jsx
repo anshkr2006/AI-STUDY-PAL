@@ -88,9 +88,11 @@ function CinematicIntroStage({ onComplete }) {
       {/* Top Bar: Logo + Controls */}
       <div className="relative z-20 flex items-center justify-between px-4 py-4 sm:px-8 sm:py-5">
         <BrandLogo
-          size={34}
-          interactive
-          textClassName="text-sm sm:text-base"
+          size={38}
+          variant="standalone"
+          showEyes
+          eyeSize="sm"
+          textClassName="text-[17px] sm:text-[19px]"
           wordmarkStyle={{ color: "var(--bp-heading)" }}
         />
 

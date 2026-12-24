@@ -77,7 +77,7 @@ export function DynamicIslandNav({ className = "" }) {
   const isHoveringAny = hoveredId !== null;
 
   return (
-    <div className={`hidden md:flex md:min-w-[340px] items-center justify-center ${className}`}>
+    <div className={`hidden lg:flex lg:min-w-[340px] items-center justify-center ${className}`}>
       <m.nav
         layout
         transition={ISLAND_SPRING}

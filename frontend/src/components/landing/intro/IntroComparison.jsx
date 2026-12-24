@@ -49,7 +49,7 @@ export function IntroComparison() {
             <span>Connected Academic Workflow</span>
           </div>
 
-          <h2 className="bp-display text-[clamp(2.15rem,5.5vw,4.25rem)] font-bold tracking-tight">
+          <h2 className="bp-display text-[clamp(2.35rem,6vw,4.75rem)] font-bold tracking-tight">
             <span className="ci-diff-line block" style={{ color: "var(--bp-heading)" }}>
               What makes us
             </span>
@@ -59,7 +59,7 @@ export function IntroComparison() {
           </h2>
 
           <p
-            className="ci-diff-sub mt-5 text-base font-medium sm:text-xl"
+            className="ci-diff-sub mt-5 text-[clamp(1.05rem,2.1vw,1.38rem)] font-medium"
             style={{ color: "var(--bp-text-muted)" }}
           >
             From your syllabus to your next study session.

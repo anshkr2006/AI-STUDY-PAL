@@ -1,4 +1,4 @@
-import { OwlLogo } from "../../branding/OwlLogo";
+import { AspLogo } from "../../branding/AspLogo";
 
 export function IntroWelcome() {
   return (
@@ -8,11 +8,11 @@ export function IntroWelcome() {
       className="ci-scene"
     >
       <div className="mx-auto flex w-full max-w-4xl flex-col items-center text-center">
-        <div className="ci-welcome-logo mb-6 shadow-[0_14px_34px_-12px_rgba(7,61,243,0.5)] rounded-[18px]">
-          <OwlLogo size={72} variant="rounded" interactive label="AI Study Pal" />
+        <div className="ci-welcome-logo mb-6 shadow-[0_14px_34px_-12px_rgba(7,61,243,0.5)] rounded-[22px]">
+          <AspLogo size={88} variant="rounded" label="AI Study Pal" />
         </div>
 
-        <h1 className="bp-display text-[clamp(2.35rem,6vw,4.75rem)] font-bold tracking-tight">
+        <h1 className="bp-display text-[clamp(2.75rem,7vw,5.5rem)] font-bold tracking-tight">
           <span className="ci-mask">
             <span className="ci-welcome-line block" style={{ color: "var(--bp-heading)" }}>
               Welcome to
@@ -26,7 +26,7 @@ export function IntroWelcome() {
         </h1>
 
         <p
-          className="ci-welcome-sub mt-5 max-w-lg text-base font-medium sm:text-xl"
+          className="ci-welcome-sub mt-5 max-w-lg text-[clamp(1.08rem,2.2vw,1.42rem)] font-medium"
           style={{ color: "var(--bp-text-muted)" }}
         >
           Your personal academic companion.
