@@ -4,10 +4,10 @@ Use this card to orient any new AI coding assistant in under 60 seconds without 
 
 ## Where You Are
 - **Repository:** `AI-Study-Pal-V2-glass-v4` (`https://github.com/anshkr2006/AI-STUDY-PAL.git`)
-- **Active Branch:** `feature/exam-readiness-insights` (Phase 8F.5 finalization & Phase 8G.1 read-only DB audit complete)
-- **Latest Completed Phase:** **Phase 8F.5 Finalization + Phase 8G.1 Read-Only Database Readiness Audit** (lazy-loaded `@zxcvbn-ts` with `onFocus` preload on `/signup`, 5-tier verification, adaptive Scenarios A–F, and read-only DB migration plan)
-- **Next Planned Phase:** **Phase 8G.2 / 8G.3 — Verified Backup & Sequential Migration Application** (only after explicit user approval)
-- **Alembic Head:** `5e8f3c1b29d4` (16 migrations; personal DB remains at `2b8e4c7a9103` with 3 additive pending migrations `3c9f1a8d42e7`, `4d7e2b9a15c8`, `5e8f3c1b29d4` — not yet applied)
+- **Active Branch:** `feature/asp-branding-and-database-finalization` (Official ASP monogram, standalone `EyeFollow`, tablet navbar fix, GSAP Landing V2, and Phase 8G.3 migrations complete)
+- **Latest Completed Phase:** **ASP Brand Identity, GSAP Landing V2 & Phase 8G.3 Database Finalization**
+- **Next Planned Phase:** **Confirm-password / password-reset flows & Mock Exam `OR` branching** (optional future polish)
+- **Alembic Head:** `5e8f3c1b29d4` (16 migrations; all 32 tables active)
 - **Verified Results:** Backend pytest **`174 passed, 6 skipped (74.60s)`** (`23/23` readiness), ESLint `0` errors, Vitest `14/14` (`53/53`, `7.19s`), build `905ms`, complete Playwright E2E **`44 passed (8.1m)`** across all 4 projects (`PG17` not re-run, last passed `6/6` in 8E.3).
 
 ## Must Preserve

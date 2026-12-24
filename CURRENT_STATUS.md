@@ -1,10 +1,10 @@
 # AI Study Pal V2 — Current Status
 
-> **Last Updated:** 2026-12-23  
-> **Active Branch:** `feature/exam-readiness-insights` (synchronized with `origin/feature/exam-readiness-insights`)  
-> **Latest Completed Phase:** **Phase 8F.5 Finalization + Phase 8G.1 Read-Only Database Readiness Audit**  
-> **Alembic Head:** `5e8f3c1b29d4` (16 migrations; no new migration required for Phase 8F.5)  
-> **Personal PostgreSQL Note:** Phase 8G.1 read-only audit confirmed PostgreSQL 17.12 is at Alembic `2b8e4c7a9103` with 3 additive pending migrations (`3c9f1a8d42e7`, `4d7e2b9a15c8`, `5e8f3c1b29d4`). No backup or migration has been executed yet.
+> **Last Updated:** 2026-12-24  
+> **Active Branch:** `feature/asp-branding-and-database-finalization`  
+> **Latest Completed Phase:** **Official ASP Brand Identity, Standalone Interactive Eyes, GSAP Landing V2 & Phase 8G.3 Database Migration Finalization**  
+> **Alembic Head:** `5e8f3c1b29d4` (16 migrations; all 32 PostgreSQL tables active and verified)  
+> **Database Note:** Local PostgreSQL database has been safely backed up, rehearsal-verified, and upgraded sequentially to Alembic head `5e8f3c1b29d4`.
 
 ## 1. Latest Completed Work (Phase 8F.5 Finalization & Phase 8G.1 Audit)
 
@@ -71,4 +71,4 @@
 
 ## 4. Exact Next Step
 
-- **Phase 8G.2 / 8G.3 (Awaiting Explicit Approval):** Execute a verified `pg_dump` backup of `ai_study_pal_v2` and sequentially apply the 3 additive migrations (`3c9f1a8d42e7` -> `4d7e2b9a15c8` -> `5e8f3c1b29d4`) only after explicit user authorization.
+- **Optional Future Polish:** Confirm-password / password-reset UI flows and Mock Exam `OR` branching execution.

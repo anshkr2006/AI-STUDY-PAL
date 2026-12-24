@@ -19,11 +19,12 @@
 - **Phase 8F.0–8F.2 — Read-Only Academic Evidence, Learning Insights & Corner Swing (`feature/exam-readiness-insights`):** Completed repository/evidence audit, `readiness_engine.py`, `learning_insights.py`, `GET /api/readiness/overview?subject_id=<id>`, `selectinload` O(1) query fix, `CornerSwingTransition.jsx`, and full verification (`171 passed, 6 skipped`, `38/38` Vitest, `36/36` Playwright E2E).
 - **Phase 8F.3–8F.4A — Blueprint Readiness Dashboard, Connected Workflows & Final Verification (`feature/exam-readiness-insights`):** Implemented `/dashboard/readiness`, `ReadinessSummaryCard.jsx`, `analytics.py` canonical topic grouping (quiz-only scope preserved), topic-scoped Next Action mistake counts, `"Observed improvement"` trend wording, `MistakeNotebookSection` summary scope & race fix, `320px` mobile card containment, chronological Stages 0–5 + adaptive verification (`22/22` readiness, `173 passed, 6 skipped` backend, `44/44` Vitest, `0` ESLint errors, `2.27s` build, **`40/40` Playwright E2E in `7.8m`**).
 
-- **Phase 8F.5 & 8G.1 — Password Strength Meter Finalization & Read-Only Database Readiness Audit (`feature/exam-readiness-insights`):** Added lazy-loaded `@zxcvbn-ts` `passwordStrength.js` with `onFocus` preload, accessible `PasswordStrengthMeter.jsx` on `/signup` (verified across all 5 strength levels `0..4`), reusable `PasswordMatchIndicator.jsx`, adaptive Scenarios A–F readiness tests (`23/23`), and a strict read-only PostgreSQL 17.12 audit + Phase 8G.2/8G.3 backup & migration plan (`174 passed, 6 skipped in 74.60s`, `53/53` Vitest in `7.19s`, `0` ESLint errors, `905ms` build, **`44 passed (8.1m)`** Playwright E2E).
+- **Phase 8F.5 & 8G.1 — Password Strength Meter Finalization & Read-Only Database Readiness Audit:** Added lazy-loaded `@zxcvbn-ts` `passwordStrength.js` with `onFocus` preload, accessible `PasswordStrengthMeter.jsx` on `/signup`, reusable `PasswordMatchIndicator.jsx`, and adaptive Scenarios A–F readiness tests (`23/23`).
+- **GSAP Landing V2, Official ASP Brand Identity & Phase 8G.2/8G.3 Database Finalization:** Implemented feature-flagged (`VITE_LANDING_V2_ENABLED`) 7-scene GSAP introduction, Concept 03 `ASP` negative-space monogram (`AspLogo.jsx`, `BrandLogo.jsx`, static PNG/ICO/SVG assets), restored standalone `EyeFollow` with password-focus closure, `768px`/`820px` tablet navbar fix, UI copy cleanup, and verified `pg_dump` backup + rehearsal + sequential Alembic upgrade to `5e8f3c1b29d4`.
 
 ## Planned Next Phase
 
-- **Phase 8G.2 / 8G.3 — Verified Backup & Sequential Migration Application** (only after explicit user confirmation).
+- **Optional Future Polish:** Confirm-password / password-reset UI flows and Mock Exam `OR` branching execution.
 
 ## Near-Term & Optional Future Polish
 

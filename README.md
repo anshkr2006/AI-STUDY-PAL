@@ -1,5 +1,5 @@
 <h1>
-  <img src="frontend/public/owl-logo.svg" alt="AI Study Pal Owl Logo" width="44" height="44" align="absmiddle" />
+  <img src="frontend/public/asp-logo.svg" alt="AI Study Pal ASP Logo" width="44" height="44" align="absmiddle" />
   &nbsp;AI Study Pal V2
 </h1>
 
@@ -81,7 +81,7 @@ University students routinely juggle scattered lecture PDFs, multi-unit syllabi,
 - **Personalized Exam Readiness:** Read-only `GET /api/readiness/overview?subject_id=<id>` aggregation (`readiness_engine.py`) with mastery breakdown, syllabus breadth ring, and non-mutating Next Action card.
 - **Learning Insights:** Deterministic topic-level trend detection (`learning_insights.py`), preparation summary, and prioritized recommendations.
 - **Study Planner:** Prerequisite-ordered daily schedules, capacity-aware task assignment, exam-day exclusion by default, and persistent task completion checkboxes.
-- **Dark and Light Themes:** Blueprint V2 drafting-paper theme system (`DayNightToggle`), `prefers-reduced-motion` support, and scoped `CornerSwingTransition` dashboard navigation.
+- **Dark and Light Themes:** Blueprint V2 drafting-paper theme system (`DayNightToggle`), Concept 03 `ASP` negative-space monogram with standalone mouse-following `EyeFollow` eyes (and password-focus eye closure), `prefers-reduced-motion` support, and scoped `CornerSwingTransition` dashboard navigation.
 - **GSAP Cinematic Introduction:** Feature-flagged (`VITE_LANDING_V2_ENABLED`), lazy-loaded 7-scene GSAP introduction playing seamlessly after the unchanged `0–100%` `BlueprintIntro` loader, with `Pause`/`Resume`, `Skip intro →`, `Escape` support, session replay prevention, and automatic fallback.
 
 ---

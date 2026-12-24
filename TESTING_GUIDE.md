@@ -73,11 +73,10 @@ Projects in `frontend/playwright.config.js`: `desktop-dark`, `desktop-light`, `m
 
 > Note: When recording full-motion animation videos (`DayNightToggle`, `EyeFollow`, `DynamicIslandNav`, `NewtonCradleLoader`, `TaffyUploadButton`), create a temporary spec overriding `reducedMotion: "no-preference"`, save outputs outside Git (e.g., Windows Downloads), and remove the temporary spec before committing.
 
-## 7. Latest Verified Results (`feature/exam-readiness-insights` — Phase 8F.5 Finalization)
+## 7. Latest Verified Results (`feature/asp-branding-and-database-finalization`)
 
 | Suite | Result |
 |---|---|
-| Full Backend pytest (`pytest -q`) | `174 passed, 6 skipped in 74.60s` (`23/23` readiness; `STUDY_PAL_TEST_POSTGRES_URL` unset) |
-| Isolated PostgreSQL 17.12 (`Phase 8E.3`) | `6 passed in 5.85s` (not re-run in Phase 8F.5) |
-| Frontend ESLint / Vitest / Build | `0` errors / `14/14` (`53/53`, `7.19s`) / `905ms` |
-| Complete Playwright E2E (all 10 specs × 4 projects = 44 tests) | `44 passed (8.1m)` (`desktop-dark`, `desktop-light`, `mobile-dark`, `mobile-light`) |
+| Full Backend pytest (`pytest -q`) | `174 passed, 6 skipped in 69.47s` (`STUDY_PAL_TEST_POSTGRES_URL` unset) |
+| Frontend ESLint / Vitest / Build | `0` errors / `16` files (`64 passed`, `20.51s`) / `1.76s` |
+| Complete Playwright E2E (all specs × 4 projects = 64 tests) | `64 passed (8.6m)` (`desktop-dark`, `desktop-light`, `mobile-dark`, `mobile-light`) |
