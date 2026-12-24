@@ -87,13 +87,13 @@ University students routinely juggle scattered lecture PDFs, multi-unit syllabi,
 
 ```mermaid
 flowchart LR
-    User["Student Browser\n(React 19, Vite 8, Tailwind v4)"] -->|/api/* + X-CSRFToken| Proxy["Vite Dev Proxy / Reverse Proxy"]
-    Proxy --> API["Flask 3.1 REST API\n(Blueprints, Flask-Login, CSRF, Limiter)"]
-    API --> Engines["Academic & NLP Engines\n(PyMuPDF, TF-IDF, ONNX MiniLM, SM-2, Evaluator)"]
-    API --> Readiness["Readiness & Priority Engines\n(readiness_engine, learning_insights, exam_priority)"]
-    API --> DB[("PostgreSQL 17\n32 Relational Tables / 16 Migrations")]
-    API --> Uploads["Private PDF Storage\n(backend/instance/uploads)"]
-    Engines -.->|Opt-in Only + Quota (50/450)| Gemini["Gemini API\n(google-genai)"]
+    User["Student Browser<br/>React 19, Vite 8, Tailwind v4"] -->|"/api/* + X-CSRFToken"| Proxy["Vite Dev Proxy / Reverse Proxy"]
+    Proxy --> API["Flask 3.1 REST API<br/>Blueprints, Flask-Login, CSRF, Limiter"]
+    API --> Engines["Academic & NLP Engines<br/>PyMuPDF, TF-IDF, ONNX MiniLM, SM-2, Evaluator"]
+    API --> Readiness["Readiness & Priority Engines<br/>readiness_engine, learning_insights, exam_priority"]
+    API --> DB[("PostgreSQL 17<br/>32 Relational Tables / 16 Migrations")]
+    API --> Uploads["Private PDF Storage<br/>backend/instance/uploads"]
+    Engines -.->|"Opt-in Only + Quota (50/450)"| Gemini["Gemini API<br/>google-genai"]
 ```
 
 ---
