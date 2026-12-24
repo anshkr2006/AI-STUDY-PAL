@@ -1,182 +1,257 @@
 # AI Study Pal V2
 
-An adaptive academic intelligence platform for university students that analyzes study materials, identifies weak concepts, and generates personalized preparation plans.
+An offline-first, evidence-grounded academic preparation platform that turns university syllabi, lecture notes, and previous year question papers (PYQs) into connected study workflows—covering gap analysis, adaptive practice, mistake tracking, spaced repetition, mock examinations, and exam readiness.
 
-## Implemented Features
+[![React](https://img.shields.io/badge/React-19.3-61DAFB?logo=react&logoColor=white)](#8-technology-stack)
+[![Vite](https://img.shields.io/badge/Vite-8.4-646CFF?logo=vite&logoColor=white)](#8-technology-stack)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4.3-06B6D4?logo=tailwindcss&logoColor=white)](#8-technology-stack)
+[![GSAP](https://img.shields.io/badge/GSAP-3.15-88CE02?logo=greensock&logoColor=white)](#8-technology-stack)
+[![Framer Motion](https://img.shields.io/badge/Framer_Motion-15.0-0055FF)](#8-technology-stack)
+[![Python](https://img.shields.io/badge/Python-3.14-3776AB?logo=python&logoColor=white)](#8-technology-stack)
+[![Flask](https://img.shields.io/badge/Flask-3.1-000000?logo=flask&logoColor=white)](#8-technology-stack)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)](#8-technology-stack)
+[![Pytest](https://img.shields.io/badge/Pytest-9.2-0A9EDC?logo=pytest&logoColor=white)](#12-testing)
+[![Playwright](https://img.shields.io/badge/Playwright-1.66-2EAD33)](#12-testing)
 
-1. **Authentication & Session Security**: Registration, login/logout (`Flask-Login`), `HttpOnly`/`SameSite=Lax` cookies, CSRF protection (`Flask-WTF`), and login rate limiting (`Flask-Limiter`).
-2. **My Subjects**: Full subject CRUD (`name`, `subject_code`, `semester`, `description`), search, semester filtering, and strict per-user isolation.
-3. **Study Material Management**: Secure PDF uploads (syllabus, notes, PYQs) stored outside public directories with `%PDF-` magic-byte validation, PyMuPDF page-numbered text extraction, optional Tesseract OCR fallback, preview, download, and deletion.
-4. **Syllabus vs Notes Gap Analyzer**: Unit & topic extraction, editable topic lists, TF-IDF/embedding + keyword similarity scoring, unit-wise coverage visualization, and page-level evidence references.
-5. **Previous Year Question Paper (PYQ) Analyzer**: Question/year/marks extraction (treating missing marks as unknown), syllabus topic grouping, NetworkX semantic repetition detection, interactive analytics charts, and question correction.
-6. **Intelligent Quiz System**: Topic-specific MCQs (`easy`, `medium`, `hard`), manual question bank + source-grounded generation, countdown timer, answer hiding prior to submission, and attempt history.
-7. **Adaptive Weakness Detection**: Real quiz-attempt mastery tracking distinguishing untested vs. weak/developing/strong topics, plus NetworkX prerequisite graphs for diagnostic checks.
-8. **Intelligent Study Planner**: Prerequisite-ordered daily schedules, **Exam Survival Mode** (`<= 7` days or manual toggle), task completion tracking, capacity-limited rescheduling, persistent unscheduled topics and additional study-hour reporting.
-9. **AI Viva Simulator**: One-question-at-a-time oral exam practice, adaptive prerequisite follow-ups, evidence-alignment scoring (labeled as heuristic estimates), and viva history.
-10. **Smart Revision System**: SM-2 spaced repetition flashcards, study-material card generation, Today's Queue, and upcoming schedule.
-11. **Performance Analytics Dashboard**: Real PostgreSQL-backed KPIs, subject-wise progress, quiz accuracy trends, weak/strong concepts, upcoming exams, and recommended next study task.
-12. **Centralized AI/NLP Service**: Semantic search, chunking, RAG with explicit external-AI consent, prompt-injection sanitization, caching, and local extractive fallback.
-13. **Dark/Light Theme & Motion**: Accessible theme toggle, `prefers-reduced-motion` support, and Settings & Profile view.
+[Overview](#3-project-overview) • [Platform Preview](#5-platform-preview) • [Core Features](#6-core-features) • [Architecture](#7-system-architecture) • [Setup](#10-installation-and-local-setup) • [Testing](#12-testing) • [Security](#13-security-and-privacy)
 
-## Architecture Diagram
+---
+
+## 3. Project Overview
+
+University students routinely juggle scattered lecture PDFs, multi-unit syllabi, and years of past exam papers without a clear view of what is actually covered, what is missing, or which topics deserve priority before an exam.
+
+**AI Study Pal V2** addresses this by linking every preparation step to the student's own uploaded PDFs and practice history:
+- Core document parsing, syllabus gap analysis, PYQ clustering, quiz generation, mistake tracking, spaced repetition, timed mock exams, study planning, and readiness aggregation run **fully offline** without requiring paid external AI APIs.
+- External Gemini API features (streaming AI Mentor and optional question/flashcard generation) remain **strictly opt-in** behind explicit user consent and daily quota controls.
+
+---
+
+## 4. What Makes AI Study Pal Different
+
+- **Syllabus-Grounded Learning:** Topics extracted from your syllabus PDF become the canonical reference across notes coverage, quizzes, adaptive practice, mistake tracking, mock exams, and readiness.
+- **Page-Cited Evidence:** PyMuPDF extracts text page by page so syllabus matches, revision flashcards, Viva evaluations, and AI Mentor answers point back to exact document titles and page numbers while prioritizing explanatory lecture notes over unsolved question papers.
+- **Connected Academic Workflows:** Wrong quiz or mock-exam MCQs flow into the Mistake Notebook, repeated mistakes feed Adaptive Practice and Exam Priorities, and resolved concepts can be converted directly into SM-2 revision flashcards.
+- **Honest Metrics:** The platform distinguishes between syllabus breadth, quiz accuracy, independent practice evidence, and repeated exposures rather than conflating retries with new mastery.
+
+---
+
+## 5. Platform Preview
+
+> All screenshots below use an isolated synthetic demonstration account (`Demo Student`) and synthetic course materials.
+
+| Landing Experience (Blueprint V2) | Academic Dashboard |
+|---|---|
+| ![Landing Page](docs/screenshots/landing-page.png) | ![Academic Dashboard](docs/screenshots/dashboard.png) |
+
+| Syllabus Gap Analyzer | Exam Readiness Dashboard |
+|---|---|
+| ![Syllabus Analyzer](docs/screenshots/syllabus-analyzer.png) | ![Exam Readiness Dashboard](docs/screenshots/exam-readiness.png) |
+
+| Adaptive Practice | Mock Exam Simulator |
+|---|---|
+| ![Adaptive Practice](docs/screenshots/adaptive-practice.png) | ![Mock Exam Simulator](docs/screenshots/mock-exam-simulator.png) |
+
+| Study Planner |
+|---|
+| ![Study Planner](docs/screenshots/study-planner.png) |
+
+---
+
+## 6. Core Features
+
+- **Authentication:** Session-cookie authentication (`Flask-Login`), `HttpOnly`/`SameSite=Lax` cookies, CSRF protection (`Flask-WTF`), and login rate limiting (`Flask-Limiter`).
+- **Real-Time Password Strength Meter:** Lazy-loaded client-side `@zxcvbn-ts` estimator on `/signup` (`onFocus` preload, zero network calls, `role="meter"` accessibility, reusable `PasswordMatchIndicator`).
+- **Subject Management:** Full CRUD (`name`, `subject_code`, `semester`, `description`), search, semester filtering, and strict per-user ownership isolation.
+- **Study Material Management:** Private PDF uploads categorized as `notes`, `syllabus`, or `pyq` with deformable `TaffyUploadButton` live XHR progress, preview, download, and deletion.
+- **PDF Processing:** `%PDF-` magic-byte validation, PyMuPDF page-numbered text extraction, optional Tesseract OCR fallback, and content-aware `evidence_selector.py` passage classification.
+- **Syllabus Gap Analysis:** Line-boundary-preserving unit/topic extraction (preserving terms like `8085`, `Excess-3`, `BCNF`, `RAID 5`, `4-bit adder`), editable topics, and TF-IDF/embedding coverage scoring.
+- **Previous Year Question (PYQ) Analysis:** Multi-paper extraction, repeat-group clustering, unknown-marks preservation, and `OR` internal-choice detection.
+- **Practice and Quizzes:** Offline PDF-grounded MCQ generation, configurable difficulty (`easy`, `medium`, `hard`), countdown timer, and persisted attempt history.
+- **Adaptive Practice:** Concept-transfer and retry session composition, active-item answer privacy, reload resume, and automatic Mistake Notebook synchronization.
+- **Mistake Notebook:** Deduplicated mistake records, individual/batch/repeated-only retry sessions, and one-click conversion to SM-2 flashcards.
+- **Smart Revision:** SM-2 spaced repetition scheduling, Today's Queue, duplicate prevention, and explanatory-note card grounding.
+- **AI Viva:** One-question-at-a-time oral practice, semantic paraphrase/contradiction evaluation (`academic_answer_evaluator.py`), and prerequisite follow-ups.
+- **AI Mentor:** SSE streaming RAG assistant (`Stop`, `Retry`, `Continue Generating`), Markdown/KaTeX rendering, collapsible chat history, and offline extractive fallback.
+- **Exam Priority Engine:** Explainable topic ranking combining PYQ frequency, learning gap, preparation gap, and staleness, plus Survival Mode (`<= 7` days) and contextual `?subject_id=&topic=` deep links.
+- **Mock Exam Simulator:** Five exam modes (`Full Syllabus`, `University Pattern`, `Weakness Based`, `Survival Mock`, `Custom Exam`), server-authoritative UTC timer, lazy idempotent expiry finalization, monotonic `revision_seq` autosave, and section/topic breakdowns.
+- **Personalized Exam Readiness:** Read-only `GET /api/readiness/overview?subject_id=<id>` aggregation (`readiness_engine.py`) with mastery breakdown, syllabus breadth ring, and non-mutating Next Action card.
+- **Learning Insights:** Deterministic topic-level trend detection (`learning_insights.py`), preparation summary, and prioritized recommendations.
+- **Study Planner:** Prerequisite-ordered daily schedules, capacity-aware task assignment, exam-day exclusion by default, and persistent task completion checkboxes.
+- **Dark and Light Themes:** Blueprint V2 drafting-paper theme system (`DayNightToggle`), `prefers-reduced-motion` support, and scoped `CornerSwingTransition` dashboard navigation.
+- **GSAP Cinematic Introduction:** Feature-flagged (`VITE_LANDING_V2_ENABLED`), lazy-loaded 7-scene GSAP introduction playing seamlessly after the unchanged `0–100%` `BlueprintIntro` loader, with `Pause`/`Resume`, `Skip intro →`, `Escape` support, session replay prevention, and automatic fallback.
+
+---
+
+## 7. System Architecture
 
 ```mermaid
 flowchart LR
-    Client["React + Vite + Tailwind CSS\n(Theme, Router, AuthContext)"] -->|/api/*| Proxy["Vite Dev Proxy / Nginx"]
-    Proxy --> Flask["Flask REST API\n(Blueprints, Login, CSRF, Limiter)"]
-    Flask --> NLP["NLP & Scheduling Engines\n(PyMuPDF, scikit-learn, NetworkX, SM-2)"]
-    Flask --> DB[("PostgreSQL 17\n17 Relational Tables")]
-    Flask --> Storage["Private Upload Storage\n(backend/instance/uploads)"]
-    NLP -.->|Optional, With User Consent| Gemini["Gemini API"]
+    User["Student Browser\n(React 19, Vite 8, Tailwind v4)"] -->|/api/* + X-CSRFToken| Proxy["Vite Dev Proxy / Reverse Proxy"]
+    Proxy --> API["Flask 3.1 REST API\n(Blueprints, Flask-Login, CSRF, Limiter)"]
+    API --> Engines["Academic & NLP Engines\n(PyMuPDF, TF-IDF, ONNX MiniLM, SM-2, Evaluator)"]
+    API --> Readiness["Readiness & Priority Engines\n(readiness_engine, learning_insights, exam_priority)"]
+    API --> DB[("PostgreSQL 17\n32 Relational Tables / 16 Migrations")]
+    API --> Uploads["Private PDF Storage\n(backend/instance/uploads)"]
+    Engines -.->|Opt-in Only + Quota (50/450)| Gemini["Gemini API\n(google-genai)"]
 ```
 
-## Technology Stack
+---
 
-- **Frontend:** React 19, React Router, Vite, Tailwind CSS v4, Framer Motion
-- **Backend:** Python 3.14, Flask 3.1, Flask-SQLAlchemy, Flask-Migrate (Alembic), Flask-Login, Flask-WTF, Flask-Limiter
-- **NLP / Graph:** PyMuPDF, scikit-learn, pandas, NumPy, NetworkX, optional Gemini API
-- **Database:** PostgreSQL 17
-- **Testing & CI:** Pytest, PostgreSQL integration tests, ESLint, Vitest, React Testing Library, Playwright, Lighthouse, GitHub Actions
+## 8. Technology Stack
 
-## Database Schema (17 Tables)
+| Layer | Technologies |
+|---|---|
+| **Frontend** | React 19.3, React Router 7.18, Vite 8.4, Tailwind CSS 4.3, Framer Motion 15.0 (`LazyMotion`), GSAP 3.15 + `@gsap/react`, `@zxcvbn-ts`, KaTeX, Lucide React |
+| **Backend** | Python 3.14, Flask 3.1, SQLAlchemy 2.1, Flask-Migrate 4.1 (Alembic 1.20), Flask-Login 0.6, Flask-WTF 1.3, Flask-Limiter 4.1 |
+| **Database** | PostgreSQL 17 (`psycopg` 3.3); isolated SQLite in-memory/temp for unit & Playwright E2E tests |
+| **NLP & Graph** | PyMuPDF 2.2, scikit-learn 1.10, pandas 3.1, NumPy 2.5, NetworkX 3.7, optional ONNX Runtime 1.32 MiniLM embeddings |
+| **Optional AI** | Google Gen AI SDK (`google-genai` 3.12), strictly gated by user consent and centralized daily quota |
+| **Testing** | Pytest 9.2, Vitest 5.1, React Testing Library 16.3, ESLint 10, Playwright 1.66 |
 
-- `users` (`id`, `name`, `email`, `password_hash`, `created_at`, `updated_at`)
-- `subjects` (`id`, `user_id` FK, `name`, `subject_code`, `semester`, `description`, `created_at`, `updated_at`)
-- `study_documents` (`id`, `user_id` FK, `subject_id` FK, `title`, `category`, `original_filename`, `stored_filename`, `mime_type`, `file_size`, `page_count`, `extraction_status`, `extraction_error`, `ocr_used`, `created_at`, `updated_at`)
-- `document_pages` (`id`, `document_id` FK, `page_number`, `text_content`, `char_count`)
-- `syllabus_analyses` & `syllabus_topics`
-- `pyq_analyses` & `pyq_questions`
-- `quiz_question_bank`, `quiz_attempts`, & `quiz_responses`
-- `topic_prerequisites` (`id`, `user_id` FK, `subject_id` FK, `topic_name`, `prerequisite_topic`)
-- `study_plans` & `study_plan_tasks`
-- `viva_sessions` & `viva_turns`
-- `revision_cards` & `revision_logs`
+---
 
-## Key API Endpoints
+## 9. Academic Intelligence
 
-- **Health**: `GET /api/health`, `GET /api/health/db`
-- **Auth**: `GET /api/auth/csrf-token`, `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`, `GET/PATCH /api/auth/preferences`
-- **Subjects**: `GET/POST /api/subjects`, `GET/PATCH/DELETE /api/subjects/<id>`
-- **Documents**: `GET/POST /api/documents`, `GET/DELETE /api/documents/<id>`, `GET /api/documents/<id>/preview`, `GET /api/documents/<id>/download`
-- **Syllabus Gap**: `POST /api/syllabus/extract`, `POST /api/syllabus/analyze`, `GET /api/syllabus/analyses`, `GET/DELETE /api/syllabus/analyses/<id>`
-- **PYQ Analyzer**: `POST /api/pyq/analyze`, `GET /api/pyq/analyses`, `GET/DELETE /api/pyq/analyses/<id>`, `PATCH /api/pyq/questions/<id>`
-- **Quizzes**: `GET/POST /api/quizzes/questions`, `POST /api/quizzes/start`, `POST /api/quizzes/attempts/<id>/submit`, `GET /api/quizzes/attempts`
-- **Weakness**: `GET /api/weakness/subjects/<id>/analysis`, `POST /api/weakness/prerequisites`, `DELETE /api/weakness/prerequisites/<id>`
-- **Planner**: `GET/POST /api/planner/plans`, `PATCH /api/planner/tasks/<id>`, `POST /api/planner/plans/<id>/reschedule`, `DELETE /api/planner/plans/<id>`
-- **AI Viva**: `GET/POST /api/viva/sessions`, `POST /api/viva/sessions/<id>/answer`, `POST /api/viva/sessions/<id>/complete`
-- **Smart Revision**: `GET /api/revision/queue`, `POST /api/revision/cards`, `POST /api/revision/cards/generate`, `POST /api/revision/cards/<id>/review`, `DELETE /api/revision/cards/<id>`
-- **Analytics & AI**: `GET /api/analytics/overview`, `GET /api/ai/status`, `POST /api/ai/ask`, `POST /api/ai/search`
+AI Study Pal V2 separates four distinct signals so students see accurate progress without inflated scores:
 
-## Local Setup & Run (Windows PowerShell)
+1. **Syllabus Coverage:** Measures how well uploaded lecture notes cover each extracted syllabus topic (`covered`, `partial`, `missing`).
+2. **Quiz Accuracy:** Reflects submitted quiz attempts (`QuizAttempt` / `QuizResponse`) grouped against canonical syllabus topics.
+3. **Independent Evidence vs. Repeated Attempts:** `readiness_engine.py` uses `compute_question_fingerprint` and `is_identical_retry` to exclude identical retries of previously seen questions from independent readiness denominators while still tracking `repeated_answered_exposure_count` for transparency.
+4. **Exam Readiness:** Represents **assessed syllabus breadth and observed practice evidence** (`assessed_syllabus_topics / total_syllabus_topics` alongside mastery tiers). It is **not** a predicted or guaranteed examination score.
 
-### 1. Backend Setup
+---
+
+## 10. Installation and Local Setup
+
+### Prerequisites
+- **Python 3.14** (or 3.12+)
+- **Node.js 20+** and `npm`
+- **PostgreSQL 17**
+
+### 1. Backend Setup (Windows PowerShell)
+
 ```powershell
 cd backend
 python -m venv venv
-.\venv\Scripts\Activate.ps1
+& ".\venv\Scripts\Activate.ps1"
 pip install -r requirements.txt
-if (-not (Test-Path .env)) { Copy-Item .env.example .env }
-# Configure SECRET_KEY and DATABASE_URL in .env, then run migrations:
-flask --app run:app db upgrade
+```
+
+Create `backend/.env` from `backend/.env.example` (never commit `.env`), then initialize or upgrade the database:
+
+- **Fresh Database Setup:**
+  ```powershell
+  flask --app run.py db upgrade
+  ```
+- **Upgrading an Existing Database:**
+  Back up your PostgreSQL database with `pg_dump` before running pending Alembic migrations:
+  ```powershell
+  flask --app run.py db upgrade
+  ```
+
+Start the backend server (`http://127.0.0.1:5000`):
+```powershell
 python run.py
 ```
 
-#### Optional Local Neural Embeddings (`all-MiniLM-L6-v2` ONNX CPU)
-Model weights are git-ignored (`backend/instance/models/`). When absent or when `ENABLE_LOCAL_EMBEDDINGS=false`, the app falls back automatically to offline hybrid word + character n-gram TF-IDF with academic aliases.
-
-```powershell
-# Download official ONNX weights locally (86.66 MB, zero network calls at runtime):
-python -c "from huggingface_hub import snapshot_download; snapshot_download('sentence-transformers/all-MiniLM-L6-v2', local_dir='instance/models/all-MiniLM-L6-v2', allow_patterns=['onnx/model.onnx','tokenizer.json','config.json'])"
-```
-
 ### 2. Frontend Setup
+
 ```powershell
 cd frontend
-npm ci
-if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+npm install
+```
+
+Start the Vite dev server (`http://localhost:5173`):
+```powershell
 npm run dev
 ```
 
-Frontend: `http://localhost:5173` · Backend: `http://127.0.0.1:5000`
+### GSAP Landing Feature Flag (`VITE_LANDING_V2_ENABLED`)
+- **Production default:** Disabled (`false` in `frontend/.env.example`) so production builds run only the original `0–100%` `BlueprintIntro` loader unless explicitly enabled.
+- **Local preview:** Create `frontend/.env.development.local` (Git-ignored) with `VITE_LANDING_V2_ENABLED=true`. Delete it or set `false` to restore the original startup immediately.
 
-## Deployment Guide (Docker Compose)
+---
 
-1. Create a root `.env` file with `POSTGRES_PASSWORD` and a strong 32+ character `SECRET_KEY`.
-2. Start the stack:
-   ```bash
-   docker compose up --build -d
-   ```
-3. Apply database migrations inside the backend container:
-   ```bash
-   docker compose exec backend flask --app run:app db upgrade
-   ```
-4. Access the application at `http://localhost:8080`. Uploaded PDFs persist in the `uploads_data` Docker volume, and PostgreSQL data persists in `pgdata`.
+## 11. Environment Variables
 
-## Testing and database verification
+| File | Variable | Purpose | Example Placeholder |
+|---|---|---|---|
+| `backend/.env` | `DATABASE_URL` | PostgreSQL connection string | `postgresql+psycopg://user:password@127.0.0.1:5432/ai_study_pal_v2` |
+| `backend/.env` | `SECRET_KEY` | Flask session & CSRF signing key | `replace-with-long-random-secret` |
+| `backend/.env` | `GEMINI_API_KEY` | Optional Gemini API key (opt-in only) | `your-gemini-api-key` |
+| `backend/.env` | `AI_PROVIDER` | Optional AI provider identifier | `gemini` |
+| `backend/.env` | `ENABLE_LOCAL_EMBEDDINGS` | Enable local ONNX MiniLM embeddings | `false` |
+| `frontend/.env*` | `VITE_API_BASE_URL` | Optional API origin (empty uses Vite proxy) | `""` |
+| `frontend/.env*` | `VITE_LANDING_V2_ENABLED` | Enable GSAP cinematic landing intro | `false` |
 
-Use Python 3.14 and Node.js 24. The test harness uses synthetic study material, independent test accounts and temporary upload storage. Never provide a personal database connection to the integration tests.
+---
 
-### Backend unit and API regression suite
+## 12. Testing
 
-From the backend directory in PowerShell:
-
-```powershell
-$env:PYTHON_DOTENV_DISABLED = "1"
-$env:DATABASE_URL = "sqlite:///:memory:"
-$env:AI_PROVIDER = "local"
-$env:ENABLE_LOCAL_EMBEDDINGS = "false"
-python -m pytest -v
-```
-
-The PostgreSQL integration tests skip unless explicitly enabled. Provision a fresh, empty database named with the prefix study_pal_test_ on a separate test PostgreSQL instance; then set STUDY_PAL_TEST_POSTGRES_URL to its connection URI and rerun pytest. The fixture refuses a non-empty schema. It applies the full Alembic history up to 0c49e46262ce, inserts synthetic existing records, and upgrades to 15a7c9e2b401 to verify preservation, nullable task dates and persisted task ordering. It also exercises PostgreSQL rollback, row locks and document deletion.
-
-### Optional isolated PostgreSQL on Windows
-
-Use installed PostgreSQL binaries (adjust the versioned folder as needed). These commands initialize their own cluster in temporary storage and use a separate loopback port. The personal PostgreSQL service is left running independently.
+### Commands
 
 ```powershell
-$pgBin = "C:\Program Files\PostgreSQL\17\bin"
-$testCluster = Join-Path $env:TEMP ("study-pal-pg-" + [guid]::NewGuid().ToString("N"))
-if (Get-NetTCPConnection -State Listen -LocalPort 55432 -ErrorAction SilentlyContinue) {
-    throw "Test port 55432 is in use"
-}
-& "$pgBin\initdb.exe" -D $testCluster -U study_pal_test -A trust -E UTF8 --no-locale
-& "$pgBin\pg_ctl.exe" -D $testCluster -l (Join-Path $testCluster "server.log") -o "-h 127.0.0.1 -p 55432" -w start
-& "$pgBin\createdb.exe" -h 127.0.0.1 -p 55432 -U study_pal_test study_pal_test_migrations
-& "$pgBin\createdb.exe" -h 127.0.0.1 -p 55432 -U study_pal_test study_pal_test_e2e
-$env:STUDY_PAL_TEST_POSTGRES_URL = "postgresql+psycopg://study_pal_test@127.0.0.1:55432/study_pal_test_migrations"
-$env:STUDY_PAL_E2E_POSTGRES_URL = "postgresql+psycopg://study_pal_test@127.0.0.1:55432/study_pal_test_e2e"
-```
+# Backend unit & API suite (from backend/)
+pytest -q
 
-Run the backend and E2E commands from their respective directories. Use fresh dedicated database names for subsequent runs. When finished, stop only this test cluster with `& "$pgBin\pg_ctl.exe" -D $testCluster -m fast -w stop`. The trust authentication configuration is limited to this disposable, loopback-only test cluster.
-
-### Frontend tests
-
-From the frontend directory:
-
-```powershell
-npm ci
+# Frontend lint, unit tests, and production build (from frontend/)
 npm run lint
-npm run test
+npm test
 npm run build
-npx playwright install chromium
-npm run test:e2e
+
+# Playwright E2E suite (from frontend/, requires built dist/)
+$env:E2E_BROWSER_PATH = "C:\Program Files\Google\Chrome\Application\chrome.exe"
+$env:E2E_PYTHON = "..\backend\venv\Scripts\python.exe"
+npx playwright test
 ```
 
-Playwright starts its own loopback server at port 5188, using an isolated SQLite database by default. A fresh, empty PostgreSQL database named with the study_pal_test_ prefix can be provided via STUDY_PAL_E2E_POSTGRES_URL. Create a new test database for each run; the server refuses existing schemas. E2E_PYTHON optionally points to the backend virtual environment's Python executable; E2E_BROWSER_PATH optionally points to an installed Chromium-compatible browser. The suite runs the academic workflow on desktop and mobile in each theme, with real API calls, synthetic PDFs and a mocked external AI provider.
+### Verified Test Summary
+- **Rerun on Current Branch (`feature/gsap-landing-experience`):**
+  - ESLint (`npm run lint`): `0` errors
+  - Focused Vitest (`gsap-landing-intro.test.jsx`, `blueprint.test.jsx`): `2` files, `9 passed` (`2.92s`)
+  - Production Vite Build (`npm run build`): `849ms` (`CinematicIntro` lazy chunk `26.09 kB` / `6.65 kB` gzip)
+  - Focused Playwright (`e2e/gsap-landing-intro.spec.js` across `desktop-dark`, `desktop-light`, `mobile-dark`, `mobile-light`): `16 passed` (`43.0s`)
+- **Latest Full Regression Baseline (unchanged backend & core modules):**
+  - Backend Pytest (`pytest -q`): `174 passed, 6 skipped in 91.18s` (PostgreSQL integration tests skip unless `STUDY_PAL_TEST_POSTGRES_URL` is set)
+  - Full Vitest (`npm test`): `15` files, `59 passed` (`15.42s`)
+  - Full Playwright E2E (`npx playwright test`): `60 passed` (`8.7m` across all 4 projects)
+  - Isolated PostgreSQL 17.12 Integration (`Phase 8E.3`, not rerun in this documentation pass): `6 passed` (`5.85s`)
 
-### Lighthouse performance
+---
 
-Install Chrome or set E2E_BROWSER_PATH, then run npm run test:performance from frontend. This starts a separate isolated server at port 5189 and creates a synthetic account for authenticated dashboard measurement. Compact performance and accessibility summaries are written under frontend/lighthouse-results/. Lighthouse values vary by machine and load.
+## 13. Security and Privacy
 
-GitHub Actions executes the backend suite with a dedicated PostgreSQL 17 service, frontend lint/unit/build checks, and Playwright against a separate PostgreSQL service.
+- **Session & CSRF Protection:** Authenticated state-changing routes (`POST`, `PATCH`, `DELETE`) enforce `@login_required` and `X-CSRFToken` validation; credentials and session tokens are never stored in `localStorage`.
+- **Strict Ownership Isolation:** Every subject, document, analysis, quiz, mistake, mock exam, plan, and readiness query filters by `current_user.id` and returns `404` for unowned resources.
+- **Private Upload Storage & Active Exam Privacy:** Uploaded PDFs live outside web-served directories (`backend/instance/uploads/`) with `%PDF-` magic-byte checks; active mock exam and adaptive endpoints omit answer keys, rubrics, and explanations until submission.
+- **Opt-In External AI:** Uploaded PDF text is treated as untrusted data; Gemini calls require explicit `external_ai_consent` and respect per-user (`50/day`) and global (`450/day`) quotas.
 
-See DEVELOPMENT_PROGRESS.md for the latest measured results.
+---
 
-## Known Limitations
+## 14. Project Roadmap
 
-- **Scanned PDF OCR**: Local OCR fallback requires the `tesseract` binary and `pytesseract`; when unavailable on the host, scanned PDFs are honestly flagged as `partial` extraction.
-- **External LLM**: Gemini RAG and the Phase 5 **AI Mentor** (`/dashboard/mentor`) use the official `google-genai` SDK with `GEMINI_MODEL` (default `gemini-3.5-flash-lite`). They require `GEMINI_API_KEY`, a persisted user consent preference, and explicit per-request `external_consent: true`; otherwise, clearly labeled local extractive retrieval is used. Daily free-tier quotas default to `MENTOR_DAILY_USER_LIMIT=10` and `MENTOR_DAILY_GLOBAL_LIMIT=200`.
-- **Rate Limiting Storage**: Defaults to `memory://` for local development; configure `RATELIMIT_STORAGE_URI` (e.g., Redis) for multi-worker production deployments.
+### Completed
+- Core Auth, Subjects, Private PDF Upload & PyMuPDF Extraction
+- Syllabus Gap Analyzer, PYQ Clustering, Study Planner & Survival Mode
+- Practice Quizzes, Adaptive Practice, Mistake Notebook, Smart Revision (SM-2) & AI Viva
+- Streaming RAG AI Mentor, Exam Priority Engine, Mock Exam Simulator, Exam Readiness & Learning Insights
+- Blueprint V2 Design System, Micro-Interactions, Real-Time Password Strength Meter & GSAP Cinematic Landing V2
 
-- **Academic intelligence**: local similarity and keyword-based analyses estimate source alignment. Viva scores cannot establish factual correctness, and study schedules use heuristic allocation rather than globally optimal timetabling.
+### Planned
+- **Database Backup & Migration Rollout (Phase 8G.2–8G.3):** Verified `pg_dump` backup and sequential Alembic upgrade of existing databases after explicit approval.
+- **Authentication Flows:** Confirm-password, password reset, and change-password UI flows (reusing `PasswordStrengthMeter` and `PasswordMatchIndicator`).
+- **Mock Exam `OR` Branching:** Interactive optional-choice execution in `MockExamsSection`.
+
+---
+
+## 15. Developer
+
+**Developed by Ansh Kumar**  
+GitHub: [https://github.com/anshkr2006](https://github.com/anshkr2006)
+
+---
+
+## 16. License
+
+No license file is currently assigned in this repository; all existing repository terms remain unchanged.
