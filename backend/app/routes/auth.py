@@ -17,6 +17,11 @@ from app.services.auth_security_service import (
     validate_reset_token,
     verify_signup_otp,
 )
+from app.services.google_auth_service import (
+    authenticate_google_credential,
+    complete_google_account_link,
+    create_google_challenge_payload,
+)
 
 auth_bp = Blueprint("auth", __name__)
 
@@ -31,6 +36,7 @@ def _serialize_user(user: User) -> dict[str, object]:
         "name": user.name,
         "email": user.email,
         "email_verified": bool(user.email_verified),
+        "has_password": bool(user.password_hash),
         "created_at": user.created_at.isoformat(),
         "preferences": {
             "default_daily_hours": user.default_daily_hours,
@@ -395,3 +401,103 @@ def update_preferences():
     except SQLAlchemyError:
         db.session.rollback()
         return jsonify({"error": "Database error occurred while saving preferences."}), 500
+
+
+@auth_bp.route("/google/challenge", methods=["GET"])
+@limiter.limit("20 per minute")
+def google_challenge():
+    """Issue a session-bound single-use nonce for Google Identity Services."""
+    payload, session_data = create_google_challenge_payload()
+    if session_data is not None:
+        session["google_auth_challenge"] = session_data
+    else:
+        session.pop("google_auth_challenge", None)
+    return jsonify(payload), 200
+
+
+@auth_bp.route("/google/callback", methods=["POST"])
+@limiter.limit("10 per minute")
+def google_callback():
+    """Verify Google ID token, enforce single-use nonce, and authenticate or request linking."""
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"error": "Request body must be valid JSON."}), 400
+
+    credential = payload.get("credential")
+    session_challenge = session.pop("google_auth_challenge", None)
+
+    try:
+        result = authenticate_google_credential(
+            raw_credential=credential,
+            session_challenge=session_challenge,
+        )
+    except AuthSecurityError as exc:
+        return jsonify({"error": exc.message, "code": exc.code, **exc.extra}), exc.status_code
+    except SQLAlchemyError:
+        db.session.rollback()
+        return jsonify({"error": "Database error occurred during Google sign-in."}), 500
+
+    if result["status"] == "link_required":
+        session["google_pending_link"] = result["pending_link"]
+        return (
+            jsonify(
+                {
+                    "error": "An account with this email already exists. Sign in with your password and confirm linking.",
+                    "code": "google_account_link_required",
+                    "masked_email": result["masked_email"],
+                }
+            ),
+            409,
+        )
+
+    user = result["user"]
+    login_user(user)
+    return (
+        jsonify(
+            {
+                "message": "Signed in with Google successfully.",
+                "user": _serialize_user(user),
+                "is_new": bool(result.get("is_new")),
+            }
+        ),
+        200,
+    )
+
+
+@auth_bp.route("/google/link", methods=["POST"])
+@login_required
+@limiter.limit("10 per minute")
+def google_link():
+    """Explicitly link a pending verified Google identity to the signed-in user."""
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"error": "Request body must be valid JSON."}), 400
+
+    password = str(payload.get("password") or "")
+    explicit_consent = payload.get("consent") is True
+    pending_link = session.get("google_pending_link")
+
+    try:
+        complete_google_account_link(
+            user=current_user,
+            pending_link=pending_link,
+            password=password,
+            explicit_consent=explicit_consent,
+        )
+        session.pop("google_pending_link", None)
+        return (
+            jsonify(
+                {
+                    "message": "Google account linked successfully.",
+                    "user": _serialize_user(current_user),
+                }
+            ),
+            200,
+        )
+    except AuthSecurityError as exc:
+        if exc.code in {"google_link_expired", "google_already_linked"}:
+            session.pop("google_pending_link", None)
+        return jsonify({"error": exc.message, "code": exc.code, **exc.extra}), exc.status_code
+    except SQLAlchemyError:
+        db.session.rollback()
+        return jsonify({"error": "Database error occurred while linking Google account."}), 500
