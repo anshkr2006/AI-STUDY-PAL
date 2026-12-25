@@ -1,11 +1,11 @@
 # AI Study Pal V2 — Consolidated Project Handoff
 
 > **Purpose:** Portable, self-contained technical handoff so any new AI coding assistant or developer can understand and continue **AI Study Pal V2** immediately without prior chat history.  
-> **Last Updated:** 2026-12-24  
+> **Last Updated:** 2026-12-25  
 > **Repository:** `https://github.com/anshkr2006/AI-STUDY-PAL`  
-> **Active Local Branch:** `feature/asp-branding-and-database-finalization`  
+> **Active Local Branch:** `feature/secure-email-authentication`  
 > **Latest Pushed Branch:** `main`  
-> **Current Alembic Head:** `5e8f3c1b29d4` (16 migrations total; verified on local PostgreSQL 17.12, SQLite & disposable PostgreSQL 17.12)
+> **Current Alembic Head:** `6f9a2d4c81e3` (17 migrations total; verified on local PostgreSQL 17.12, SQLite & disposable PostgreSQL 17.12)
 
 ---
 

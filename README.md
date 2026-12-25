@@ -59,11 +59,23 @@ University students routinely juggle scattered lecture PDFs, multi-unit syllabi,
 |---|
 | ![Study Planner](docs/screenshots/study-planner.png) |
 
+| Login | Signup |
+|---|---|
+| ![Login](docs/screenshots/login.png) | ![Signup](docs/screenshots/signup.png) |
+
+| Email OTP Verification | Forgot Password |
+|---|---|
+| ![Email Verification](docs/screenshots/email-verification.png) | ![Forgot Password](docs/screenshots/forgot-password.png) |
+
+| Reset Password |
+|---|
+| ![Reset Password](docs/screenshots/reset-password.png) |
+
 ---
 
 ## 6. Core Features
 
-- **Authentication:** Session-cookie authentication (`Flask-Login`), `HttpOnly`/`SameSite=Lax` cookies, CSRF protection (`Flask-WTF`), and login rate limiting (`Flask-Limiter`).
+- **Authentication, Email OTP & Password Recovery:** Session-cookie authentication (`Flask-Login`), `HttpOnly`/`SameSite=Lax` cookies, CSRF protection (`Flask-WTF`), login/auth rate limiting (`Flask-Limiter`), 6-digit signup email OTP verification (`PendingRegistration` + keyed-HMAC `EmailVerificationChallenge`, 10-minute expiry, 60-second resend cooldown, max 5 attempts/sends per hour), single-use 256-bit password recovery (`PasswordResetToken`, 15-minute expiry, `#token=` fragment scrubbing + `Referrer-Policy: no-referrer`), and `session_version`-based cross-browser session revocation on password reset. Historical pre-8H accounts retain login compatibility (`verification_required=false`) without false verification.
 - **Real-Time Password Strength Meter:** Lazy-loaded client-side `@zxcvbn-ts` estimator on `/signup` (`onFocus` preload, zero network calls, `role="meter"` accessibility, reusable `PasswordMatchIndicator`).
 - **Subject Management:** Full CRUD (`name`, `subject_code`, `semester`, `description`), search, semester filtering, and strict per-user ownership isolation.
 - **Study Material Management:** Private PDF uploads categorized as `notes`, `syllabus`, or `pyq` with deformable `TaffyUploadButton` live XHR progress, preview, download, and deletion.
@@ -94,7 +106,8 @@ flowchart LR
     Proxy --> API["Flask 3.1 REST API<br/>Blueprints, Flask-Login, CSRF, Limiter"]
     API --> Engines["Academic & NLP Engines<br/>PyMuPDF, TF-IDF, ONNX MiniLM, SM-2, Evaluator"]
     API --> Readiness["Readiness & Priority Engines<br/>readiness_engine, learning_insights, exam_priority"]
-    API --> DB[("PostgreSQL 17<br/>32 Relational Tables / 16 Migrations")]
+    API --> DB[("PostgreSQL 17<br/>35 Relational Tables / 17 Migrations")]
+    API --> Mail["Email Service<br/>Mailpit Dev / Production TLS SMTP"]
     API --> Uploads["Private PDF Storage<br/>backend/instance/uploads"]
     Engines -.->|"Opt-in Only + Quota (50/450)"| Gemini["Gemini API<br/>google-genai"]
 ```
@@ -181,7 +194,13 @@ npm run dev
 | File | Variable | Purpose | Example Placeholder |
 |---|---|---|---|
 | `backend/.env` | `DATABASE_URL` | PostgreSQL connection string | `postgresql+psycopg://user:password@127.0.0.1:5432/ai_study_pal_v2` |
-| `backend/.env` | `SECRET_KEY` | Flask session & CSRF signing key | `replace-with-long-random-secret` |
+| `backend/.env` | `SECRET_KEY` | Flask session & CSRF signing key (>=32 chars in prod) | `replace-with-long-random-secret` |
+| `backend/.env` | `AUTH_OTP_HMAC_SECRET` | Dedicated >=32-char HMAC key for OTP digests (required in prod) | `replace-with-a-dedicated-random-hmac-secret` |
+| `backend/.env` | `MAIL_ENABLED` | Enable SMTP email delivery (`true` required in prod) | `true` |
+| `backend/.env` | `MAIL_SERVER` / `MAIL_PORT` | SMTP host/port (Mailpit dev: `127.0.0.1:1025`) | `127.0.0.1` / `1025` |
+| `backend/.env` | `MAIL_USE_TLS` / `MAIL_USE_SSL` | Enable SMTP TLS/SSL (required in prod) | `false` (dev) / `true` (prod) |
+| `backend/.env` | `MAIL_DEFAULT_SENDER` | Sender address for verification & reset emails | `AI Study Pal <noreply@aistudypal.local>` |
+| `backend/.env` | `PUBLIC_APP_URL` | Trusted public origin for reset links (`https://` in prod) | `http://localhost:5173` |
 | `backend/.env` | `GEMINI_API_KEY` | Optional Gemini API key (opt-in only) | `your-gemini-api-key` |
 | `backend/.env` | `AI_PROVIDER` | Optional AI provider identifier | `gemini` |
 | `backend/.env` | `ENABLE_LOCAL_EMBEDDINGS` | Enable local ONNX MiniLM embeddings | `false` |
@@ -209,17 +228,13 @@ $env:E2E_PYTHON = "..\backend\venv\Scripts\python.exe"
 npx playwright test
 ```
 
-### Verified Test Summary
-- **Rerun on Current Branch (`feature/gsap-landing-experience`):**
-  - ESLint (`npm run lint`): `0` errors
-  - Focused Vitest (`gsap-landing-intro.test.jsx`, `blueprint.test.jsx`): `2` files, `9 passed` (`2.92s`)
-  - Production Vite Build (`npm run build`): `849ms` (`CinematicIntro` lazy chunk `26.09 kB` / `6.65 kB` gzip)
-  - Focused Playwright (`e2e/gsap-landing-intro.spec.js` across `desktop-dark`, `desktop-light`, `mobile-dark`, `mobile-light`): `16 passed` (`43.0s`)
-- **Latest Full Regression Baseline (unchanged backend & core modules):**
-  - Backend Pytest (`pytest -q`): `174 passed, 6 skipped in 91.18s` (PostgreSQL integration tests skip unless `STUDY_PAL_TEST_POSTGRES_URL` is set)
-  - Full Vitest (`npm test`): `15` files, `59 passed` (`15.42s`)
-  - Full Playwright E2E (`npx playwright test`): `60 passed` (`8.7m` across all 4 projects)
-  - Isolated PostgreSQL 17.12 Integration (`Phase 8E.3`, not rerun in this documentation pass): `6 passed` (`5.85s`)
+### Verified Test Summary (`feature/secure-email-authentication` — Phase 8H.2C)
+- **Backend Pytest (`pytest -q`):** `192 passed, 6 skipped in 47.51s` (`38/38` security/auth; PG17 tests skip unless `STUDY_PAL_TEST_POSTGRES_URL` is set)
+- **Isolated PostgreSQL 17.12 Integration (`test_postgres_integration.py` + `test_mock_exam_postgres_concurrency.py`):** `6 passed in 8.57s` + `6f9a2d4c81e3` migration rehearsal & roundtrip
+- **Frontend ESLint (`npm run lint`):** `0` errors
+- **Full Vitest (`npm test`):** `17` files, `69 passed` (`20.77s`)
+- **Production Vite Build (`npm run build`):** `1.48s`
+- **Full Playwright E2E (`npx playwright test`):** `68 passed` (`12.5m` across `desktop-dark`, `desktop-light`, `mobile-dark`, `mobile-light`)
 
 ---
 
@@ -239,11 +254,10 @@ npx playwright test
 - Syllabus Gap Analyzer, PYQ Clustering, Study Planner & Survival Mode
 - Practice Quizzes, Adaptive Practice, Mistake Notebook, Smart Revision (SM-2) & AI Viva
 - Streaming RAG AI Mentor, Exam Priority Engine, Mock Exam Simulator, Exam Readiness & Learning Insights
-- Blueprint V2 Design System, Micro-Interactions, Real-Time Password Strength Meter & GSAP Cinematic Landing V2
+- Blueprint V2 Design System, Micro-Interactions, Real-Time Password Strength Meter, Official ASP Brand Identity & GSAP Cinematic Landing V2
+- Phase 8H Email OTP Verification, Single-Use Password Recovery, Cross-Browser Session Revocation & Production Security Hardening (`6f9a2d4c81e3`)
 
 ### Planned
-- **Database Backup & Migration Rollout (Phase 8G.2–8G.3):** Verified `pg_dump` backup and sequential Alembic upgrade of existing databases after explicit approval.
-- **Authentication Flows:** Confirm-password, password reset, and change-password UI flows (reusing `PasswordStrengthMeter` and `PasswordMatchIndicator`).
 - **Mock Exam `OR` Branching:** Interactive optional-choice execution in `MockExamsSection`.
 
 ---

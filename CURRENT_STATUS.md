@@ -1,10 +1,10 @@
 # AI Study Pal V2 — Current Status
 
-> **Last Updated:** 2026-12-24  
-> **Active Branch:** `feature/asp-branding-and-database-finalization`  
-> **Latest Completed Phase:** **Official ASP Brand Identity, Standalone Interactive Eyes, GSAP Landing V2 & Phase 8G.3 Database Migration Finalization**  
-> **Alembic Head:** `5e8f3c1b29d4` (16 migrations; all 32 PostgreSQL tables active and verified)  
-> **Database Note:** Local PostgreSQL database has been safely backed up, rehearsal-verified, and upgraded sequentially to Alembic head `5e8f3c1b29d4`.
+> **Last Updated:** 2026-12-25  
+> **Active Branch:** `feature/secure-email-authentication`  
+> **Latest Completed Phase:** **Phase 8H.1–8H.2C — Secure Password Recovery, Email OTP Verification & Migration `6f9a2d4c81e3`**  
+> **Alembic Head:** `6f9a2d4c81e3` (17 migrations; all 35 PostgreSQL tables active and verified)  
+> **Email & Migration Note:** Local development uses Mailpit on `127.0.0.1:1025` (SMTP) / `127.0.0.1:8025` (UI); isolated tests use in-memory transport; production requires `MAIL_ENABLED=true` with external TLS SMTP, HTTPS `PUBLIC_APP_URL`, and dedicated `AUTH_OTP_HMAC_SECRET`. Personal database has been backed up and upgraded to `6f9a2d4c81e3`.
 
 ## 1. Latest Completed Work (Phase 8F.5 Finalization & Phase 8G.1 Audit)
 
