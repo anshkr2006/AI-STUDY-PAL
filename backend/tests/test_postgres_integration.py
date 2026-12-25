@@ -84,7 +84,7 @@ def postgres_app(tmp_path_factory):
 def test_migration_preserves_records_and_planner_api(postgres_app):
     user_id, subject_id, plan_id = postgres_app.test_ids
     with postgres_app.app_context():
-        assert db.session.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "6f9a2d4c81e3"
+        assert db.session.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "7a3c9e5d10f2"
         migrated_user = db.session.get(User, user_id)
         assert migrated_user is not None
         assert migrated_user.email_verified is False
@@ -225,7 +225,7 @@ def test_mistake_notebook_postgres_schema_and_reversible_migration(postgres_app)
         # Upgrade back to head (includes Phase 8C adaptive + Phase 8H auth tables)
         db.session.remove()
         upgrade(directory=MIGRATIONS)
-        assert db.session.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "6f9a2d4c81e3"
+        assert db.session.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "7a3c9e5d10f2"
         tables_after_up = set(inspect(db.engine).get_table_names())
         assert "mistake_records" in tables_after_up
         assert "adaptive_sessions" in tables_after_up

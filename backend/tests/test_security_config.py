@@ -71,6 +71,13 @@ class HttpPublicUrlProductionConfig(StrongProductionConfig):
     PUBLIC_APP_URL = "http://app.aistudypal.example"
 
 
+class InvalidGoogleClientProductionConfig(StrongProductionConfig):
+    """Production configuration enabling Google auth with a placeholder client ID."""
+
+    GOOGLE_AUTH_ENABLED = True
+    GOOGLE_CLIENT_ID = "your-google-oauth-client-id.apps.googleusercontent.com"
+
+
 class WildcardCorsConfig(Config):
     """Configuration attempting to allow wildcard CORS with credentials."""
 
@@ -90,6 +97,7 @@ class WildcardCorsConfig(Config):
         NoTlsMailProductionConfig,
         LocalhostMailProductionConfig,
         HttpPublicUrlProductionConfig,
+        InvalidGoogleClientProductionConfig,
     ],
 )
 def test_production_rejects_insecure_configuration(bad_config):
