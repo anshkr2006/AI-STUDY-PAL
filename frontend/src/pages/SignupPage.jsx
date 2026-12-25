@@ -79,15 +79,18 @@ export function SignupPage() {
 
     setIsSubmitting(true);
     try {
-      await register({
+      const normalizedEmail = values.email.trim().toLowerCase();
+      const response = await register({
         name: values.name.trim(),
-        email: values.email.trim(),
+        email: normalizedEmail,
         password: values.password,
       });
-      navigate("/login", {
+      navigate("/verify-email", {
         replace: true,
         state: {
-          registeredMessage: "Account created successfully. Please sign in.",
+          email: normalizedEmail,
+          maskedEmail: response?.masked_email || normalizedEmail,
+          cooldownSeconds: response?.resend_available_in ?? 60,
         },
       });
     } catch (err) {

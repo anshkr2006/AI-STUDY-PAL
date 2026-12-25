@@ -31,6 +31,10 @@ class User(UserMixin, db.Model):
     default_daily_hours = db.Column(db.Float, nullable=False, default=3.0)
     default_quiz_difficulty = db.Column(db.String(20), nullable=False, default="medium")
     external_ai_consent = db.Column(db.Boolean, nullable=False, default=False)
+    email_verified = db.Column(db.Boolean, nullable=False, default=False)
+    email_verified_at = db.Column(db.DateTime(timezone=True), nullable=True)
+    verification_required = db.Column(db.Boolean, nullable=False, default=False)
+    session_version = db.Column(db.Integer, nullable=False, default=1)
 
     subjects = db.relationship(
         "Subject",
@@ -39,12 +43,31 @@ class User(UserMixin, db.Model):
         cascade="all, delete-orphan",
     )
 
-    def __init__(self, name: str, email: str, password: str | None = None) -> None:
+    def __init__(
+        self,
+        name: str,
+        email: str,
+        password: str | None = None,
+        *,
+        email_verified: bool = False,
+        email_verified_at: datetime | None = None,
+        verification_required: bool = False,
+        session_version: int = 1,
+    ) -> None:
         """Initialize a User instance and optionally hash an initial password."""
         self.name = name.strip() if isinstance(name, str) else name
         self.email = email
+        self.email_verified = email_verified
+        self.email_verified_at = email_verified_at
+        self.verification_required = verification_required
+        self.session_version = session_version
         if password is not None:
             self.set_password(password)
+
+    def get_id(self) -> str:
+        """Bind session and remember-me cookies to the user's current session_version."""
+        version = self.session_version if self.session_version is not None else 1
+        return f"{self.id}:{version}"
 
     @staticmethod
     def normalize_email(email: str) -> str:

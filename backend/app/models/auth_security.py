@@ -1,0 +1,114 @@
+"""Database models for pending registrations, email OTP challenges, and password resets."""
+
+from datetime import datetime, timezone
+
+from app.extensions import db
+
+
+class PendingRegistration(db.Model):
+    """Stores an unverified registration before OTP confirmation activates a User row."""
+
+    __tablename__ = "pending_registrations"
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(120), nullable=False)
+    email = db.Column(db.String(255), unique=True, index=True, nullable=False)
+    password_hash = db.Column(db.String(255), nullable=False)
+    created_at = db.Column(
+        db.DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+    )
+    updated_at = db.Column(
+        db.DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+    )
+    expires_at = db.Column(
+        db.DateTime(timezone=True),
+        nullable=False,
+        index=True,
+    )
+
+    challenges = db.relationship(
+        "EmailVerificationChallenge",
+        back_populates="pending_registration",
+        lazy="select",
+        cascade="all, delete-orphan",
+    )
+
+
+class EmailVerificationChallenge(db.Model):
+    """Stores keyed-HMAC digests of short numeric email verification OTPs."""
+
+    __tablename__ = "email_verification_challenges"
+
+    id = db.Column(db.Integer, primary_key=True)
+    email = db.Column(db.String(255), nullable=False, index=True)
+    pending_registration_id = db.Column(
+        db.Integer,
+        db.ForeignKey("pending_registrations.id", ondelete="CASCADE"),
+        nullable=True,
+        index=True,
+    )
+    user_id = db.Column(
+        db.Integer,
+        db.ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=True,
+        index=True,
+    )
+    purpose = db.Column(db.String(40), nullable=False, default="signup_otp")
+    challenge_nonce = db.Column(db.String(64), nullable=False)
+    otp_hmac = db.Column(db.String(128), nullable=False)
+    attempt_count = db.Column(db.Integer, nullable=False, default=0)
+    max_attempts = db.Column(db.Integer, nullable=False, default=5)
+    created_at = db.Column(
+        db.DateTime(timezone=True),
+        nullable=False,
+        index=True,
+        default=lambda: datetime.now(timezone.utc),
+    )
+    expires_at = db.Column(
+        db.DateTime(timezone=True),
+        nullable=False,
+        index=True,
+    )
+    consumed_at = db.Column(db.DateTime(timezone=True), nullable=True)
+    invalidated_at = db.Column(db.DateTime(timezone=True), nullable=True)
+    ip_address = db.Column(db.String(64), nullable=True)
+
+    pending_registration = db.relationship(
+        "PendingRegistration",
+        back_populates="challenges",
+    )
+
+
+class PasswordResetToken(db.Model):
+    """Stores SHA-256 digests of single-use password reset tokens."""
+
+    __tablename__ = "password_reset_tokens"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(
+        db.Integer,
+        db.ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    purpose = db.Column(db.String(40), nullable=False, default="password_reset")
+    token_digest = db.Column(db.String(128), unique=True, index=True, nullable=False)
+    created_at = db.Column(
+        db.DateTime(timezone=True),
+        nullable=False,
+        index=True,
+        default=lambda: datetime.now(timezone.utc),
+    )
+    expires_at = db.Column(
+        db.DateTime(timezone=True),
+        nullable=False,
+        index=True,
+    )
+    consumed_at = db.Column(db.DateTime(timezone=True), nullable=True)
+    invalidated_at = db.Column(db.DateTime(timezone=True), nullable=True)
+    requested_ip = db.Column(db.String(64), nullable=True)

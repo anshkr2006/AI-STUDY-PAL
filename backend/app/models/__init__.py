@@ -1,5 +1,10 @@
 """SQLAlchemy database models."""
 
+from app.models.auth_security import (
+    EmailVerificationChallenge,
+    PasswordResetToken,
+    PendingRegistration,
+)
 from app.models.document import DocumentPage, StudyDocument
 from app.models.mentor import MentorConversation, MentorMessage, MentorUsage
 from app.models.adaptive import AdaptiveSession, AdaptiveSessionItem
@@ -23,6 +28,9 @@ from app.models.viva import VivaSession, VivaTurn
 
 __all__ = [
     "User",
+    "PendingRegistration",
+    "EmailVerificationChallenge",
+    "PasswordResetToken",
     "Subject",
     "StudyDocument",
     "DocumentPage",
