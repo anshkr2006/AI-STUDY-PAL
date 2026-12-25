@@ -201,11 +201,15 @@ npm run dev
 | `backend/.env` | `MAIL_USE_TLS` / `MAIL_USE_SSL` | Enable SMTP TLS/SSL (required in prod) | `false` (dev) / `true` (prod) |
 | `backend/.env` | `MAIL_DEFAULT_SENDER` | Sender address for verification & reset emails | `AI Study Pal <noreply@aistudypal.local>` |
 | `backend/.env` | `PUBLIC_APP_URL` | Trusted public origin for reset links (`https://` in prod) | `http://localhost:5173` |
+| `backend/.env` | `GOOGLE_AUTH_ENABLED` | Enable server-side Google ID-token sign-in | `false` |
+| `backend/.env` | `GOOGLE_CLIENT_ID` | Google OAuth Web Client ID (public ID, no client secret) | `your-client-id.apps.googleusercontent.com` |
 | `backend/.env` | `GEMINI_API_KEY` | Optional Gemini API key (opt-in only) | `your-gemini-api-key` |
 | `backend/.env` | `AI_PROVIDER` | Optional AI provider identifier | `gemini` |
 | `backend/.env` | `ENABLE_LOCAL_EMBEDDINGS` | Enable local ONNX MiniLM embeddings | `false` |
 | `frontend/.env*` | `VITE_API_BASE_URL` | Optional API origin (empty uses Vite proxy) | `""` |
 | `frontend/.env*` | `VITE_LANDING_V2_ENABLED` | Enable GSAP cinematic landing intro | `false` |
+| `frontend/.env*` | `VITE_GOOGLE_AUTH_ENABLED` | Show official Continue with Google button | `false` |
+| `frontend/.env*` | `VITE_GOOGLE_CLIENT_ID` | Google OAuth Web Client ID (must match `GOOGLE_CLIENT_ID`) | `""` |
 
 ---
 
@@ -228,13 +232,13 @@ $env:E2E_PYTHON = "..\backend\venv\Scripts\python.exe"
 npx playwright test
 ```
 
-### Verified Test Summary (`feature/secure-email-authentication` — Phase 8H.2C)
-- **Backend Pytest (`pytest -q`):** `192 passed, 6 skipped in 47.51s` (`38/38` security/auth; PG17 tests skip unless `STUDY_PAL_TEST_POSTGRES_URL` is set)
-- **Isolated PostgreSQL 17.12 Integration (`test_postgres_integration.py` + `test_mock_exam_postgres_concurrency.py`):** `6 passed in 8.57s` + `6f9a2d4c81e3` migration rehearsal & roundtrip
+### Verified Test Summary (`feature/google-authentication` — Phase 8H.3B)
+- **Backend Pytest (`pytest -q`):** `200 passed, 6 skipped in 81.07s` (`42/42` security/auth/Google; PG17 tests skip unless `STUDY_PAL_TEST_POSTGRES_URL` is set)
+- **Isolated PostgreSQL 17.12 Integration (`test_postgres_integration.py` + `test_mock_exam_postgres_concurrency.py`):** `6 passed in 13.50s` + `7a3c9e5d10f2` migration roundtrip
 - **Frontend ESLint (`npm run lint`):** `0` errors
-- **Full Vitest (`npm test`):** `17` files, `69 passed` (`20.77s`)
-- **Production Vite Build (`npm run build`):** `1.48s`
-- **Full Playwright E2E (`npx playwright test`):** `68 passed` (`12.5m` across `desktop-dark`, `desktop-light`, `mobile-dark`, `mobile-light`)
+- **Full Vitest (`npm test`):** `18` files, `72 passed` (`19.20s`)
+- **Production Vite Build (`npm run build`):** `1.65s`
+- **Playwright E2E (`npx playwright test`):** `68 passed` across `desktop-dark`, `desktop-light`, `mobile-dark`, `mobile-light`
 
 ---
 

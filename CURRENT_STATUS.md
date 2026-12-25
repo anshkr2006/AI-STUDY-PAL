@@ -1,10 +1,10 @@
 # AI Study Pal V2 — Current Status
 
 > **Last Updated:** 2026-12-25  
-> **Active Branch:** `feature/secure-email-authentication`  
-> **Latest Completed Phase:** **Phase 8H.1–8H.2C — Secure Password Recovery, Email OTP Verification & Migration `6f9a2d4c81e3`**  
-> **Alembic Head:** `6f9a2d4c81e3` (17 migrations; all 35 PostgreSQL tables active and verified)  
-> **Email & Migration Note:** Local development uses Mailpit on `127.0.0.1:1025` (SMTP) / `127.0.0.1:8025` (UI); isolated tests use in-memory transport; production requires `MAIL_ENABLED=true` with external TLS SMTP, HTTPS `PUBLIC_APP_URL`, and dedicated `AUTH_OTP_HMAC_SECRET`. Personal database has been backed up and upgraded to `6f9a2d4c81e3`.
+> **Active Branch:** `feature/google-authentication`  
+> **Latest Completed Phase:** **Phase 8H.3B — Continue with Google Authentication (`7a3c9e5d10f2`)**  
+> **Alembic Head:** `7a3c9e5d10f2` (18 migrations; all 36 PostgreSQL tables active and verified)  
+> **Auth & Migration Note:** Email OTP (`6f9a2d4c81e3`), password recovery, `session_version` revocation, and Google Identity Services (`google-auth` ID-token verification + explicit password-confirmed account linking in `external_auth_identities`) are live. Personal database has been backed up and upgraded to `7a3c9e5d10f2`.
 
 ## 1. Latest Completed Work (Phase 8F.5 Finalization & Phase 8G.1 Audit)
 

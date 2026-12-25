@@ -73,11 +73,11 @@ Projects in `frontend/playwright.config.js`: `desktop-dark`, `desktop-light`, `m
 
 > Note: When recording full-motion animation videos (`DayNightToggle`, `EyeFollow`, `DynamicIslandNav`, `NewtonCradleLoader`, `TaffyUploadButton`), create a temporary spec overriding `reducedMotion: "no-preference"`, save outputs outside Git (e.g., Windows Downloads), and remove the temporary spec before committing.
 
-## 7. Latest Verified Results (`feature/secure-email-authentication`)
+## 7. Latest Verified Results (`feature/google-authentication`)
 
 | Suite | Result |
 |---|---|
-| Full Backend pytest (`pytest -q`) | `192 passed, 6 skipped in 47.51s` (`38/38` security/auth; `STUDY_PAL_TEST_POSTGRES_URL` unset) |
-| Isolated PostgreSQL 17.12 (`test_postgres_integration.py` + `test_mock_exam_postgres_concurrency.py`) | `6 passed in 8.57s` + `6f9a2d4c81e3` rehearsal & roundtrip |
-| Frontend ESLint / Vitest / Build | `0` errors / `17` files (`69 passed`, `20.77s`) / `1.48s` |
-| Complete Playwright E2E (all specs × 4 projects = 68 tests) | `68 passed (12.5m)` (`desktop-dark`, `desktop-light`, `mobile-dark`, `mobile-light`) |
+| Full Backend pytest (`pytest -q`) | `200 passed, 6 skipped in 81.07s` (`42/42` auth/security/Google; `STUDY_PAL_TEST_POSTGRES_URL` unset) |
+| Isolated PostgreSQL 17.12 (`test_postgres_integration.py` + `test_mock_exam_postgres_concurrency.py`) | `6 passed in 13.50s` + `7a3c9e5d10f2` rehearsal & roundtrip |
+| Frontend ESLint / Vitest / Build | `0` errors / `18` files (`72 passed`, `19.20s`) / `1.65s` |
+| Complete Playwright E2E (all specs × 4 projects = 68 tests) | `68 passed` (`desktop-dark`, `desktop-light`, `mobile-dark`, `mobile-light`) |

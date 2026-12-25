@@ -4,11 +4,11 @@ Use this card to orient any new AI coding assistant in under 60 seconds without 
 
 ## Where You Are
 - **Repository:** `AI-Study-Pal-V2-glass-v4` (`https://github.com/anshkr2006/AI-STUDY-PAL.git`)
-- **Active Branch:** `feature/secure-email-authentication` (Phase 8H.1 & 8H.2 Email OTP Verification & Secure Password Recovery — awaiting developer review, uncommitted)
-- **Latest Completed Phase:** **Phase 8H.1 & 8H.2 — Secure Password Recovery & Email Verification**
-- **Next Planned Step:** Developer review of `feature/secure-email-authentication`, followed by authorized commit and personal DB migration (`6f9a2d4c81e3`).
-- **Alembic Head:** `6f9a2d4c81e3` (17 migrations)
-- **Verified Results:** Backend pytest **`192 passed, 6 skipped (47.51s)`** (`38/38` security/auth), PG17 integration **`6 passed (8.57s)`** + `6f9a2d4c81e3` rehearsal, ESLint `0` errors, Vitest `17/17` (`69/69`, `20.77s`), build `1.48s`, complete Playwright E2E **`68 passed (12.5m)`** across all 4 projects.
+- **Active Branch:** `feature/google-authentication` (Phase 8H.3B Continue with Google, `external_auth_identities`, explicit linking, and `7a3c9e5d10f2` migration complete)
+- **Latest Completed Phase:** **Phase 8H.3B — Continue with Google Authentication**
+- **Next Planned Step:** Optional Mock Exam `OR` branching execution or change-password UI.
+- **Alembic Head:** `7a3c9e5d10f2` (18 migrations; all 36 tables active)
+- **Verified Results:** Backend pytest **`200 passed, 6 skipped (81.07s)`** (`42/42` security/auth/Google), PG17 integration **`6 passed (13.50s)`** + `7a3c9e5d10f2` rehearsal, ESLint `0` errors, Vitest `18/18` (`72/72`, `19.20s`), build `1.65s`, live Google Identity Services popup verified on `localhost:5173`.
 
 ## Must Preserve
 - Personal `ai_study_pal_v2` PostgreSQL database, private PDFs, and `.env` (never read/print/commit secrets).
