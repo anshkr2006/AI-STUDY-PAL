@@ -14,6 +14,15 @@ WEAK_SECRET_KEYS = frozenset(
     }
 )
 
+WEAK_OTP_HMAC_SECRETS = frozenset(
+    {
+        "",
+        "replace-with-a-dedicated-random-hmac-secret",
+        "dev-otp-hmac-secret",
+        "changeme",
+    }
+)
+
 
 def _normalize_database_url(raw_url: str) -> str:
     """Normalize PostgreSQL URLs to use the psycopg (v3) SQLAlchemy dialect."""
@@ -80,4 +89,33 @@ class Config:
     # Comma-separated list of trusted CORS origins
     CORS_ORIGINS = parse_cors_origins(
         os.getenv("CORS_ORIGINS", "http://localhost:5173")
+    )
+
+    # Email & verification configuration (Phase 8H)
+    MAIL_ENABLED = os.getenv("MAIL_ENABLED", "false").lower() == "true"
+    MAIL_TRANSPORT = os.getenv("MAIL_TRANSPORT", "").strip().lower()
+    MAIL_SERVER = os.getenv("MAIL_SERVER", "127.0.0.1")
+    MAIL_PORT = int(os.getenv("MAIL_PORT", "1025"))
+    MAIL_USERNAME = os.getenv("MAIL_USERNAME", "")
+    MAIL_PASSWORD = os.getenv("MAIL_PASSWORD", "")
+    MAIL_USE_TLS = os.getenv("MAIL_USE_TLS", "false").lower() == "true"
+    MAIL_USE_SSL = os.getenv("MAIL_USE_SSL", "false").lower() == "true"
+    MAIL_DEFAULT_SENDER = os.getenv(
+        "MAIL_DEFAULT_SENDER", "AI Study Pal <noreply@aistudypal.local>"
+    )
+    MAIL_TIMEOUT_SECONDS = int(os.getenv("MAIL_TIMEOUT_SECONDS", "10"))
+    PUBLIC_APP_URL = os.getenv("PUBLIC_APP_URL", "http://localhost:5173").rstrip("/")
+
+    # OTP & password reset security policy
+    AUTH_OTP_HMAC_SECRET = os.getenv("AUTH_OTP_HMAC_SECRET", "")
+    AUTH_OTP_LENGTH = int(os.getenv("AUTH_OTP_LENGTH", "6"))
+    AUTH_OTP_EXPIRY_MINUTES = int(os.getenv("AUTH_OTP_EXPIRY_MINUTES", "10"))
+    AUTH_OTP_RESEND_COOLDOWN_SECONDS = int(
+        os.getenv("AUTH_OTP_RESEND_COOLDOWN_SECONDS", "60")
+    )
+    AUTH_OTP_MAX_ATTEMPTS = int(os.getenv("AUTH_OTP_MAX_ATTEMPTS", "5"))
+    AUTH_OTP_MAX_SENDS_PER_HOUR = int(os.getenv("AUTH_OTP_MAX_SENDS_PER_HOUR", "5"))
+    AUTH_RESET_EXPIRY_MINUTES = int(os.getenv("AUTH_RESET_EXPIRY_MINUTES", "15"))
+    AUTH_RESET_MAX_SENDS_PER_HOUR = int(
+        os.getenv("AUTH_RESET_MAX_SENDS_PER_HOUR", "5")
     )

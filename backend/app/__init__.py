@@ -1,10 +1,11 @@
 """Flask application factory and extension initialization."""
 
+from urllib.parse import urlparse
 from flask import Flask, jsonify
 from flask_cors import CORS
 from flask_wtf.csrf import CSRFError
 
-from app.config import Config, WEAK_SECRET_KEYS, parse_cors_origins
+from app.config import Config, WEAK_OTP_HMAC_SECRETS, WEAK_SECRET_KEYS, parse_cors_origins
 from app.extensions import csrf, db, limiter, login_manager, migrate
 from app.routes.adaptive import adaptive_bp
 from app.routes.ai import ai_bp
@@ -28,7 +29,7 @@ from app.routes.viva import viva_bp
 
 
 def _validate_security_config(app: Flask) -> None:
-    """Enforce strong SECRET_KEY in production and valid credentialed CORS origins."""
+    """Enforce strong production secrets, mail TLS, HTTPS PUBLIC_APP_URL, and valid CORS origins."""
     cors_origins = app.config.get("CORS_ORIGINS", [])
     if isinstance(cors_origins, str):
         cors_origins = parse_cors_origins(cors_origins)
@@ -40,9 +41,53 @@ def _validate_security_config(app: Flask) -> None:
 
     if app.config.get("FLASK_ENV") == "production" and not app.config.get("TESTING"):
         secret_key = app.config.get("SECRET_KEY", "")
-        if not isinstance(secret_key, str) or secret_key in WEAK_SECRET_KEYS or len(secret_key) < 32:
+        if (
+            not isinstance(secret_key, str)
+            or secret_key in WEAK_SECRET_KEYS
+            or len(secret_key) < 32
+        ):
             raise RuntimeError(
                 "A strong SECRET_KEY (at least 32 characters) must be configured in production."
+            )
+
+        hmac_secret = app.config.get("AUTH_OTP_HMAC_SECRET", "")
+        if (
+            not isinstance(hmac_secret, str)
+            or hmac_secret in WEAK_OTP_HMAC_SECRETS
+            or hmac_secret in WEAK_SECRET_KEYS
+            or len(hmac_secret) < 32
+        ):
+            raise RuntimeError(
+                "A dedicated AUTH_OTP_HMAC_SECRET (at least 32 random characters; e.g. python -c \"import secrets; print(secrets.token_urlsafe(32))\") is required in production."
+            )
+        if hmac_secret == secret_key:
+            raise RuntimeError(
+                "AUTH_OTP_HMAC_SECRET must be distinct from SECRET_KEY in production."
+            )
+
+        mail_transport = str(app.config.get("MAIL_TRANSPORT") or "").strip().lower()
+        if mail_transport == "memory":
+            raise RuntimeError(
+                "In-memory test email transport cannot be configured in production."
+            )
+        if not app.config.get("MAIL_ENABLED"):
+            raise RuntimeError("MAIL_ENABLED=true is required in production.")
+
+        mail_server = str(app.config.get("MAIL_SERVER") or "").strip()
+        if not mail_server or mail_server.lower() in {"127.0.0.1", "localhost", "::1"}:
+            raise RuntimeError(
+                "A valid external MAIL_SERVER (not localhost) is required in production."
+            )
+        if not (app.config.get("MAIL_USE_TLS") or app.config.get("MAIL_USE_SSL")):
+            raise RuntimeError(
+                "Production SMTP must enable TLS (MAIL_USE_TLS=true or MAIL_USE_SSL=true)."
+            )
+
+        public_url = str(app.config.get("PUBLIC_APP_URL") or "").strip()
+        parsed_url = urlparse(public_url)
+        if parsed_url.scheme != "https" or not parsed_url.netloc:
+            raise RuntimeError(
+                "PUBLIC_APP_URL must be a valid https:// URL in production."
             )
 
 
@@ -95,9 +140,19 @@ def create_app(config_class: type[Config] = Config) -> Flask:
         from app.models.user import User
 
         @login_manager.user_loader
-        def load_user(user_id: str) -> User | None:
+        def load_user(user_token: str) -> User | None:
             try:
-                return db.session.get(User, int(user_id))
+                if ":" in str(user_token):
+                    raw_id, raw_version = str(user_token).split(":", 1)
+                    uid = int(raw_id)
+                    expected_version = int(raw_version)
+                else:
+                    uid = int(user_token)
+                    expected_version = 1
+                user = db.session.get(User, uid)
+                if user is None or (user.session_version or 1) != expected_version:
+                    return None
+                return user
             except (TypeError, ValueError):
                 return None
 
