@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { openDashboardSection } from "./helpers/nav";
+import { registerAndVerifyViaInbox } from "./helpers/auth";
 
 test("Mock Exams full connected workflow: PDF-only exam, active privacy, autosave, reload resume, submit & Mistake Notebook", async ({
   page,
@@ -36,11 +37,7 @@ test("Mock Exams full connected workflow: PDF-only exam, active privacy, autosav
     return Buffer.from(pdf);
   };
 
-  await page.goto("/signup");
-  await page.getByLabel("Full name").fill("Rohan Kulkarni");
-  await page.getByLabel("Email address").fill(email);
-  await page.getByLabel("Password", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "Create account" }).click();
+  await registerAndVerifyViaInbox(page, { name: "Rohan Kulkarni", email, password });
   await expect(page.getByRole("heading", { name: "Sign in to your account" })).toBeVisible();
   await page.locator("#login-email").fill(email);
   await page.locator("#login-password").fill(password);

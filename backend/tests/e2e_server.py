@@ -11,7 +11,7 @@ os.environ["AI_PROVIDER"] = "local"
 os.environ["ENABLE_LOCAL_EMBEDDINGS"] = "false"
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from flask import request, send_from_directory
+from flask import jsonify, request, send_from_directory
 from flask_migrate import upgrade
 from sqlalchemy import inspect
 from sqlalchemy.engine import make_url
@@ -20,6 +20,7 @@ from app import create_app
 from app.config import Config
 from app.extensions import db
 from app.services import ai_service
+from app.services.email_service import get_memory_outbox
 
 
 def main():
@@ -44,6 +45,25 @@ def main():
 
         ai_service._call_gemini_rag = lambda query, evidence: "Mock provider answer with source evidence."
         app = create_app(E2EConfig)
+
+        @app.route("/api/test/inbox", methods=["GET"])
+        def test_inbox():
+            recipient = request.args.get("email")
+            messages = get_memory_outbox().get_messages(recipient)
+            return jsonify(
+                {
+                    "messages": [
+                        {
+                            "to": msg.to,
+                            "subject": msg.subject,
+                            "text_body": msg.text_body,
+                            "html_body": msg.html_body,
+                            "sent_at": msg.sent_at.isoformat(),
+                        }
+                        for msg in messages
+                    ]
+                }
+            )
         backend = Path(__file__).resolve().parents[1]
         with app.app_context():
             if inspect(db.engine).get_table_names():

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { registerAndVerifyViaInbox } from "./helpers/auth";
 import fs from "node:fs";
 import path from "node:path";
 import { openDashboardSection } from "./helpers/nav";
@@ -32,11 +33,7 @@ test("Mistake Notebook end-to-end lifecycle, Smart Revision conversion, and user
   const openNav = (label) => openDashboardSection(page, label);
 
   // 1. Register & Login
-  await page.goto("/signup");
-  await page.getByLabel("Full name").fill("Aarav Sharma");
-  await page.getByLabel("Email address").fill(email);
-  await page.getByLabel("Password", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "Create account" }).click();
+  await registerAndVerifyViaInbox(page, { name: "Aarav Sharma", email, password });
   await expect(page.getByRole("heading", { name: "Sign in to your account" })).toBeVisible();
   await page.locator("#login-email").fill(email);
   await page.locator("#login-password").fill(password);

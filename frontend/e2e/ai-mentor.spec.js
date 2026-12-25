@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { randomUUID } from "node:crypto";
+import { registerAndVerifyViaInbox } from "./helpers/auth";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -55,11 +56,7 @@ test("AI Mentor chat, citations, fallback, history persistence, and responsive l
   }, theme);
 
   // Register & login
-  await page.goto("/signup");
-  await page.getByLabel("Full name").fill("Mentor E2E Student");
-  await page.getByLabel("Email address").fill(email);
-  await page.getByLabel("Password", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "Create account" }).click();
+  await registerAndVerifyViaInbox(page, { name: "Mentor E2E Student", email, password });
   await expect(page).toHaveURL(/\/login/);
   await expect(page.getByRole("heading", { name: "Sign in to your account" })).toBeVisible();
 

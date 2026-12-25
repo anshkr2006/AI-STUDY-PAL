@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { openDashboardSection } from "./helpers/nav";
+import { registerAndVerifyViaInbox } from "./helpers/auth";
 
 test("Exam Readiness connected workflow: dashboard summary card, ring, mastery filter, topic details & safe Next Action", async ({
   page,
@@ -41,11 +42,7 @@ test("Exam Readiness connected workflow: dashboard summary card, ring, mastery f
     return Buffer.from(pdf, "utf-8");
   };
 
-  await page.goto("/signup");
-  await page.getByLabel(/Full Name/i).fill("Readiness Student");
-  await page.getByLabel(/Email/i).fill(email);
-  await page.getByLabel(/^Password$/i).fill(password);
-  await page.getByRole("button", { name: /Create Account|Sign Up/i }).click();
+  await registerAndVerifyViaInbox(page, { name: "Readiness Student", email, password });
   await page.waitForURL(/\/login/);
 
   await page.getByLabel(/Email/i).fill(email);

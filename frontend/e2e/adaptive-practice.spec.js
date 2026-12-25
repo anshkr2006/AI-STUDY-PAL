@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { openDashboardSection } from "./helpers/nav";
+import { registerAndVerifyViaInbox } from "./helpers/auth";
 
 test("Adaptive Practice full workflow with concept transfer, answer privacy, reload resume, and Mistake Notebook sync", async ({
   page,
@@ -15,11 +16,7 @@ test("Adaptive Practice full workflow with concept transfer, answer privacy, rel
   }, theme);
 
   // 1. Register & Login
-  await page.goto("/signup");
-  await page.getByLabel("Full name").fill("Aarav Sharma");
-  await page.getByLabel("Email address").fill(email);
-  await page.getByLabel("Password", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "Create account" }).click();
+  await registerAndVerifyViaInbox(page, { name: "Aarav Sharma", email, password });
   await expect(page.getByRole("heading", { name: "Sign in to your account" })).toBeVisible();
   await page.locator("#login-email").fill(email);
   await page.locator("#login-password").fill(password);
@@ -145,11 +142,7 @@ test("PDF-only student runs Adaptive Practice with ZERO manual bank questions", 
     return Buffer.from(pdf);
   };
 
-  await page.goto("/signup");
-  await page.getByLabel("Full name").fill("PDF Student");
-  await page.getByLabel("Email address").fill(email);
-  await page.getByLabel("Password", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "Create account" }).click();
+  await registerAndVerifyViaInbox(page, { name: "PDF Student", email, password });
   await expect(page.getByRole("heading", { name: "Sign in to your account" })).toBeVisible();
   await page.locator("#login-email").fill(email);
   await page.locator("#login-password").fill(password);

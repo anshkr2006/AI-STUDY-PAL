@@ -1,4 +1,4 @@
-"""Tests for SECRET_KEY enforcement and credentialed CORS origin restrictions."""
+"""Tests for production security configuration, HMAC separation, mail TLS, and CORS."""
 
 import pytest
 
@@ -6,22 +6,69 @@ from app import create_app
 from app.config import Config, parse_cors_origins
 
 
-class WeakProductionConfig(Config):
+class StrongProductionConfig(Config):
+    """Valid production configuration with distinct secrets, TLS SMTP, and HTTPS URL."""
+
+    FLASK_ENV = "production"
+    TESTING = False
+    SECRET_KEY = "s" * 64
+    AUTH_OTP_HMAC_SECRET = "h" * 64
+    MAIL_ENABLED = True
+    MAIL_TRANSPORT = "smtp"
+    MAIL_SERVER = "smtp.example.org"
+    MAIL_PORT = 587
+    MAIL_USE_TLS = True
+    PUBLIC_APP_URL = "https://app.aistudypal.example"
+    SQLALCHEMY_DATABASE_URI = ""
+
+
+class WeakProductionConfig(StrongProductionConfig):
     """Production configuration with an insecure default SECRET_KEY."""
 
-    FLASK_ENV = "production"
-    TESTING = False
     SECRET_KEY = "dev-secret-key-change-in-production"
-    SQLALCHEMY_DATABASE_URI = ""
 
 
-class StrongProductionConfig(Config):
-    """Production configuration with a strong SECRET_KEY."""
+class MissingHmacProductionConfig(StrongProductionConfig):
+    """Production configuration missing dedicated AUTH_OTP_HMAC_SECRET."""
 
-    FLASK_ENV = "production"
-    TESTING = False
-    SECRET_KEY = "a" * 64
-    SQLALCHEMY_DATABASE_URI = ""
+    AUTH_OTP_HMAC_SECRET = ""
+
+
+class ReusedSecretHmacProductionConfig(StrongProductionConfig):
+    """Production configuration reusing SECRET_KEY as AUTH_OTP_HMAC_SECRET."""
+
+    AUTH_OTP_HMAC_SECRET = "s" * 64
+
+
+class DisabledMailProductionConfig(StrongProductionConfig):
+    """Production configuration with MAIL_ENABLED disabled."""
+
+    MAIL_ENABLED = False
+
+
+class MemoryMailProductionConfig(StrongProductionConfig):
+    """Production configuration attempting to use in-memory test transport."""
+
+    MAIL_TRANSPORT = "memory"
+
+
+class NoTlsMailProductionConfig(StrongProductionConfig):
+    """Production configuration missing SMTP TLS/SSL."""
+
+    MAIL_USE_TLS = False
+    MAIL_USE_SSL = False
+
+
+class LocalhostMailProductionConfig(StrongProductionConfig):
+    """Production configuration pointing SMTP to localhost."""
+
+    MAIL_SERVER = "127.0.0.1"
+
+
+class HttpPublicUrlProductionConfig(StrongProductionConfig):
+    """Production configuration using non-HTTPS PUBLIC_APP_URL."""
+
+    PUBLIC_APP_URL = "http://app.aistudypal.example"
 
 
 class WildcardCorsConfig(Config):
@@ -32,17 +79,31 @@ class WildcardCorsConfig(Config):
     SQLALCHEMY_DATABASE_URI = ""
 
 
-def test_production_rejects_weak_secret_key():
-    """Production mode must fail fast if SECRET_KEY is missing or weak."""
+@pytest.mark.parametrize(
+    "bad_config",
+    [
+        WeakProductionConfig,
+        MissingHmacProductionConfig,
+        ReusedSecretHmacProductionConfig,
+        DisabledMailProductionConfig,
+        MemoryMailProductionConfig,
+        NoTlsMailProductionConfig,
+        LocalhostMailProductionConfig,
+        HttpPublicUrlProductionConfig,
+    ],
+)
+def test_production_rejects_insecure_configuration(bad_config):
+    """Production mode must fail fast if secrets, HMAC, TLS SMTP, or HTTPS URL are insecure."""
     with pytest.raises(RuntimeError):
-        create_app(WeakProductionConfig)
+        create_app(bad_config)
 
 
-def test_production_accepts_strong_secret_key():
-    """Production mode should succeed with a strong SECRET_KEY (>= 32 chars)."""
+def test_production_accepts_strong_security_configuration():
+    """Production mode should succeed with distinct >=32-char secrets, TLS SMTP, and HTTPS URL."""
     app = create_app(StrongProductionConfig)
     assert app.config["SESSION_COOKIE_HTTPONLY"] is True
     assert app.config["SESSION_COOKIE_SAMESITE"] == "Lax"
+    assert app.config["WTF_CSRF_ENABLED"] is True
 
 
 def test_wildcard_cors_rejected():

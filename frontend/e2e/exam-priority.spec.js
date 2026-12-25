@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { openDashboardSection } from "./helpers/nav";
+import { registerAndVerifyViaInbox } from "./helpers/auth";
 
 test("Exam Priorities connected workflow: syllabus separation, quiz mistakes, priority ranking, evidence & preview", async ({
   page,
@@ -36,11 +37,7 @@ test("Exam Priorities connected workflow: syllabus separation, quiz mistakes, pr
     return Buffer.from(pdf);
   };
 
-  await page.goto("/signup");
-  await page.getByLabel("Full name").fill("Priya Verma");
-  await page.getByLabel("Email address").fill(email);
-  await page.getByLabel("Password", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "Create account" }).click();
+  await registerAndVerifyViaInbox(page, { name: "Priya Verma", email, password });
   await expect(page.getByRole("heading", { name: "Sign in to your account" })).toBeVisible();
   await page.locator("#login-email").fill(email);
   await page.locator("#login-password").fill(password);

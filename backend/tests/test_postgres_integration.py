@@ -51,24 +51,27 @@ def postgres_app(tmp_path_factory):
             pytest.fail("Refusing to migrate a non-empty PostgreSQL integration database.")
         upgrade(directory=MIGRATIONS, revision="0c49e46262ce")
         now = datetime.now(timezone.utc)
-        user = User(name="Migration Student", email="migration@example.test", password="Password123!")
-        db.session.add(user)
-        db.session.flush()
-        subject = Subject(user_id=user.id, name="Database systems")
+        from werkzeug.security import generate_password_hash
+        user_id = db.session.execute(text("""
+            INSERT INTO users (name, email, password_hash, created_at, updated_at, default_daily_hours, default_quiz_difficulty, external_ai_consent)
+            VALUES (:name, :email, :password_hash, :now, :now, 3.0, 'medium', false)
+            RETURNING id
+        """), dict(name="Migration Student", email="migration@example.test", password_hash=generate_password_hash("Password123!"), now=now)).scalar_one()
+        subject = Subject(user_id=user_id, name="Database systems")
         db.session.add(subject)
         db.session.flush()
         plan_id = db.session.execute(text("""
             INSERT INTO study_plans (user_id,title,exam_date,daily_hours,subject_ids,survival_mode,created_at)
             VALUES (:user_id,'Existing plan',:exam,1,CAST(:subjects AS json),false,:now)
             RETURNING id
-        """), dict(user_id=user.id, exam=date.today(), subjects=f"[{subject.id}]", now=now)).scalar_one()
+        """), dict(user_id=user_id, exam=date.today(), subjects=f"[{subject.id}]", now=now)).scalar_one()
         db.session.execute(text("""
             INSERT INTO study_plan_tasks (plan_id,subject_id,topic_name,scheduled_date,duration_hours,
               priority_score,priority_reason,status)
             VALUES (:plan_id,:subject_id,'Existing task',:today,1,1,'Preservation','completed')
         """), dict(plan_id=plan_id, subject_id=subject.id, today=date.today()))
         db.session.commit()
-        app.test_ids = (user.id, subject.id, plan_id)
+        app.test_ids = (user_id, subject.id, plan_id)
         db.session.remove()
         upgrade(directory=MIGRATIONS)
         app.test_engine = db.engine
@@ -81,7 +84,11 @@ def postgres_app(tmp_path_factory):
 def test_migration_preserves_records_and_planner_api(postgres_app):
     user_id, subject_id, plan_id = postgres_app.test_ids
     with postgres_app.app_context():
-        assert db.session.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "5e8f3c1b29d4"
+        assert db.session.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "6f9a2d4c81e3"
+        migrated_user = db.session.get(User, user_id)
+        assert migrated_user is not None
+        assert migrated_user.email_verified is False
+        assert migrated_user.verification_required is False
         existing = db.session.get(StudyPlan, plan_id)
         assert existing.user_id == user_id
         assert existing.tasks[0].topic_name == "Existing task"
@@ -207,13 +214,18 @@ def test_mistake_notebook_postgres_schema_and_reversible_migration(postgres_app)
         assert "mistake_occurrences" not in tables_after_down
         assert "mistake_retry_sessions" not in tables_after_down
         # Pre-existing unrelated data survives downgrade
-        assert db.session.get(User, user_id).email == "migration@example.test"
+        assert (
+            db.session.execute(
+                text("SELECT email FROM users WHERE id = :id"), {"id": user_id}
+            ).scalar_one()
+            == "migration@example.test"
+        )
         assert db.session.get(StudyPlan, plan_id).tasks[0].status == "completed"
 
-        # Upgrade back to head 4d7e2b9a15c8 (includes Phase 8C adaptive tables)
+        # Upgrade back to head (includes Phase 8C adaptive + Phase 8H auth tables)
         db.session.remove()
-        upgrade(directory=MIGRATIONS, revision="4d7e2b9a15c8")
-        assert db.session.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "4d7e2b9a15c8"
+        upgrade(directory=MIGRATIONS)
+        assert db.session.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "6f9a2d4c81e3"
         tables_after_up = set(inspect(db.engine).get_table_names())
         assert "mistake_records" in tables_after_up
         assert "adaptive_sessions" in tables_after_up

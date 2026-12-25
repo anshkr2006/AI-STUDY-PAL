@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { registerAndVerifyViaInbox } from "./helpers/auth";
 import fs from "node:fs";
 import path from "node:path";
 import { openDashboardSection } from "./helpers/nav";
@@ -96,11 +97,7 @@ test("strict connected DECA academic workflow with zero empty-form false positiv
     window.sessionStorage.setItem("ai-study-pal-blueprint-intro-seen", "1");
     window.localStorage.setItem("ai-study-pal-theme", "light");
   });
-  await page.goto("/signup");
-  await page.getByLabel("Full name").fill("Aarav Sharma");
-  await page.getByLabel("Email address").fill(email);
-  await page.getByLabel("Password", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "Create account" }).click();
+  await registerAndVerifyViaInbox(page, { name: "Aarav Sharma", email, password });
   await expect(page.getByRole("heading", { name: "Sign in to your account" })).toBeVisible();
   await page.locator("#login-email").fill(email);
   await page.locator("#login-password").fill(password);

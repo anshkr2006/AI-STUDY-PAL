@@ -1,15 +1,15 @@
 import { expect, test } from "@playwright/test";
+import { registerAndVerifyViaInbox } from "./helpers/auth";
 
 test("Corner Swing dashboard transitions, exclusions, stationary shell, and rapid navigation", async ({
   page,
 }) => {
   const unique = `cs_${Date.now()}_${Math.floor(Math.random() * 10000)}`;
-  await page.goto("/signup");
-  await page.getByLabel(/Full Name/i).fill("Corner Swing Student");
-  await page.getByLabel(/Email/i).fill(`${unique}@test.edu`);
-  await page.getByLabel(/^Password$/i).fill("StrongPass123!");
-  await page.getByRole("button", { name: /Create Account|Sign Up/i }).click();
-  await page.waitForURL(/\/login/);
+  await registerAndVerifyViaInbox(page, {
+    name: "Corner Swing Student",
+    email: `${unique}@test.edu`,
+    password: "StrongPass123!",
+  });
   await page.getByLabel(/Email/i).fill(`${unique}@test.edu`);
   await page.getByLabel(/^Password$/i).fill("StrongPass123!");
   await page.getByRole("button", { name: /Sign In|Log In/i }).click();

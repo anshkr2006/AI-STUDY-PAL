@@ -53,11 +53,21 @@ def _csrf(client):
 
 
 def _register_and_login(client, email, name="Student", password="Password123!"):
+    import re
+    from app.services.email_service import get_memory_outbox
+
     assert client.post(
         "/api/auth/register",
         json={"name": name, "email": email, "password": password},
         headers={"X-CSRFToken": _csrf(client)},
-    ).status_code == 201
+    ).status_code == 202
+    with client.application.app_context():
+        otp = re.search(r"\b(\d{6})\b", get_memory_outbox().get_messages(email)[-1].text_body).group(1)
+    assert client.post(
+        "/api/auth/verify-email",
+        json={"email": email, "otp": otp},
+        headers={"X-CSRFToken": _csrf(client)},
+    ).status_code == 200
     assert client.post(
         "/api/auth/login",
         json={"email": email, "password": password},

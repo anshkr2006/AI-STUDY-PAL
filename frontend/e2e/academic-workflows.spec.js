@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { randomUUID } from "node:crypto";
+import { registerAndVerifyViaInbox } from "./helpers/auth";
 
 function syntheticPdf(lines) {
   const stream = "BT /F1 12 Tf 72 740 Td " + lines.map((line, index) =>
@@ -60,12 +61,7 @@ test("full academic workflow persists across fresh page loads", async ({ page },
   }, theme);
 
   await test.step("registration, login and subject CRUD", async () => {
-    await page.goto("/signup");
-    await page.getByLabel("Full name").fill("E2E Student");
-    await page.getByLabel("Email address").fill(email);
-    await page.getByLabel("Password", { exact: true }).fill(password);
-    await page.getByRole("button", { name: "Create account" }).click();
-    await expect(page).toHaveURL(/\/login/);
+    await registerAndVerifyViaInbox(page, { name: "E2E Student", email, password });
     await expect(page.getByRole("heading", { name: "Sign in to your account" })).toBeVisible();
     await page.locator("#login-email").fill(email);
     await page.locator("#login-password").fill(password);
