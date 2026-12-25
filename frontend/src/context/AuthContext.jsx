@@ -47,6 +47,43 @@ export function AuthProvider({ children }) {
     });
   }, []);
 
+  const verifyEmail = useCallback(async ({ email, otp }) => {
+    return apiRequest("/api/auth/verify-email", {
+      method: "POST",
+      body: { email, otp },
+    });
+  }, []);
+
+  const resendOtp = useCallback(async ({ email }) => {
+    return apiRequest("/api/auth/resend-otp", {
+      method: "POST",
+      body: { email },
+    });
+  }, []);
+
+  const forgotPassword = useCallback(async ({ email }) => {
+    return apiRequest("/api/auth/forgot-password", {
+      method: "POST",
+      body: { email },
+    });
+  }, []);
+
+  const validateResetToken = useCallback(async ({ token }) => {
+    return apiRequest("/api/auth/reset-password/validate", {
+      method: "POST",
+      body: { token },
+    });
+  }, []);
+
+  const resetPassword = useCallback(async ({ token, password, confirmPassword }) => {
+    const data = await apiRequest("/api/auth/reset-password", {
+      method: "POST",
+      body: { token, password, confirm_password: confirmPassword },
+    });
+    setUser(null);
+    return data;
+  }, []);
+
   const logout = useCallback(async () => {
     try {
       await apiRequest("/api/auth/logout", { method: "POST" });
@@ -72,11 +109,29 @@ export function AuthProvider({ children }) {
       isLoading,
       login,
       register,
+      verifyEmail,
+      resendOtp,
+      forgotPassword,
+      validateResetToken,
+      resetPassword,
       logout,
       refreshUser,
       updatePreferences,
     }),
-    [user, isLoading, login, register, logout, refreshUser, updatePreferences]
+    [
+      user,
+      isLoading,
+      login,
+      register,
+      verifyEmail,
+      resendOtp,
+      forgotPassword,
+      validateResetToken,
+      resetPassword,
+      logout,
+      refreshUser,
+      updatePreferences,
+    ]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

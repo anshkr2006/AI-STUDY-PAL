@@ -1,13 +1,22 @@
 """Authentication Blueprint for registration, login, logout, and session status."""
 
 import re
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, jsonify, request, session
 from flask_login import current_user, login_required, login_user, logout_user
 from flask_wtf.csrf import generate_csrf
-from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.extensions import db, limiter
 from app.models.user import User
+from app.services.auth_security_service import (
+    AuthSecurityError,
+    complete_password_reset,
+    request_password_reset,
+    resend_signup_otp,
+    start_signup_verification,
+    validate_reset_token,
+    verify_signup_otp,
+)
 
 auth_bp = Blueprint("auth", __name__)
 
@@ -21,6 +30,7 @@ def _serialize_user(user: User) -> dict[str, object]:
         "id": user.id,
         "name": user.name,
         "email": user.email,
+        "email_verified": bool(user.email_verified),
         "created_at": user.created_at.isoformat(),
         "preferences": {
             "default_daily_hours": user.default_daily_hours,
@@ -30,6 +40,19 @@ def _serialize_user(user: User) -> dict[str, object]:
     }
 
 
+def _client_ip() -> str | None:
+    """Return the request remote address for rate-limit and abuse accounting."""
+    return (request.remote_addr or "").strip() or None
+
+
+@auth_bp.after_request
+def _add_auth_security_headers(response):
+    """Prevent auth pages/responses from leaking tokens via Referrer headers."""
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    response.headers.setdefault("Cache-Control", "no-store")
+    return response
+
+
 @auth_bp.route("/csrf-token", methods=["GET"])
 def get_csrf_token():
     """Return a CSRF token for state-changing API requests."""
@@ -37,8 +60,9 @@ def get_csrf_token():
 
 
 @auth_bp.route("/register", methods=["POST"])
+@limiter.limit("10 per minute")
 def register():
-    """Register a new user account."""
+    """Validate registration and dispatch a 6-digit email verification OTP."""
     payload = request.get_json(silent=True)
     if not isinstance(payload, dict):
         return jsonify({"error": "Request body must be valid JSON."}), 400
@@ -73,33 +97,189 @@ def register():
         return jsonify({"error": "Invalid input.", "details": errors}), 400
 
     try:
-        existing_user = User.query.filter_by(email=normalized_email).first()
-        if existing_user is not None:
-            return jsonify({"error": "Email is already registered."}), 409
-
-        user = User(
+        result = start_signup_verification(
             name=raw_name.strip(),
             email=normalized_email,
             password=raw_password,
+            client_ip=_client_ip(),
         )
-        db.session.add(user)
-        db.session.commit()
-
         return (
             jsonify(
                 {
-                    "message": "User registered successfully.",
-                    "user": _serialize_user(user),
+                    "message": "If this email is eligible for registration, a verification code has been sent.",
+                    "verification_required": True,
+                    **result,
                 }
             ),
-            201,
+            202,
         )
-    except IntegrityError:
-        db.session.rollback()
-        return jsonify({"error": "Email is already registered."}), 409
+    except AuthSecurityError as exc:
+        return jsonify({"error": exc.message, "code": exc.code, **exc.extra}), exc.status_code
     except SQLAlchemyError:
         db.session.rollback()
         return jsonify({"error": "Database error occurred during registration."}), 500
+
+
+@auth_bp.route("/verify-email", methods=["POST"])
+@limiter.limit("10 per minute")
+def verify_email():
+    """Verify a 6-digit signup OTP and activate the student account."""
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"error": "Request body must be valid JSON."}), 400
+
+    raw_email = payload.get("email")
+    raw_otp = payload.get("otp")
+    if not isinstance(raw_email, str) or not raw_email.strip():
+        return jsonify({"error": "Email is required."}), 400
+    if not isinstance(raw_otp, str) or not raw_otp.strip():
+        return jsonify({"error": "Verification code is required."}), 400
+
+    normalized_email = User.normalize_email(raw_email)
+    if len(normalized_email) > 255 or not EMAIL_REGEX.match(normalized_email):
+        return jsonify({"error": "Email format is invalid."}), 400
+
+    try:
+        user = verify_signup_otp(email=normalized_email, otp_code=raw_otp)
+        return (
+            jsonify(
+                {
+                    "message": "Email verified successfully. Please sign in.",
+                    "user": _serialize_user(user),
+                }
+            ),
+            200,
+        )
+    except AuthSecurityError as exc:
+        return jsonify({"error": exc.message, "code": exc.code, **exc.extra}), exc.status_code
+    except SQLAlchemyError:
+        db.session.rollback()
+        return jsonify({"error": "Database error occurred during verification."}), 500
+
+
+@auth_bp.route("/resend-otp", methods=["POST"])
+@limiter.limit("10 per minute")
+def resend_otp():
+    """Re-issue a fresh signup verification OTP subject to cooldown and hourly limits."""
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"error": "Request body must be valid JSON."}), 400
+
+    raw_email = payload.get("email")
+    if not isinstance(raw_email, str) or not raw_email.strip():
+        return jsonify({"error": "Email is required."}), 400
+
+    normalized_email = User.normalize_email(raw_email)
+    if len(normalized_email) > 255 or not EMAIL_REGEX.match(normalized_email):
+        return jsonify({"error": "Email format is invalid."}), 400
+
+    try:
+        result = resend_signup_otp(email=normalized_email, client_ip=_client_ip())
+        return (
+            jsonify(
+                {
+                    "message": "If this email has a pending registration, a new verification code has been sent.",
+                    **result,
+                }
+            ),
+            202,
+        )
+    except AuthSecurityError as exc:
+        return jsonify({"error": exc.message, "code": exc.code, **exc.extra}), exc.status_code
+    except SQLAlchemyError:
+        db.session.rollback()
+        return jsonify({"error": "Database error occurred while resending verification code."}), 500
+
+
+@auth_bp.route("/forgot-password", methods=["POST"])
+@limiter.limit("10 per minute")
+def forgot_password():
+    """Send a password reset link if the account exists, using a generic response."""
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"error": "Request body must be valid JSON."}), 400
+
+    raw_email = payload.get("email")
+    if not isinstance(raw_email, str) or not raw_email.strip():
+        return jsonify({"error": "Email is required."}), 400
+
+    normalized_email = User.normalize_email(raw_email)
+    if len(normalized_email) > 255 or not EMAIL_REGEX.match(normalized_email):
+        return jsonify({"error": "Email format is invalid."}), 400
+
+    try:
+        message = request_password_reset(email=normalized_email, client_ip=_client_ip())
+        return jsonify({"message": message}), 200
+    except AuthSecurityError as exc:
+        return jsonify({"error": exc.message, "code": exc.code, **exc.extra}), exc.status_code
+    except SQLAlchemyError:
+        db.session.rollback()
+        return jsonify({"error": "Database error occurred while processing request."}), 500
+
+
+@auth_bp.route("/reset-password/validate", methods=["POST"])
+@limiter.limit("20 per minute")
+def validate_password_reset():
+    """Validate a password reset token from JSON body without consuming it."""
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"error": "Request body must be valid JSON."}), 400
+
+    raw_token = payload.get("token")
+    if not isinstance(raw_token, str) or not raw_token.strip():
+        return jsonify({"valid": False, "error": "Reset token is missing."}), 400
+
+    try:
+        validate_reset_token(raw_token=raw_token)
+        return jsonify({"valid": True}), 200
+    except AuthSecurityError as exc:
+        return jsonify({"valid": False, "error": exc.message, "code": exc.code}), exc.status_code
+
+
+@auth_bp.route("/reset-password", methods=["POST"])
+@limiter.limit("10 per minute")
+def reset_password():
+    """Consume a valid reset token, update the password, and invalidate existing sessions."""
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"error": "Request body must be valid JSON."}), 400
+
+    raw_token = payload.get("token")
+    raw_password = payload.get("password")
+    raw_confirm = payload.get("confirm_password")
+
+    if not isinstance(raw_token, str) or not raw_token.strip():
+        return jsonify({"error": "Reset token is required.", "code": "reset_token_invalid"}), 400
+    if not isinstance(raw_password, str) or len(raw_password) < MIN_PASSWORD_LENGTH:
+        return (
+            jsonify(
+                {
+                    "error": f"Password must be at least {MIN_PASSWORD_LENGTH} characters long.",
+                    "code": "invalid_password",
+                }
+            ),
+            400,
+        )
+    if raw_confirm is not None and raw_password != raw_confirm:
+        return jsonify({"error": "Passwords do not match.", "code": "password_mismatch"}), 400
+
+    try:
+        complete_password_reset(raw_token=raw_token, new_password=raw_password)
+        logout_user()
+        session.clear()
+        return (
+            jsonify(
+                {
+                    "message": "Your password has been updated. Please sign in with your new password."
+                }
+            ),
+            200,
+        )
+    except AuthSecurityError as exc:
+        return jsonify({"error": exc.message, "code": exc.code, **exc.extra}), exc.status_code
+    except SQLAlchemyError:
+        db.session.rollback()
+        return jsonify({"error": "Database error occurred while resetting password."}), 500
 
 
 @auth_bp.route("/login", methods=["POST"])
@@ -128,7 +308,11 @@ def login():
     if user is None or not user.check_password(raw_password):
         return jsonify({"error": "Invalid email or password."}), 401
 
-    login_user(user)
+    if user.verification_required and not user.email_verified:
+        return jsonify({"error": "Please verify your email address before signing in."}), 403
+
+    remember = bool(payload.get("remember"))
+    login_user(user, remember=remember)
     return (
         jsonify(
             {

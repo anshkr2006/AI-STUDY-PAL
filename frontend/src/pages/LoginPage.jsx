@@ -151,6 +151,15 @@ export function LoginPage() {
           error={passwordError}
         />
 
+        <div className="-mt-2 flex justify-end">
+          <Link
+            to="/forgot-password"
+            className="text-xs font-semibold text-accent-text hover:underline transition"
+          >
+            Forgot password?
+          </Link>
+        </div>
+
         <button
           type="submit"
           disabled={isSubmitting}
