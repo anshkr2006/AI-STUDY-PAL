@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { AuthLayout } from "../components/AuthLayout";
+import { GoogleSignInButton } from "../components/auth/GoogleSignInButton";
 import { FormField } from "../components/FormField";
 import { PasswordField } from "../components/PasswordField";
 import { PasswordStrengthMeter } from "../components/PasswordStrengthMeter";
@@ -131,6 +132,19 @@ export function SignupPage() {
           {serverError}
         </div>
       )}
+
+      <GoogleSignInButton
+        mode="signup"
+        disabled={isSubmitting}
+        onSuccess={() => navigate("/dashboard", { replace: true })}
+        onLinkRequired={({ message }) => {
+          navigate("/login", {
+            replace: true,
+            state: { registeredMessage: message },
+          });
+        }}
+        onError={(msg) => setServerError(msg)}
+      />
 
       <form onSubmit={handleSubmit} noValidate className="space-y-5">
         <FormField

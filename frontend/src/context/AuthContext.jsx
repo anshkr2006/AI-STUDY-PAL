@@ -84,6 +84,30 @@ export function AuthProvider({ children }) {
     return data;
   }, []);
 
+  const fetchGoogleChallenge = useCallback(async () => {
+    return apiRequest("/api/auth/google/challenge");
+  }, []);
+
+  const loginWithGoogle = useCallback(async ({ credential }) => {
+    const data = await apiRequest("/api/auth/google/callback", {
+      method: "POST",
+      body: { credential },
+    });
+    setUser(data?.user ?? null);
+    return data;
+  }, []);
+
+  const linkGoogleAccount = useCallback(async ({ password, consent }) => {
+    const data = await apiRequest("/api/auth/google/link", {
+      method: "POST",
+      body: { password, consent },
+    });
+    if (data?.user) {
+      setUser(data.user);
+    }
+    return data;
+  }, []);
+
   const logout = useCallback(async () => {
     try {
       await apiRequest("/api/auth/logout", { method: "POST" });
@@ -114,6 +138,9 @@ export function AuthProvider({ children }) {
       forgotPassword,
       validateResetToken,
       resetPassword,
+      fetchGoogleChallenge,
+      loginWithGoogle,
+      linkGoogleAccount,
       logout,
       refreshUser,
       updatePreferences,
@@ -128,6 +155,9 @@ export function AuthProvider({ children }) {
       forgotPassword,
       validateResetToken,
       resetPassword,
+      fetchGoogleChallenge,
+      loginWithGoogle,
+      linkGoogleAccount,
       logout,
       refreshUser,
       updatePreferences,

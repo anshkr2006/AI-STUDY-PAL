@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { AuthLayout } from "../components/AuthLayout";
+import { GoogleSignInButton } from "../components/auth/GoogleSignInButton";
 import { FormField } from "../components/FormField";
 import { PasswordField } from "../components/PasswordField";
 import { useAuth } from "../context/AuthContext";
@@ -24,7 +25,7 @@ function validateLogin(values) {
 }
 
 export function LoginPage() {
-  const { login } = useAuth();
+  const { login, linkGoogleAccount } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -34,6 +35,8 @@ export function LoginPage() {
   const [serverError, setServerError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [passwordFocused, setPasswordFocused] = useState(false);
+  const [googleLinkNotice, setGoogleLinkNotice] = useState("");
+  const [linkGoogleOnLogin, setLinkGoogleOnLogin] = useState(false);
 
   const registrationMessage = location.state?.registeredMessage || "";
   const redirectPath = location.state?.from?.pathname || "/dashboard";
@@ -69,6 +72,9 @@ export function LoginPage() {
         email: values.email.trim(),
         password: values.password,
       });
+      if (linkGoogleOnLogin) {
+        await linkGoogleAccount({ password: values.password, consent: true });
+      }
       navigate(redirectPath, { replace: true });
     } catch (err) {
       setServerError(
@@ -107,6 +113,25 @@ export function LoginPage() {
         </div>
       )}
 
+      {googleLinkNotice && (
+        <div
+          role="status"
+          data-testid="google-link-required-banner"
+          className="mb-5 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm font-medium text-amber-800 dark:text-amber-300"
+        >
+          <p>{googleLinkNotice}</p>
+          <label className="mt-2.5 flex items-center gap-2 text-xs font-semibold cursor-pointer">
+            <input
+              type="checkbox"
+              checked={linkGoogleOnLogin}
+              onChange={(e) => setLinkGoogleOnLogin(e.target.checked)}
+              className="h-4 w-4 rounded border-border accent-accent"
+            />
+            <span>Confirm linking my Google account after signing in</span>
+          </label>
+        </div>
+      )}
+
       {serverError && (
         <div
           role="alert"
@@ -115,6 +140,18 @@ export function LoginPage() {
           {serverError}
         </div>
       )}
+
+      <GoogleSignInButton
+        mode="signin"
+        disabled={isSubmitting}
+        onSuccess={() => navigate(redirectPath, { replace: true })}
+        onLinkRequired={({ message }) => {
+          setServerError("");
+          setGoogleLinkNotice(message);
+          setLinkGoogleOnLogin(true);
+        }}
+        onError={(msg) => setServerError(msg)}
+      />
 
       <form onSubmit={handleSubmit} noValidate className="space-y-5">
         <FormField
