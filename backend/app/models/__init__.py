@@ -2,6 +2,7 @@
 
 from app.models.auth_security import (
     EmailVerificationChallenge,
+    ExternalAuthIdentity,
     PasswordResetToken,
     PendingRegistration,
 )
@@ -28,6 +29,7 @@ from app.models.viva import VivaSession, VivaTurn
 
 __all__ = [
     "User",
+    "ExternalAuthIdentity",
     "PendingRegistration",
     "EmailVerificationChallenge",
     "PasswordResetToken",

@@ -112,3 +112,41 @@ class PasswordResetToken(db.Model):
     consumed_at = db.Column(db.DateTime(timezone=True), nullable=True)
     invalidated_at = db.Column(db.DateTime(timezone=True), nullable=True)
     requested_ip = db.Column(db.String(64), nullable=True)
+
+
+class ExternalAuthIdentity(db.Model):
+    """Links a User account to a verified external identity provider subject."""
+
+    __tablename__ = "external_auth_identities"
+    __table_args__ = (
+        db.UniqueConstraint(
+            "provider",
+            "provider_subject",
+            name="uq_external_auth_provider_sub",
+        ),
+        db.UniqueConstraint(
+            "user_id",
+            "provider",
+            name="uq_external_auth_user_provider",
+        ),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(
+        db.Integer,
+        db.ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    provider = db.Column(db.String(32), nullable=False, default="google")
+    provider_subject = db.Column(db.String(255), nullable=False)
+    provider_email = db.Column(db.String(255), nullable=True)
+    email_verified = db.Column(db.Boolean, nullable=False, default=False)
+    created_at = db.Column(
+        db.DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+    )
+    last_login_at = db.Column(db.DateTime(timezone=True), nullable=True)
+
+    user = db.relationship("User", back_populates="external_identities")

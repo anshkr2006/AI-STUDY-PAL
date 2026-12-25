@@ -90,6 +90,17 @@ def _validate_security_config(app: Flask) -> None:
                 "PUBLIC_APP_URL must be a valid https:// URL in production."
             )
 
+        if app.config.get("GOOGLE_AUTH_ENABLED"):
+            google_client_id = str(app.config.get("GOOGLE_CLIENT_ID") or "").strip()
+            if (
+                not google_client_id
+                or google_client_id.startswith("your-google-oauth-client-id")
+                or not google_client_id.endswith(".apps.googleusercontent.com")
+            ):
+                raise RuntimeError(
+                    "A valid GOOGLE_CLIENT_ID is required when GOOGLE_AUTH_ENABLED=true in production."
+                )
+
 
 def create_app(config_class: type[Config] = Config) -> Flask:
     """Create and configure the Flask application instance.

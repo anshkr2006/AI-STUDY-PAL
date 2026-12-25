@@ -119,3 +119,7 @@ class Config:
     AUTH_RESET_MAX_SENDS_PER_HOUR = int(
         os.getenv("AUTH_RESET_MAX_SENDS_PER_HOUR", "5")
     )
+
+    # Google Identity Services configuration (Phase 8H.3)
+    GOOGLE_AUTH_ENABLED = os.getenv("GOOGLE_AUTH_ENABLED", "false").lower() == "true"
+    GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "").strip()

@@ -16,7 +16,7 @@ class User(UserMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(120), nullable=False)
     email = db.Column(db.String(255), unique=True, index=True, nullable=False)
-    password_hash = db.Column(db.String(255), nullable=False)
+    password_hash = db.Column(db.String(255), nullable=True)
     created_at = db.Column(
         db.DateTime(timezone=True),
         nullable=False,
@@ -38,6 +38,12 @@ class User(UserMixin, db.Model):
 
     subjects = db.relationship(
         "Subject",
+        back_populates="user",
+        lazy="select",
+        cascade="all, delete-orphan",
+    )
+    external_identities = db.relationship(
+        "ExternalAuthIdentity",
         back_populates="user",
         lazy="select",
         cascade="all, delete-orphan",
