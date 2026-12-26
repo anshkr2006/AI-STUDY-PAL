@@ -154,6 +154,8 @@ export function GoogleAccountSettings({ user, onFeedback }) {
             <div className="flex flex-col items-start sm:items-end gap-1">
               <GoogleSignInButton
                 mode="signin"
+                variant="settings"
+                showDivider={false}
                 onSuccess={async () => {
                   await refreshUser();
                   onFeedback?.({

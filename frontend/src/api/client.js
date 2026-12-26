@@ -3,12 +3,31 @@ const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, ""
 const STATE_CHANGING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
 export class ApiError extends Error {
-  constructor(message, status, details = null) {
+  constructor(message, status, details = null, { retryAfter = null, code = null } = {}) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.details = details;
+    this.retryAfter = retryAfter;
+    this.code = code;
   }
+}
+
+function parseRetryAfterSeconds(headerValue, bodyRetryAfter) {
+  if (typeof bodyRetryAfter === "number" && Number.isFinite(bodyRetryAfter) && bodyRetryAfter > 0) {
+    return Math.ceil(bodyRetryAfter);
+  }
+  if (!headerValue) return null;
+  const asNum = Number(headerValue);
+  if (Number.isFinite(asNum) && asNum > 0) {
+    return Math.ceil(asNum);
+  }
+  const asDate = Date.parse(headerValue);
+  if (!Number.isNaN(asDate)) {
+    const diff = Math.ceil((asDate - Date.now()) / 1000);
+    return diff > 0 ? diff : null;
+  }
+  return null;
 }
 
 export async function fetchCsrfToken() {
@@ -55,7 +74,25 @@ export async function apiRequest(path, { method = "GET", body } = {}) {
   if (!response.ok) {
     const message =
       data?.error || `Request failed with status ${response.status}.`;
-    throw new ApiError(message, response.status, data?.details || null);
+    const retryAfter = parseRetryAfterSeconds(
+      response.headers.get("Retry-After"),
+      data?.retry_after
+    );
+    const err = new ApiError(message, response.status, data?.details || null, {
+      retryAfter,
+      code: data?.code || null,
+    });
+    if (data?.masked_email) {
+      err.masked_email = data.masked_email;
+    }
+    if (response.status === 401 && typeof window !== "undefined") {
+      window.dispatchEvent(
+        new CustomEvent("asp:session-unauthorized", {
+          detail: { path, status: 401, code: data?.code || null },
+        })
+      );
+    }
+    throw err;
   }
 
   return data;
