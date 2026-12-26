@@ -40,6 +40,7 @@ export function LoginPage() {
 
   const registrationMessage = location.state?.registeredMessage || "";
   const signedOutMessage = location.state?.sessionNotice || sessionNotice || "";
+  const isAccountDeletedNotice = /account has been deleted/i.test(signedOutMessage);
   const redirectPath = location.state?.from?.pathname || "/dashboard";
 
   const validationErrors = validateLogin(values);
@@ -119,9 +120,20 @@ export function LoginPage() {
         <div
           role="status"
           data-testid="session-signed-out-banner"
-          className="mb-5 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm font-medium text-amber-800 dark:text-amber-300"
+          className={`mb-5 rounded-xl border px-4 py-3 text-sm font-medium ${
+            isAccountDeletedNotice
+              ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300"
+              : "border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300"
+          }`}
         >
-          {signedOutMessage}
+          <p>{signedOutMessage}</p>
+          {isAccountDeletedNotice && (
+            <p className="mt-1 text-xs opacity-90">
+              <Link to="/privacy" className="underline hover:opacity-80">
+                Review our Privacy Policy for details on backups and retention.
+              </Link>
+            </p>
+          )}
         </div>
       )}
 

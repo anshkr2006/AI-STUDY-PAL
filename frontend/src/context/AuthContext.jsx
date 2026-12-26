@@ -7,7 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { apiRequest } from "../api/client";
+import { apiDownloadBlob, apiRequest } from "../api/client";
 
 const AuthContext = createContext(null);
 const GOOGLE_CHALLENGE_CACHE_MS = 60_000;
@@ -438,6 +438,56 @@ export function AuthProvider({ children }) {
     });
   }, []);
 
+  const requestExportOtp = useCallback(async () => {
+    return apiRequest("/api/auth/account/export-otp", {
+      method: "POST",
+    });
+  }, []);
+
+  const exportAccountData = useCallback(async ({ password = "", otp = "" } = {}) => {
+    return apiDownloadBlob("/api/auth/account/export", {
+      method: "POST",
+      body: {
+        ...(password ? { password } : {}),
+        ...(otp ? { otp } : {}),
+      },
+    });
+  }, []);
+
+  const getDeletionSummary = useCallback(async () => {
+    return apiRequest("/api/auth/account/deletion-summary");
+  }, []);
+
+  const requestDeleteOtp = useCallback(async () => {
+    return apiRequest("/api/auth/account/delete-otp", {
+      method: "POST",
+    });
+  }, []);
+
+  const deleteAccount = useCallback(
+    async ({ acknowledge, confirmation, password = "", otp = "" }) => {
+      const data = await apiRequest("/api/auth/account/delete", {
+        method: "POST",
+        body: {
+          acknowledge,
+          confirmation,
+          ...(password ? { password } : {}),
+          ...(otp ? { otp } : {}),
+        },
+      });
+      invalidateGoogleChallengeCache();
+      markHadSession(false);
+      userIdRef.current = null;
+      setUser(null);
+      const isDeletionNotice =
+        data?.message ||
+        "Your AI Study Pal account has been deleted. You've been signed out on all devices.";
+      setSessionNotice(isDeletionNotice);
+      return data;
+    },
+    [invalidateGoogleChallengeCache]
+  );
+
   const value = useMemo(
     () => ({
       user,
@@ -468,6 +518,11 @@ export function AuthProvider({ children }) {
       listSessions,
       revokeSession,
       revokeOtherSessions,
+      requestExportOtp,
+      exportAccountData,
+      getDeletionSummary,
+      requestDeleteOtp,
+      deleteAccount,
     }),
     [
       user,
@@ -498,6 +553,11 @@ export function AuthProvider({ children }) {
       listSessions,
       revokeSession,
       revokeOtherSessions,
+      requestExportOtp,
+      exportAccountData,
+      getDeletionSummary,
+      requestDeleteOtp,
+      deleteAccount,
     ]
   );
 

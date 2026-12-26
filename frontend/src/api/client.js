@@ -97,3 +97,46 @@ export async function apiRequest(path, { method = "GET", body } = {}) {
 
   return data;
 }
+
+export async function apiDownloadBlob(path, { method = "POST", body, headers = {} } = {}) {
+  const upperMethod = method.toUpperCase();
+  const requestHeaders = { ...headers };
+  if (STATE_CHANGING_METHODS.has(upperMethod)) {
+    requestHeaders["X-CSRFToken"] = await fetchCsrfToken();
+  }
+  const init = {
+    method: upperMethod,
+    credentials: "include",
+    headers: requestHeaders,
+  };
+  if (body !== undefined) {
+    requestHeaders["Content-Type"] = "application/json";
+    init.body = JSON.stringify(body);
+  }
+  const response = await fetch(`${API_BASE_URL}${path}`, init);
+  if (!response.ok) {
+    let data = null;
+    const ct = response.headers.get("content-type") || "";
+    if (ct.includes("application/json")) {
+      data = await response.json();
+    }
+    const err = new ApiError(
+      data?.error || `Request failed with status ${response.status}.`,
+      response.status,
+      data?.details || null,
+      { code: data?.code || null }
+    );
+    if (response.status === 401 && typeof window !== "undefined") {
+      window.dispatchEvent(
+        new CustomEvent("asp:session-unauthorized", {
+          detail: { path, status: 401, code: data?.code || null },
+        })
+      );
+    }
+    throw err;
+  }
+  const blob = await response.blob();
+  const disp = response.headers.get("Content-Disposition") || "";
+  const match = disp.match(/filename="?([^";]+)"?/i);
+  return { blob, filename: match ? match[1] : "ai-study-pal-export.zip" };
+}

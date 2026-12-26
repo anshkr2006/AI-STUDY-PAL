@@ -5,10 +5,11 @@ import { useTheme } from "../../context/ThemeContext";
 import {
   GlassButton,
   GlassCard,
-  GlassCheckbox,
   GlassInput,
   GlassSelect,
 } from "../ui";
+import { DangerZoneCard } from "./DangerZoneCard";
+import { DataPrivacyCard } from "./DataPrivacyCard";
 import { DevicesSessionsCard } from "./DevicesSessionsCard";
 import { ProfileSettingsSection } from "./ProfileSettingsSection";
 
@@ -21,9 +22,6 @@ export function SettingsSection({ onUnsavedChangesChange }) {
   const [difficultyPref, setDifficultyPref] = useState(
     user?.preferences?.default_quiz_difficulty || "medium"
   );
-  const [externalAiConsent, setExternalAiConsent] = useState(
-    Boolean(user?.preferences?.external_ai_consent)
-  );
   const [isSaving, setIsSaving] = useState(false);
   const [savedNotice, setSavedNotice] = useState("");
   const [error, setError] = useState("");
@@ -32,7 +30,6 @@ export function SettingsSection({ onUnsavedChangesChange }) {
     if (user?.preferences) {
       setDailyHoursPref(String(user.preferences.default_daily_hours ?? 3));
       setDifficultyPref(user.preferences.default_quiz_difficulty || "medium");
-      setExternalAiConsent(Boolean(user.preferences.external_ai_consent));
     }
   }, [user]);
 
@@ -45,7 +42,6 @@ export function SettingsSection({ onUnsavedChangesChange }) {
       await updatePreferences({
         default_daily_hours: Number(dailyHoursPref),
         default_quiz_difficulty: difficultyPref,
-        external_ai_consent: externalAiConsent,
       });
       setSavedNotice("Study preferences saved to your account.");
     } catch (err) {
@@ -143,18 +139,15 @@ export function SettingsSection({ onUnsavedChangesChange }) {
             </GlassSelect>
           </div>
 
-          <GlassCheckbox
-            id="pref-ai-consent"
-            checked={externalAiConsent}
-            onChange={(e) => setExternalAiConsent(e.target.checked)}
-            label="I explicitly consent to sending selected study excerpts to an external AI provider when configured (local NLP fallback is always used by default)."
-          />
-
           <GlassButton type="submit" variant="primary" disabled={isSaving}>
             {isSaving ? "Saving..." : "Save Preferences"}
           </GlassButton>
         </form>
       </GlassCard>
+
+      <DataPrivacyCard />
+
+      <DangerZoneCard />
     </div>
   );
 }

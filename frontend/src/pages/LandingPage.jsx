@@ -969,6 +969,14 @@ export function LandingPage() {
           <span className="font-semibold" style={{ color: "var(--bp-heading)" }}>
             © {new Date().getFullYear()} AI Study Pal
           </span>
+          <div className="flex flex-wrap items-center gap-4">
+            <Link to="/privacy" className="hover:underline">
+              Privacy Policy
+            </Link>
+            <Link to="/terms" className="hover:underline">
+              Terms of Use
+            </Link>
+          </div>
         </div>
       </footer>
     </div>

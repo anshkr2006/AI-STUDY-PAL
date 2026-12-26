@@ -113,15 +113,28 @@ export function SignupPage() {
       subtitle="Start organizing your syllabus, notes, and exam prep."
       eyesClosed={passwordFocused}
       footer={
-        <>
-          Already have an account?{" "}
-          <Link
-            to="/login"
-            className="font-semibold text-accent-text hover:underline transition"
-          >
-            Sign in
-          </Link>
-        </>
+        <div className="space-y-2">
+          <div>
+            Already have an account?{" "}
+            <Link
+              to="/login"
+              className="font-semibold text-accent-text hover:underline transition"
+            >
+              Sign in
+            </Link>
+          </div>
+          <div className="text-xs text-text-muted">
+            By creating an account, you acknowledge our{" "}
+            <Link to="/privacy" className="font-medium text-accent-text hover:underline">
+              Privacy Policy
+            </Link>{" "}
+            and{" "}
+            <Link to="/terms" className="font-medium text-accent-text hover:underline">
+              Terms of Use
+            </Link>
+            .
+          </div>
+        </div>
       }
     >
       {serverError && (

@@ -27,6 +27,12 @@ const ForgotPasswordPage = lazy(() =>
 const ResetPasswordPage = lazy(() =>
   import("./pages/ResetPasswordPage").then((m) => ({ default: m.ResetPasswordPage }))
 );
+const PrivacyPolicyPage = lazy(() =>
+  import("./pages/PrivacyPolicyPage").then((m) => ({ default: m.PrivacyPolicyPage }))
+);
+const TermsOfUsePage = lazy(() =>
+  import("./pages/TermsOfUsePage").then((m) => ({ default: m.TermsOfUsePage }))
+);
 const DashboardPage = lazy(() =>
   import("./pages/DashboardPage").then((m) => ({ default: m.DashboardPage }))
 );
@@ -160,6 +166,22 @@ function App() {
                   element={
                     <BlueprintRouteTransition>
                       <ResetPasswordPage />
+                    </BlueprintRouteTransition>
+                  }
+                />
+                <Route
+                  path="/privacy"
+                  element={
+                    <BlueprintRouteTransition>
+                      <PrivacyPolicyPage />
+                    </BlueprintRouteTransition>
+                  }
+                />
+                <Route
+                  path="/terms"
+                  element={
+                    <BlueprintRouteTransition>
+                      <TermsOfUsePage />
                     </BlueprintRouteTransition>
                   }
                 />
