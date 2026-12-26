@@ -213,10 +213,12 @@ def create_app(config_class: type[Config] = Config) -> Flask:
 
     @app.cli.command("cleanup-sessions")
     def cleanup_sessions_command():
-        """Remove long-expired (>7d) and long-revoked (>30d) auth sessions in bounded batches."""
+        """Remove long-expired (>7d) and long-revoked (>30d) auth sessions and pending privacy files."""
+        from app.services.account_privacy_service import retry_pending_privacy_deletions
         from app.services.session_service import cleanup_stale_auth_sessions
 
         deleted = cleanup_stale_auth_sessions(batch_size=500)
-        print(f"Cleaned up {deleted} stale auth session(s).")
+        files_removed = retry_pending_privacy_deletions()
+        print(f"Cleaned up {deleted} stale auth session(s) and {files_removed} pending file(s).")
 
     return app

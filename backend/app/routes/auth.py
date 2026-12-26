@@ -1,7 +1,8 @@
 """Authentication Blueprint for registration, login, logout, and session status."""
 
+import io
 import re
-from flask import Blueprint, g, jsonify, request, send_file, session
+from flask import Blueprint, current_app, g, jsonify, make_response, request, send_file, session
 from flask_login import current_user, login_required, login_user, logout_user
 from flask_wtf.csrf import generate_csrf
 from sqlalchemy.exc import SQLAlchemyError
@@ -9,6 +10,15 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.extensions import db, limiter
 from app.models.auth_security import ExternalAuthIdentity
 from app.models.user import User
+from app.services.account_privacy_service import (
+    PURPOSE_DATA_EXPORT_OTP,
+    build_user_data_export_zip,
+    delete_user_account_permanently,
+    get_account_deletion_summary,
+    send_account_delete_otp,
+    send_data_export_otp,
+    verify_fresh_identity,
+)
 from app.services.auth_security_service import (
     AuthSecurityError,
     complete_password_reset,
@@ -889,3 +899,148 @@ def revoke_other_sessions():
     except SQLAlchemyError:
         db.session.rollback()
         return jsonify({"error": "Database error occurred while signing out other sessions."}), 500
+
+
+@auth_bp.route("/account/export-otp", methods=["POST"])
+@login_required
+@limiter.limit("5 per minute")
+def request_export_otp():
+    """Send a purpose-scoped OTP for Google-only users before exporting account data."""
+    try:
+        result = send_data_export_otp(
+            user=current_user._get_current_object(),
+            client_ip=request.remote_addr,
+        )
+        return jsonify(result), 202
+    except AuthSecurityError as exc:
+        return jsonify({"error": exc.message, "code": exc.code, **exc.extra}), exc.status_code
+    except SQLAlchemyError:
+        db.session.rollback()
+        return jsonify({"error": "Database error occurred while sending verification code."}), 500
+
+
+@auth_bp.route("/account/export", methods=["POST"])
+@login_required
+@limiter.limit("3 per 10 minutes")
+def export_account_data():
+    """Generate and download a private ZIP archive of the authenticated user's data."""
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"error": "Request body must be valid JSON."}), 400
+
+    actual_user = current_user._get_current_object()
+    google_credential = str(payload.get("google_credential") or "")
+    google_nonce = session.pop("google_auth_nonce", None) if google_credential else ""
+
+    try:
+        verify_fresh_identity(
+            user=actual_user,
+            purpose=PURPOSE_DATA_EXPORT_OTP,
+            password=str(payload.get("password") or ""),
+            otp_code=str(payload.get("otp") or ""),
+            google_credential=google_credential,
+            google_nonce=str(google_nonce or payload.get("google_nonce") or ""),
+        )
+        tmp_path, download_name = build_user_data_export_zip(actual_user)
+        try:
+            zip_bytes = tmp_path.read_bytes()
+        finally:
+            tmp_path.unlink(missing_ok=True)
+    except AuthSecurityError as exc:
+        return jsonify({"error": exc.message, "code": exc.code, **exc.extra}), exc.status_code
+    except SQLAlchemyError:
+        db.session.rollback()
+        return jsonify({"error": "Database error occurred while preparing data export."}), 500
+
+    response = make_response(
+        send_file(
+            io.BytesIO(zip_bytes),
+            mimetype="application/zip",
+            as_attachment=True,
+            download_name=download_name,
+        )
+    )
+    response.headers["Cache-Control"] = "no-store, private"
+    response.headers["Pragma"] = "no-cache"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
+
+
+@auth_bp.route("/account/deletion-summary", methods=["GET"])
+@login_required
+@limiter.limit("20 per minute")
+def account_deletion_summary():
+    """Return user-owned data counts prior to permanent account deletion."""
+    summary = get_account_deletion_summary(current_user._get_current_object())
+    return jsonify(summary), 200
+
+
+@auth_bp.route("/account/delete-otp", methods=["POST"])
+@login_required
+@limiter.limit("5 per minute")
+def request_delete_otp():
+    """Send a purpose-scoped OTP for Google-only users before permanent account deletion."""
+    try:
+        result = send_account_delete_otp(
+            user=current_user._get_current_object(),
+            client_ip=request.remote_addr,
+        )
+        return jsonify(result), 202
+    except AuthSecurityError as exc:
+        return jsonify({"error": exc.message, "code": exc.code, **exc.extra}), exc.status_code
+    except SQLAlchemyError:
+        db.session.rollback()
+        return jsonify({"error": "Database error occurred while sending verification code."}), 500
+
+
+@auth_bp.route("/account/delete", methods=["POST"])
+@login_required
+@limiter.limit("3 per 10 minutes")
+def delete_account():
+    """Permanently delete the authenticated user's account, records, and owned files."""
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"error": "Request body must be valid JSON."}), 400
+
+    actual_user = current_user._get_current_object()
+    google_credential = str(payload.get("google_credential") or "")
+    google_nonce = session.pop("google_auth_nonce", None) if google_credential else ""
+
+    try:
+        result = delete_user_account_permanently(
+            user_id=actual_user.id,
+            acknowledge=payload.get("acknowledge") is True,
+            confirmation=str(payload.get("confirmation") or ""),
+            password=str(payload.get("password") or ""),
+            otp_code=str(payload.get("otp") or ""),
+            google_credential=google_credential,
+            google_nonce=str(google_nonce or payload.get("google_nonce") or ""),
+        )
+    except AuthSecurityError as exc:
+        return jsonify({"error": exc.message, "code": exc.code, **exc.extra}), exc.status_code
+    except SQLAlchemyError:
+        db.session.rollback()
+        return jsonify({"error": "Database error occurred while deleting account."}), 500
+
+    logout_user()
+    session.clear()
+
+    resp = make_response(
+        jsonify(
+            {
+                "message": "Your AI Study Pal account has been deleted. You've been signed out on all devices.",
+                **result,
+            }
+        ),
+        200,
+    )
+    resp.delete_cookie(
+        current_app.config.get("SESSION_COOKIE_NAME", "session"),
+        path="/",
+    )
+    resp.delete_cookie(
+        current_app.config.get("REMEMBER_COOKIE_NAME", "remember_token"),
+        path="/",
+    )
+    resp.headers["Cache-Control"] = "no-store, private"
+    return resp
