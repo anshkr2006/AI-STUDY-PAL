@@ -596,3 +596,65 @@ def test_postgres_session_concurrency_and_migration(postgres_app):
         assert "auth_sessions" in set(inspect(db.engine).get_table_names())
 
 
+def test_postgres_account_export_and_deletion_isolation(postgres_app):
+    """Verify ZIP data export and permanent account deletion isolation on PostgreSQL 17."""
+    import io
+    import json
+    import zipfile
+    from app.models.document import StudyDocument
+
+    def _seed_pg_user(email, name):
+        with postgres_app.app_context():
+            u = User(name=name, email=email, email_verified=True, verification_required=True)
+            u.set_password("StrongPass123!")
+            db.session.add(u)
+            db.session.flush()
+            s = Subject(user_id=u.id, name=f"{name} Course")
+            db.session.add(s)
+            db.session.commit()
+            uid, sid = u.id, s.id
+
+        c = postgres_app.test_client()
+        csrf = c.get("/api/auth/csrf-token").get_json()["csrf_token"]
+        assert c.post("/api/auth/login", json={"email": email, "password": "StrongPass123!"}, headers={"X-CSRFToken": csrf}).status_code == 200
+        csrf2 = c.get("/api/auth/csrf-token").get_json()["csrf_token"]
+        pdf_bytes = b"%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF"
+        up = c.post(
+            "/api/documents",
+            data={"file": (io.BytesIO(pdf_bytes), f"{name.lower()}.pdf"), "subject_id": str(sid), "category": "notes"},
+            content_type="multipart/form-data",
+            headers={"X-CSRFToken": csrf2},
+        )
+        assert up.status_code == 201
+        return uid, sid, c
+
+    a_id, _, a_client = _seed_pg_user("pg_alice@example.test", "Alice")
+    b_id, _, b_client = _seed_pg_user("pg_bob@example.test", "Bob")
+
+    csrf_a = a_client.get("/api/auth/csrf-token").get_json()["csrf_token"]
+    exp = a_client.post("/api/auth/account/export", json={"password": "StrongPass123!"}, headers={"X-CSRFToken": csrf_a})
+    assert exp.status_code == 200
+    zf = zipfile.ZipFile(io.BytesIO(exp.data))
+    manifest = json.loads(zf.read("manifest.json"))
+    assert manifest["user_id"] == a_id
+    assert "bob" not in zf.read("subjects.json").decode("utf-8").lower()
+
+    csrf_del = a_client.get("/api/auth/csrf-token").get_json()["csrf_token"]
+    del_res = a_client.post(
+        "/api/auth/account/delete",
+        json={"acknowledge": True, "confirmation": "DELETE", "password": "StrongPass123!"},
+        headers={"X-CSRFToken": csrf_del},
+    )
+    assert del_res.status_code == 200
+    assert a_client.get("/api/auth/me").status_code == 401
+    assert b_client.get("/api/auth/me").status_code == 200
+
+    with postgres_app.app_context():
+        assert db.session.get(User, a_id) is None
+        assert Subject.query.filter_by(user_id=a_id).count() == 0
+        assert StudyDocument.query.filter_by(user_id=a_id).count() == 0
+        assert db.session.get(User, b_id) is not None
+        assert Subject.query.filter_by(user_id=b_id).count() == 1
+        assert StudyDocument.query.filter_by(user_id=b_id).count() == 1
+
+
