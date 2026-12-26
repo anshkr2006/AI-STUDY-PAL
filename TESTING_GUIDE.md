@@ -23,6 +23,11 @@ Set-Location frontend
 npm run dev
 ```
 
+Local Email Testing (Mailpit SMTP `127.0.0.1:1025`, Inbox UI `http://127.0.0.1:8025`, zero external forwarding):
+```powershell
+& ".\scripts\start-mailpit.ps1"
+```
+
 Health checks:
 - Backend: `GET http://127.0.0.1:5000/api/health` → `200 OK`
 - Frontend: `GET http://localhost:5173/` → `200 OK`
@@ -45,7 +50,11 @@ Pop-Location
 
 ## 4. Isolated PostgreSQL Integration Tests
 
-Never run `initdb.exe` in parallel with pytest or Vite (causes timeouts). Run `tests/test_postgres_integration.py` **sequentially** against a dedicated temporary PostgreSQL 17 cluster — never against the personal `ai_study_pal_v2` database.
+Never run `initdb.exe` in parallel with pytest or Vite (causes timeouts). Run `tests/test_postgres_integration.py` **sequentially** against a dedicated temporary PostgreSQL 17 cluster using the reusable PowerShell helper (which avoids Windows `pg_ctl` handle inheritance hangs, enforces bounded timeouts, and guarantees cleanup):
+```powershell
+& ".\scripts\run-pg17-tests.ps1"
+```
+Never run `test_postgres_integration.py` against the personal `ai_study_pal_v2` database.
 
 ## 5. Frontend Checks
 

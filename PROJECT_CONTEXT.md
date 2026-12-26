@@ -27,7 +27,7 @@ AI-Study-Pal-V2-glass-v4/
 │   │   ├── models/              # SQLAlchemy ORM models (incl. Mistake, Adaptive, MockExam)
 │   │   ├── routes/              # Flask blueprints under /api/* (incl. /api/exam-priority, /api/mock-exams)
 │   │   └── services/            # Pure domain, NLP, RAG, and AI engines (incl. academic_answer_evaluator, mock_exam_engine)
-│   ├── migrations/versions/     # 19 non-destructive Alembic revisions (head: 8b4d1f6a20c9)
+│   ├── migrations/versions/     # 20 non-destructive Alembic revisions (head: 9c5e2b7f31a8)
 │   ├── tests/                   # Pytest unit, regression, Postgres integration & e2e_server.py
 │   └── run.py                   # Dev server entrypoint (http://127.0.0.1:5000)
 ├── frontend/
@@ -68,7 +68,7 @@ AI-Study-Pal-V2-glass-v4/
 
 ## 4. Database Schema & Migrations
 
-19 non-destructive Alembic revisions in `backend/migrations/versions/` (head: `8b4d1f6a20c9`, including `6f9a2d4c81e3` email OTP/reset, `7a3c9e5d10f2` Google auth identities, and `8b4d1f6a20c9` user avatar fields):
+20 non-destructive Alembic revisions in `backend/migrations/versions/` (head: `9c5e2b7f31a8`, including `6f9a2d4c81e3` email OTP/reset, `7a3c9e5d10f2` Google auth identities, avatar fields in `8b4d1f6a20c9`, and `auth_sessions` in `9c5e2b7f31a8`):
 
 | Revision | Table(s) / Change |
 |---|---|
@@ -85,13 +85,14 @@ AI-Study-Pal-V2-glass-v4/
 | `0c49e46262ce` | Study preferences columns on `users` |
 | `15a7c9e2b401` | Allow unscheduled `study_plan_tasks` (nullable date) |
 | `2b8e4c7a9103` | `mentor_conversations`, `mentor_messages`, `mentor_usage` |
+| `9c5e2b7f31a8` | `auth_sessions` (active session tracking, remember-me revocation & cleanup) |
 
 All user-owned entities enforce `user_id == current_user.id` ownership checks and return `404` on cross-user access.
 
 ## 5. Backend API Endpoints (`/api/*`)
 
 - **Health (`health.py`):** `GET /api/health`, `GET /api/health/db`
-- **Auth (`auth.py`):** `GET /api/auth/csrf-token`, `POST /api/auth/register` (OTP challenge), `POST /api/auth/verify-email`, `POST /api/auth/resend-otp`, `POST /api/auth/forgot-password`, `POST /api/auth/reset-password/validate`, `POST /api/auth/reset-password`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`, `GET|PATCH /api/auth/preferences`
+- **Auth (`auth.py`):** `GET /api/auth/csrf-token`, `POST /api/auth/register` (OTP challenge), `POST /api/auth/verify-email`, `POST /api/auth/resend-otp`, `POST /api/auth/forgot-password`, `POST /api/auth/reset-password/validate`, `POST /api/auth/reset-password`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`, `GET|PATCH /api/auth/preferences`, `GET /api/auth/sessions`, `POST /api/auth/sessions/<session_id>/revoke`, `POST /api/auth/sessions/revoke-others`
 - **Subjects (`subjects.py`):** `GET|POST /api/subjects`, `GET|PATCH|DELETE /api/subjects/<id>`
 - **Documents (`documents.py`):** `GET|POST /api/documents`, `GET|DELETE /api/documents/<id>`, `GET /api/documents/<id>/download`, `GET /api/documents/<id>/preview`
 - **Syllabus (`syllabus.py`):** `POST /api/syllabus/extract`, `POST /api/syllabus/analyze`, `GET /api/syllabus/analyses`, `GET|DELETE /api/syllabus/analyses/<id>`

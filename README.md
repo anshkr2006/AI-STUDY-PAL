@@ -75,7 +75,9 @@ University students routinely juggle scattered lecture PDFs, multi-unit syllabi,
 
 ## 6. Core Features
 
-- **Authentication, Email OTP, Password Recovery & Profile Settings:** Session-cookie authentication (`Flask-Login`), `HttpOnly`/`SameSite=Lax` cookies, CSRF protection (`Flask-WTF`), login/auth rate limiting (`Flask-Limiter`), 6-digit signup email OTP verification (`PendingRegistration` + keyed-HMAC `EmailVerificationChallenge`), single-use 256-bit password recovery (`PasswordResetToken`), `session_version` cross-browser revocation, Google Identity Services sign-in/linking/disconnect (with last-login-method protection), and `/dashboard/settings` Profile & Account Settings (Unicode name editing, Pillow WebP avatar crop/EXIF-strip storage in `backend/instance/avatars/`, existing-email OTP verification, and Change/Set Password with fresh verification for Google-only accounts).
+- **Authentication, Email OTP, Password Recovery, Profile Settings & Active Sessions:** Session-cookie authentication (`Flask-Login`), `HttpOnly`/`SameSite=Lax` cookies, CSRF protection (`Flask-WTF`), login/auth rate limiting (`Flask-Limiter`), 6-digit signup email OTP verification (`PendingRegistration` + keyed-HMAC `EmailVerificationChallenge`), single-use 256-bit password recovery (`PasswordResetToken`), `session_version` cross-browser revocation, Google Identity Services sign-in/linking/disconnect (with last-login-method protection), `/dashboard/settings` Profile & Account Settings (Unicode name editing, Pillow WebP avatar crop/EXIF-strip storage in `backend/instance/avatars/`, existing-email OTP verification, Change/Set Password with fresh verification for Google-only accounts), and server-backed **Devices & Sessions** management (`AuthSession` table `9c5e2b7f31a8`, remember-me restoration & revocation, remote sign-out detection, and bounded `flask cleanup-sessions` maintenance).
+
+![Devices & Sessions in Profile & Settings](docs/images/devices-sessions.png)
 - **Real-Time Password Strength Meter:** Lazy-loaded client-side `@zxcvbn-ts` estimator on `/signup` (`onFocus` preload, zero network calls, `role="meter"` accessibility, reusable `PasswordMatchIndicator`).
 - **Subject Management:** Full CRUD (`name`, `subject_code`, `semester`, `description`), search, semester filtering, and strict per-user ownership isolation.
 - **Study Material Management:** Private PDF uploads categorized as `notes`, `syllabus`, or `pyq` with deformable `TaffyUploadButton` live XHR progress, preview, download, and deletion.
@@ -106,7 +108,7 @@ flowchart LR
     Proxy --> API["Flask 3.1 REST API<br/>Blueprints, Flask-Login, CSRF, Limiter"]
     API --> Engines["Academic & NLP Engines<br/>PyMuPDF, TF-IDF, ONNX MiniLM, SM-2, Evaluator"]
     API --> Readiness["Readiness & Priority Engines<br/>readiness_engine, learning_insights, exam_priority"]
-    API --> DB[("PostgreSQL 17<br/>36 Relational Tables / 19 Migrations")]
+    API --> DB[("PostgreSQL 17<br/>37 Relational Tables / 20 Migrations")]
     API --> Mail["Email Service<br/>Mailpit Dev / Production TLS SMTP"]
     API --> Uploads["Private Storage<br/>uploads/ & avatars/"]
     Engines -.->|"Opt-in Only + Quota (50/450)"| Gemini["Gemini API<br/>google-genai"]
@@ -232,13 +234,13 @@ $env:E2E_PYTHON = "..\backend\venv\Scripts\python.exe"
 npx playwright test
 ```
 
-### Verified Test Summary (`feature/google-authentication` — Phase 8H.3B)
-- **Backend Pytest (`pytest -q`):** `200 passed, 6 skipped in 81.07s` (`42/42` security/auth/Google; PG17 tests skip unless `STUDY_PAL_TEST_POSTGRES_URL` is set)
-- **Isolated PostgreSQL 17.12 Integration (`test_postgres_integration.py` + `test_mock_exam_postgres_concurrency.py`):** `6 passed in 13.50s` + `7a3c9e5d10f2` migration roundtrip
+### Verified Test Summary (`feature/active-session-management` — Phase 8H.5A)
+- **Backend Pytest (`pytest -q`):** `216 passed, 8 skipped in 73.62s` (the `8` skipped are opt-in PostgreSQL tests when `STUDY_PAL_TEST_POSTGRES_URL` is unset)
+- **Isolated PostgreSQL 17.12 Integration (`scripts/run-pg17-tests.ps1`):** `8 passed in 11.39s` (`test_postgres_integration.py` + `test_mock_exam_postgres_concurrency.py`, including `8b4d1f6a20c9` ↔ `9c5e2b7f31a8` migration roundtrip and concurrent session revocation)
 - **Frontend ESLint (`npm run lint`):** `0` errors
-- **Full Vitest (`npm test`):** `18` files, `72 passed` (`19.20s`)
-- **Production Vite Build (`npm run build`):** `1.65s`
-- **Playwright E2E (`npx playwright test`):** `68 passed` across `desktop-dark`, `desktop-light`, `mobile-dark`, `mobile-light`
+- **Full Vitest (`npm test`):** `20` files, `84 passed` (`17.57s`)
+- **Production Vite Build (`npm run build`):** `1.49s`
+- **Playwright E2E (`npx playwright test`):** `76 passed (10.5m)` across `desktop-dark`, `desktop-light`, `mobile-dark`, `mobile-light`
 
 ---
 
@@ -259,7 +261,7 @@ npx playwright test
 - Practice Quizzes, Adaptive Practice, Mistake Notebook, Smart Revision (SM-2) & AI Viva
 - Streaming RAG AI Mentor, Exam Priority Engine, Mock Exam Simulator, Exam Readiness & Learning Insights
 - Blueprint V2 Design System, Micro-Interactions, Real-Time Password Strength Meter, Official ASP Brand Identity & GSAP Cinematic Landing V2
-- Phase 8H Email OTP Verification, Single-Use Password Recovery, Continue with Google (`6f9a2d4c81e3`, `7a3c9e5d10f2`), and Profile & Account Settings (`8b4d1f6a20c9`)
+- Phase 8H Email OTP Verification, Single-Use Password Recovery, Continue with Google (`6f9a2d4c81e3`, `7a3c9e5d10f2`), Profile & Account Settings (`8b4d1f6a20c9`), and Active Sessions & Device Management (`9c5e2b7f31a8`)
 
 ### Planned
 - **Mock Exam `OR` Branching:** Interactive optional-choice execution in `MockExamsSection`.

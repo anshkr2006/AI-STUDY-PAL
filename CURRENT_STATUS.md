@@ -1,12 +1,30 @@
 # AI Study Pal V2 — Current Status
 
 > **Last Updated:** 2026-12-26  
-> **Active Branch:** `feature/profile-account-settings` (synchronized with `main`)  
-> **Latest Completed Phase:** **Phase 8H.4D — Profile & Account Settings (`8b4d1f6a20c9`)**  
-> **Alembic Head:** `8b4d1f6a20c9` (19 migrations; `users.avatar_filename`, `users.avatar_updated_at`)  
-> **Backup & Migration Note:** Personal `ai_study_pal_v2` backed up (`Downloads\AI_Study_Pal_Database_Backup_20261226_093908`, `pg_restore` verified) and upgraded to `8b4d1f6a20c9`. All `4/4` `study_documents` verified on disk; `e2e_server.py` and `test_postgres_integration.py` isolate `AVATAR_UPLOAD_FOLDER`.
+> **Active Branch:** `feature/active-session-management` (synchronized with `main`)  
+> **Latest Completed Phase:** **Phase 8H.5B — Active Sessions & Device Management (`9c5e2b7f31a8`)**  
+> **Alembic Head:** `9c5e2b7f31a8` (20 migrations; `auth_sessions` table, `37` tables total)  
+> **Backup & Migration Note:** Personal `ai_study_pal_v2` backed up (`Downloads\AI_Study_Pal_Database_Backup_20261226_125519`, isolated `pg_restore` + upgrade rehearsal verified) and upgraded to `9c5e2b7f31a8` (`17` users, `17` password hashes, `1` Google identity, `4/4` `study_documents` preserved). Legacy browser cookies without `auth_sid`/`auth_secret` require a one-time fresh sign-in.
 
-## 1. Latest Completed Work (Phase 8H.4 — Profile & Account Settings)
+## 1. Latest Completed Work (Phase 8H.5 — Active Sessions & Device Management)
+
+- **Server-Backed Sessions (`models/auth_security.py`, `migrations/versions/9c5e2b7f31a8_add_auth_sessions_table.py`, `services/session_service.py`, `app/__init__.py`, `routes/auth.py`, `services/auth_security_service.py`):**
+  - Added `AuthSession` (`public_id`, `user_id` FK `ondelete="CASCADE"`, SHA-256 `credential_digest`, coarse `browser_name`/`os_name`/`device_category`, `auth_method`, `is_remembered`, UTC timestamps, throttled `last_activity_at`, `revoked_at`, `revocation_reason`) and reversible Alembic migration `9c5e2b7f31a8`.
+  - Updated `login_manager.user_loader` and `User.get_id()` to strictly validate `AuthSession` (`auth_sid` + `auth_secret`), supporting `remember_token` restoration across ordinary `session` cookie removal (preserving non-fresh `login_fresh() == False`) while rejecting unverifiable legacy cookies and revoked/expired sessions (`401`).
+  - Integrated session creation/revocation across `/login`, `/google/callback`, `/logout` (preserving CSRF token across same-browser logout), `complete_password_reset` (revokes all), `/change-password` (revokes others & rotates current credential), and added `GET /api/auth/sessions`, `POST /api/auth/sessions/<session_id>/revoke`, and `POST /api/auth/sessions/revoke-others`.
+  - **Cleanup Policy:** Automatic per-user stale cleanup (`cleanup_stale_sessions_for_user`) runs opportunistically during new logins; manual/cron global cleanup runs in bounded batches via `flask --app run.py cleanup-sessions` (`cleanup_stale_auth_sessions(batch_size=500)`). Neither deletes active sessions.
+- **Frontend Remote Logout, Google Challenge Cache Hardening & UI (`AuthContext.jsx`, `api/client.js`, `ProtectedRoute.jsx`, `LoginPage.jsx`, `DevicesSessionsCard.jsx`, `SettingsSection.jsx`):**
+  - Added `googleChallengeEpochRef` + `expires_at` invalidation in `AuthContext.jsx` across login, Google login, logout, password reset/change, and remote sign-out.
+  - Added code-aware remote revocation detection on `401` responses (ignoring operation-specific errors like `invalid_current_password`), tab focus/`visibilitychange` revalidation, and full-page reload recovery (`asp_had_session` in `sessionStorage`), redirecting to `/login` with `"You've been signed out of this session."`.
+  - Built `DevicesSessionsCard.jsx` (current session badge, device icons, auth method, localized sign-in date + time, `"Last active ..."` wording, current-session-only note, `createPortal` confirmation dialogs using `useAccessibleDialog`, `scroll-mt-24`, `320px+` responsive layout) mounted in `SettingsSection.jsx`.
+- **Verification Results:**
+  - Backend `pytest -q`: **`216 passed, 8 skipped in 73.62s`** (`7/7` in `tests/test_sessions.py`; the `8` skipped are opt-in PostgreSQL tests when `STUDY_PAL_TEST_POSTGRES_URL` is unset).
+  - Disposable PG17 (`scripts/run-pg17-tests.ps1`): **`8 passed in 11.39s`** (`test_postgres_integration.py` + `test_mock_exam_postgres_concurrency.py`, including `8b4d1f6a20c9` ↔ `9c5e2b7f31a8` roundtrip and concurrent revocation).
+  - Frontend ESLint: **`0` errors**; Vitest: **`20/20` files (`84/84` tests, `17.57s`)**; Vite production build: **`1.49s`**.
+  - Playwright E2E across `desktop-dark`, `desktop-light`, `mobile-dark`, `mobile-light`: **`76 passed (10.5m)`** (`active-sessions.spec.js` `4/4` + all regression suites).
+  - Visual evidence & walkthrough saved in `Downloads\AI_Study_Pal_Phase8H5_Active_Sessions` (sanitized screenshot in `docs/images/devices-sessions.png`).
+
+## 2. Previous Completed Work (Phase 8H.4 — Profile & Account Settings)
 
 - **Backend Avatar & Profile Services (`avatar_service.py`, `profile_service.py`, `routes/auth.py`, `migrations/versions/8b4d1f6a20c9_add_user_avatar_fields.py`):**
   - Added `AVATAR_UPLOAD_FOLDER` (`backend/instance/avatars`), `MAX_AVATAR_BYTES` (`5 MB`), and `Pillow==13.0.0` re-encoding (`JPEG`/`PNG`/`WebP` magic check, SVG/executable rejection, `MAX_IMAGE_PIXELS=25M`, `ImageOps.exif_transpose`, EXIF/GPS metadata stripping, `<=512x512` WebP output, random `avatar_<hex>.webp` filenames, safe old-file cleanup).

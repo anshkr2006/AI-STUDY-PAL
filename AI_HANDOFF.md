@@ -4,11 +4,11 @@ Use this card to orient any new AI coding assistant in under 60 seconds without 
 
 ## Where You Are
 - **Repository:** `AI-Study-Pal-V2-glass-v4` (`https://github.com/anshkr2006/AI-STUDY-PAL.git`)
-- **Active Branch:** `feature/profile-account-settings` (Phase 8H.4D Profile & Account Settings complete, synced with `main`)
-- **Latest Completed Phase:** **Phase 8H.4D — Profile & Account Settings**
-- **Next Planned Step:** Manual live Google popup verification on `localhost:5173`, then optional Mock Exam `OR` branching execution.
-- **Alembic Head:** `8b4d1f6a20c9` (19 migrations; personal `ai_study_pal_v2` upgraded and verified)
-- **Verified Results:** Backend pytest **`209 passed, 7 skipped (142.75s)`**, disposable PG17 **`7 passed (9.09s)`** + `7a3c9e5d10f2` ↔ `8b4d1f6a20c9` rehearsal & concurrency, ESLint `0` errors, Vitest `19/19` (`78/78`, `12.31s`), build `1.55s`, Playwright E2E **`72 passed (16.1m)`**, Gitleaks **`0` findings** across all uncommitted/staged changes.
+- **Active Branch:** `feature/active-session-management` (synchronized with `main`)
+- **Latest Completed Phase:** **Phase 8H.5B — Active Sessions & Device Management**
+- **Next Planned Step:** Optional Mock Exam `OR` branching execution.
+- **Alembic Head:** `9c5e2b7f31a8` (20 migrations; personal `ai_study_pal_v2` backed up at `Downloads\AI_Study_Pal_Database_Backup_20261226_125519` and upgraded to `9c5e2b7f31a8`, `37` tables). Note: legacy browser cookies without `auth_sid`/`auth_secret` require a one-time fresh sign-in.
+- **Verified Results:** Backend pytest **`216 passed, 8 skipped (73.62s)`**, disposable PG17 (`scripts/run-pg17-tests.ps1`) **`8 passed (11.39s)`** + `8b4d1f6a20c9` ↔ `9c5e2b7f31a8` roundtrip, ESLint `0` errors, Vitest `20/20` (`84/84`, `17.57s`), build `1.49s`, Playwright E2E **`76 passed (10.5m)`**.
 
 ## Must Preserve
 - Personal `ai_study_pal_v2` PostgreSQL database, private PDFs, and `.env` (never read/print/commit secrets).
