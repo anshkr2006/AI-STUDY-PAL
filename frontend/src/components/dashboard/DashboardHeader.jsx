@@ -1,18 +1,14 @@
 import { AnimatePresence, m } from "framer-motion";
-import { ChevronDown, LogOut, Menu } from "lucide-react";
+import { ChevronDown, LogOut, Menu, Settings } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { Avatar } from "../auth/Avatar";
 import { DayNightToggle } from "../ui/DayNightToggle";
-
-function getInitials(name) {
-  if (!name || typeof name !== "string") return "U";
-  const parts = name.trim().split(/\s+/).slice(0, 2);
-  return parts.map((part) => part[0]?.toUpperCase() || "").join("") || "U";
-}
 
 export function DashboardHeader({
   title,
   user,
   onOpenMobileMenu,
+  onOpenSettings,
   onLogout,
   isLoggingOut,
 }) {
@@ -87,9 +83,7 @@ export function DashboardHeader({
             className="flex items-center gap-2.5 rounded-xl border border-border-token bg-[var(--glass-bg-subtle)] px-2.5 py-1.5 text-sm text-text-primary hover:border-[var(--border-strong)] transition cursor-pointer"
           >
             <span className="sr-only">Account menu for {user?.name || "user"}</span>
-            <span aria-hidden="true" className="flex h-7 w-7 items-center justify-center rounded-lg bg-accent-soft text-xs font-semibold text-accent-text border border-accent/25">
-              {getInitials(user?.name)}
-            </span>
+            <Avatar user={user} size="xs" roundedClass="rounded-lg" />
             <span className="hidden sm:inline max-w-[160px] truncate font-medium">
               {user?.name}
             </span>
@@ -117,7 +111,21 @@ export function DashboardHeader({
                   </p>
                 </div>
 
-                <div className="pt-1.5">
+                <div className="pt-1.5 space-y-1">
+                  {onOpenSettings && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        onOpenSettings();
+                      }}
+                      className="w-full flex items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-medium text-text-primary hover:bg-[var(--glass-bg-subtle)] transition cursor-pointer"
+                    >
+                      <Settings className="h-4 w-4 text-text-muted" aria-hidden="true" />
+                      <span>Profile &amp; Settings</span>
+                    </button>
+                  )}
                   <button
                     type="button"
                     role="menuitem"

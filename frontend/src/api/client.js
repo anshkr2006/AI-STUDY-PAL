@@ -34,7 +34,8 @@ export async function apiRequest(path, { method = "GET", body } = {}) {
     headers["X-CSRFToken"] = csrfToken;
   }
 
-  if (body !== undefined) {
+  const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
+  if (body !== undefined && !isFormData) {
     headers["Content-Type"] = "application/json";
   }
 
@@ -42,7 +43,7 @@ export async function apiRequest(path, { method = "GET", body } = {}) {
     method: upperMethod,
     credentials: "include",
     headers,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
+    body: body !== undefined ? (isFormData ? body : JSON.stringify(body)) : undefined,
   });
 
   let data = null;

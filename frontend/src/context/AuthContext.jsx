@@ -127,6 +127,100 @@ export function AuthProvider({ children }) {
     return data;
   }, []);
 
+  const updateProfile = useCallback(async ({ name }) => {
+    const data = await apiRequest("/api/auth/profile", {
+      method: "PATCH",
+      body: { name },
+    });
+    if (data?.user) {
+      setUser(data.user);
+    }
+    return data;
+  }, []);
+
+  const uploadAvatar = useCallback(async (formData) => {
+    const data = await apiRequest("/api/auth/avatar", {
+      method: "POST",
+      body: formData,
+    });
+    if (data?.user) {
+      setUser(data.user);
+    }
+    return data;
+  }, []);
+
+  const removeAvatar = useCallback(async () => {
+    const data = await apiRequest("/api/auth/avatar", {
+      method: "DELETE",
+    });
+    if (data?.user) {
+      setUser(data.user);
+    }
+    return data;
+  }, []);
+
+  const sendExistingEmailOtp = useCallback(async () => {
+    return apiRequest("/api/auth/verify-existing-email/send", {
+      method: "POST",
+    });
+  }, []);
+
+  const confirmExistingEmailOtp = useCallback(async ({ otp }) => {
+    const data = await apiRequest("/api/auth/verify-existing-email/confirm", {
+      method: "POST",
+      body: { otp },
+    });
+    if (data?.user) {
+      setUser(data.user);
+    }
+    return data;
+  }, []);
+
+  const sendSetPasswordOtp = useCallback(async () => {
+    return apiRequest("/api/auth/set-password/send-otp", {
+      method: "POST",
+    });
+  }, []);
+
+  const changePassword = useCallback(
+    async ({
+      currentPassword,
+      newPassword,
+      confirmPassword,
+      otp = "",
+      googleCredential = "",
+      googleNonce = "",
+    }) => {
+      const data = await apiRequest("/api/auth/change-password", {
+        method: "POST",
+        body: {
+          current_password: currentPassword,
+          new_password: newPassword,
+          confirm_password: confirmPassword,
+          ...(otp ? { otp } : {}),
+          ...(googleCredential ? { google_credential: googleCredential } : {}),
+          ...(googleNonce ? { google_nonce: googleNonce } : {}),
+        },
+      });
+      if (data?.user) {
+        setUser(data.user);
+      }
+      return data;
+    },
+    []
+  );
+
+  const disconnectGoogleAccount = useCallback(async ({ password, consent }) => {
+    const data = await apiRequest("/api/auth/google/disconnect", {
+      method: "POST",
+      body: { password, consent },
+    });
+    if (data?.user) {
+      setUser(data.user);
+    }
+    return data;
+  }, []);
+
   const value = useMemo(
     () => ({
       user,
@@ -144,6 +238,14 @@ export function AuthProvider({ children }) {
       logout,
       refreshUser,
       updatePreferences,
+      updateProfile,
+      uploadAvatar,
+      removeAvatar,
+      sendExistingEmailOtp,
+      confirmExistingEmailOtp,
+      sendSetPasswordOtp,
+      changePassword,
+      disconnectGoogleAccount,
     }),
     [
       user,
@@ -161,6 +263,14 @@ export function AuthProvider({ children }) {
       logout,
       refreshUser,
       updatePreferences,
+      updateProfile,
+      uploadAvatar,
+      removeAvatar,
+      sendExistingEmailOtp,
+      confirmExistingEmailOtp,
+      sendSetPasswordOtp,
+      changePassword,
+      disconnectGoogleAccount,
     ]
   );
 

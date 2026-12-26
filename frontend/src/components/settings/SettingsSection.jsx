@@ -9,8 +9,9 @@ import {
   GlassInput,
   GlassSelect,
 } from "../ui";
+import { ProfileSettingsSection } from "./ProfileSettingsSection";
 
-export function SettingsSection() {
+export function SettingsSection({ onUnsavedChangesChange }) {
   const { user, updatePreferences } = useAuth();
   const { theme, setTheme } = useTheme();
   const [dailyHoursPref, setDailyHoursPref] = useState(
@@ -55,35 +56,7 @@ export function SettingsSection() {
 
   return (
     <div className="space-y-6">
-      <GlassCard elevated className="rounded-3xl p-6 space-y-4">
-        <h2 className="font-display text-xl font-bold text-text-primary">
-          Profile &amp; Settings
-        </h2>
-        <p className="text-sm text-text-muted">
-          Manage your student profile, appearance theme, and persisted study preferences.
-        </p>
-
-        <dl className="grid grid-cols-1 gap-4 sm:grid-cols-3 pt-2">
-          <div className="rounded-2xl border border-border-token bg-[var(--glass-bg-subtle)] p-4">
-            <dt className="text-xs text-text-muted">Name</dt>
-            <dd className="mt-1 text-sm font-semibold text-text-primary">{user?.name}</dd>
-          </div>
-          <div className="rounded-2xl border border-border-token bg-[var(--glass-bg-subtle)] p-4">
-            <dt className="text-xs text-text-muted">Email</dt>
-            <dd className="mt-1 text-sm font-semibold text-text-primary truncate">
-              {user?.email}
-            </dd>
-          </div>
-          <div className="rounded-2xl border border-border-token bg-[var(--glass-bg-subtle)] p-4">
-            <dt className="text-xs text-text-muted">Member Since</dt>
-            <dd className="mt-1 text-sm font-semibold text-text-primary">
-              {user?.created_at
-                ? new Date(user.created_at).toLocaleDateString()
-                : "—"}
-            </dd>
-          </div>
-        </dl>
-      </GlassCard>
+      <ProfileSettingsSection onUnsavedChangesChange={onUnsavedChangesChange} />
 
       <GlassCard className="p-6 space-y-4">
         <h3 className="font-display text-base font-bold text-text-primary">Appearance</h3>

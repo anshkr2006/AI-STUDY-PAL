@@ -174,6 +174,7 @@ export function DashboardPage() {
   }, []);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [hasUnsavedSettings, setHasUnsavedSettings] = useState(false);
 
   const [analyticsData, setAnalyticsData] = useState(null);
   const [overviewLoading, setOverviewLoading] = useState(true);
@@ -258,7 +259,37 @@ export function DashboardPage() {
     DASHBOARD_NAV_ITEMS.find((item) => item.id === activeNavId) ||
     DASHBOARD_NAV_ITEMS[0];
 
+  useEffect(() => {
+    if (activeNavId !== "settings" || !hasUnsavedSettings) return undefined;
+    const handlePopState = () => {
+      if (window.location.pathname !== "/dashboard/settings") {
+        const leave = window.confirm(
+          "You have unsaved profile changes. Discard changes and leave?"
+        );
+        if (!leave) {
+          window.history.pushState(null, "", "/dashboard/settings");
+          setActiveNavId("settings");
+        } else {
+          setHasUnsavedSettings(false);
+        }
+      }
+    };
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, [activeNavId, hasUnsavedSettings]);
+
   const handleSelectNav = (id) => {
+    if (
+      activeNavId === "settings" &&
+      id !== "settings" &&
+      hasUnsavedSettings &&
+      !window.confirm("You have unsaved profile changes. Discard changes and leave?")
+    ) {
+      return;
+    }
+    if (id !== "settings") {
+      setHasUnsavedSettings(false);
+    }
     setActiveNavId(id);
     if (id === "subjects") {
       navigate("/dashboard/subjects");
@@ -316,6 +347,7 @@ export function DashboardPage() {
         mobileOpen={mobileMenuOpen}
         onCloseMobile={() => setMobileMenuOpen(false)}
         user={user}
+        onOpenSettings={() => handleSelectNav("settings")}
         onLogout={handleLogout}
         isLoggingOut={isLoggingOut}
       />
@@ -325,6 +357,7 @@ export function DashboardPage() {
           title={activeItem.label}
           user={user}
           onOpenMobileMenu={() => setMobileMenuOpen(true)}
+          onOpenSettings={() => handleSelectNav("settings")}
           onLogout={handleLogout}
           isLoggingOut={isLoggingOut}
         />
@@ -374,7 +407,7 @@ export function DashboardPage() {
                   ) : displayedNavId === "revision" ? (
                     <RevisionSection />
                   ) : displayedNavId === "settings" ? (
-                    <SettingsSection />
+                    <SettingsSection onUnsavedChangesChange={setHasUnsavedSettings} />
                   ) : displayedItem.comingSoon ? (
                     <ComingSoonPanel
                       item={displayedItem}

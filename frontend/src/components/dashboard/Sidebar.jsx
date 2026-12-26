@@ -3,14 +3,9 @@ import { ChevronLeft, ChevronRight, LogOut, X } from "lucide-react";
 import { useEffect } from "react";
 import { DASHBOARD_NAV_ITEMS } from "../../config/navigation";
 import { APPLE_SPRING, fadeIn } from "../../lib/motion";
+import { Avatar } from "../auth/Avatar";
 import { BrandLogo } from "../branding/BrandLogo";
 import { NavIcon } from "./NavIcon";
-
-function getInitials(name) {
-  if (!name || typeof name !== "string") return "U";
-  const parts = name.trim().split(/\s+/).slice(0, 2);
-  return parts.map((part) => part[0]?.toUpperCase() || "").join("") || "U";
-}
 
 export function Sidebar({
   activeId,
@@ -20,6 +15,7 @@ export function Sidebar({
   mobileOpen,
   onCloseMobile,
   user,
+  onOpenSettings,
   onLogout,
   isLoggingOut,
 }) {
@@ -107,13 +103,17 @@ export function Sidebar({
   const renderFooter = (isCollapsed) => (
     <div className="border-t border-border-token p-3">
       <div className={`flex items-center gap-2.5 ${isCollapsed ? "flex-col" : "justify-between"}`}>
-        <div className="flex items-center gap-2.5 min-w-0">
-          <span
-            aria-hidden="true"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-accent/25 bg-accent-soft text-xs font-bold text-accent-text"
-          >
-            {getInitials(user?.name)}
-          </span>
+        <button
+          type="button"
+          onClick={() => {
+            onOpenSettings?.();
+            onCloseMobile?.();
+          }}
+          title="Profile & Settings"
+          aria-label="Open Profile & Settings"
+          className="flex items-center gap-2.5 min-w-0 rounded-lg p-1 text-left hover:bg-[var(--glass-bg-subtle)] transition cursor-pointer"
+        >
+          <Avatar user={user} size="sm" roundedClass="rounded-lg" />
           {!isCollapsed && (
             <div className="min-w-0">
               <p className="truncate text-xs font-semibold text-text-primary">
@@ -124,7 +124,7 @@ export function Sidebar({
               </p>
             </div>
           )}
-        </div>
+        </button>
         {onLogout && (
           <button
             type="button"
