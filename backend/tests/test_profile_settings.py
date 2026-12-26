@@ -253,6 +253,8 @@ def test_change_password_revokes_other_sessions_and_set_password_for_google_only
     assert client2.get("/api/auth/me").status_code == 401
 
     # Google-only user (password_hash=None) can set password without current_password
+    from app.services.session_service import create_auth_session
+
     with app_ctx.app_context():
         g_user = User(
             name="Google Only",
@@ -273,11 +275,14 @@ def test_change_password_revokes_other_sessions_and_set_password_for_google_only
         )
         db.session.commit()
         g_id = g_user.id
+        g_sess, g_secret = create_auth_session(g_id, auth_method="google")
+        g_sid = g_sess.public_id
 
     g_client = app_ctx.test_client()
     with g_client.session_transaction() as sess:
-        sess["_user_id"] = str(g_id)
-        sess["sv"] = 1
+        sess["_user_id"] = f"{g_id}:1"
+        sess["auth_sid"] = g_sid
+        sess["auth_secret"] = g_secret
 
     # Session alone CANNOT authorize setting a local password for a Google-only user
     unverified_res = g_client.post(

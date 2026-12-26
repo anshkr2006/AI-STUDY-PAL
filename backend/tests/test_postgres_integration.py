@@ -86,7 +86,7 @@ def postgres_app(tmp_path_factory):
 def test_migration_preserves_records_and_planner_api(postgres_app):
     user_id, subject_id, plan_id = postgres_app.test_ids
     with postgres_app.app_context():
-        assert db.session.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "8b4d1f6a20c9"
+        assert db.session.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "9c5e2b7f31a8"
         migrated_user = db.session.get(User, user_id)
         assert migrated_user is not None
         assert migrated_user.email_verified is False
@@ -229,11 +229,12 @@ def test_mistake_notebook_postgres_schema_and_reversible_migration(postgres_app)
         # Upgrade back to head (includes Phase 8C adaptive + Phase 8H auth + avatar columns)
         db.session.remove()
         upgrade(directory=MIGRATIONS)
-        assert db.session.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "8b4d1f6a20c9"
+        assert db.session.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "9c5e2b7f31a8"
         tables_after_up = set(inspect(db.engine).get_table_names())
         assert "mistake_records" in tables_after_up
         assert "adaptive_sessions" in tables_after_up
         assert "adaptive_session_items" in tables_after_up
+        assert "auth_sessions" in tables_after_up
 
 
 def test_mistake_notebook_postgres_concurrency_and_cascade(postgres_app):
@@ -520,4 +521,78 @@ def test_postgres_avatar_concurrency_and_failure_preservation(postgres_app, tmp_
             assert files_on_disk == []
         else:
             assert files_on_disk == [u.avatar_filename]
+
+
+def test_postgres_session_concurrency_and_migration(postgres_app):
+    """Verify concurrent session revocation on PostgreSQL and 9c5e2b7f31a8 <-> 8b4d1f6a20c9 roundtrip."""
+    from flask_migrate import downgrade, upgrade
+    from sqlalchemy import inspect, text
+    from app.models.auth_security import AuthSession
+
+    email = "pg_session@example.test"
+    with postgres_app.app_context():
+        u = User(
+            name="PG Session User",
+            email=email,
+            email_verified=True,
+            verification_required=True,
+        )
+        u.set_password("StrongPass123!")
+        db.session.add(u)
+        db.session.commit()
+        user_id = u.id
+
+    c1 = postgres_app.test_client()
+    c2 = postgres_app.test_client()
+
+    def _login(client):
+        csrf = client.get("/api/auth/csrf-token").get_json()["csrf_token"]
+        res = client.post(
+            "/api/auth/login",
+            json={"email": email, "password": "StrongPass123!"},
+            headers={"X-CSRFToken": csrf},
+        )
+        assert res.status_code == 200
+        return client.get("/api/auth/csrf-token").get_json()["csrf_token"]
+
+    csrf1 = _login(c1)
+    _login(c2)
+
+    sessions = c1.get("/api/auth/sessions").get_json()["sessions"]
+    target_sid = next(s["id"] for s in sessions if not s["is_current"])
+
+    def _revoke_worker():
+        worker = postgres_app.test_client()
+        with worker.session_transaction() as sess:
+            with c1.session_transaction() as src_sess:
+                for k, v in src_sess.items():
+                    sess[k] = v
+        csrf_w = worker.get("/api/auth/csrf-token").get_json()["csrf_token"]
+        return worker.post(
+            f"/api/auth/sessions/{target_sid}/revoke",
+            headers={"X-CSRFToken": csrf_w},
+        ).status_code
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        f1 = pool.submit(_revoke_worker)
+        f2 = pool.submit(_revoke_worker)
+        assert sorted([f1.result(), f2.result()]) == [200, 200]
+
+    assert c2.get("/api/auth/me").status_code == 401
+    assert c1.get("/api/auth/me").status_code == 200
+
+    with postgres_app.app_context():
+        db.session.expire_all()
+        row = AuthSession.query.filter_by(public_id=target_sid, user_id=user_id).first()
+        assert row is not None and row.revoked_at is not None
+
+        db.session.remove()
+        downgrade(directory=MIGRATIONS, revision="8b4d1f6a20c9")
+        assert db.session.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "8b4d1f6a20c9"
+        assert "auth_sessions" not in set(inspect(db.engine).get_table_names())
+
+        upgrade(directory=MIGRATIONS, revision="9c5e2b7f31a8")
+        assert db.session.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "9c5e2b7f31a8"
+        assert "auth_sessions" in set(inspect(db.engine).get_table_names())
+
 
