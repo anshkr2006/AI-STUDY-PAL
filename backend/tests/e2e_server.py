@@ -39,6 +39,7 @@ def main():
             SECRET_KEY = "isolated-e2e-test-secret"
             SQLALCHEMY_DATABASE_URI = url
             UPLOAD_FOLDER = str(temporary / "uploads")
+            AVATAR_UPLOAD_FOLDER = str(temporary / "avatars")
             WTF_CSRF_ENABLED = True
             RATELIMIT_ENABLED = False
             SESSION_COOKIE_SECURE = False

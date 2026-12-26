@@ -35,12 +35,14 @@ def postgres_app(tmp_path_factory):
     if parsed.get_backend_name() != "postgresql" or not (parsed.database or "").startswith("study_pal_test_"):
         pytest.fail("PostgreSQL integration requires a dedicated study_pal_test_ database.")
     upload_dir = tmp_path_factory.mktemp("postgres-uploads")
+    avatar_dir = tmp_path_factory.mktemp("postgres-avatars")
 
     class PostgresTestConfig(Config):
         TESTING = True
         SECRET_KEY = "isolated-postgres-test-secret"
         SQLALCHEMY_DATABASE_URI = url
         UPLOAD_FOLDER = str(upload_dir)
+        AVATAR_UPLOAD_FOLDER = str(avatar_dir)
         RATELIMIT_ENABLED = False
         WTF_CSRF_ENABLED = True
         SESSION_COOKIE_SECURE = False
@@ -84,11 +86,13 @@ def postgres_app(tmp_path_factory):
 def test_migration_preserves_records_and_planner_api(postgres_app):
     user_id, subject_id, plan_id = postgres_app.test_ids
     with postgres_app.app_context():
-        assert db.session.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "7a3c9e5d10f2"
+        assert db.session.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "8b4d1f6a20c9"
         migrated_user = db.session.get(User, user_id)
         assert migrated_user is not None
         assert migrated_user.email_verified is False
         assert migrated_user.verification_required is False
+        assert migrated_user.avatar_filename is None
+        assert migrated_user.avatar_updated_at is None
         existing = db.session.get(StudyPlan, plan_id)
         assert existing.user_id == user_id
         assert existing.tasks[0].topic_name == "Existing task"
@@ -222,10 +226,10 @@ def test_mistake_notebook_postgres_schema_and_reversible_migration(postgres_app)
         )
         assert db.session.get(StudyPlan, plan_id).tasks[0].status == "completed"
 
-        # Upgrade back to head (includes Phase 8C adaptive + Phase 8H auth tables)
+        # Upgrade back to head (includes Phase 8C adaptive + Phase 8H auth + avatar columns)
         db.session.remove()
         upgrade(directory=MIGRATIONS)
-        assert db.session.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "7a3c9e5d10f2"
+        assert db.session.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "8b4d1f6a20c9"
         tables_after_up = set(inspect(db.engine).get_table_names())
         assert "mistake_records" in tables_after_up
         assert "adaptive_sessions" in tables_after_up
@@ -402,4 +406,118 @@ def test_mistake_notebook_postgres_concurrency_and_cascade(postgres_app):
         assert MistakeRecord.query.filter_by(subject_id=subj_id).count() == 0
         assert MistakeOccurrence.query.filter_by(mistake_id=mistake_id).count() == 0
         assert MistakeRetrySession.query.filter_by(mistake_id=mistake_id).count() == 0
+
+
+def test_postgres_avatar_concurrency_and_failure_preservation(postgres_app, tmp_path, monkeypatch):
+    from io import BytesIO
+    from PIL import Image
+    from sqlalchemy.exc import SQLAlchemyError
+
+    user_id, _, _ = postgres_app.test_ids
+    avatar_dir = tmp_path / "pg_avatars"
+    avatar_dir.mkdir(parents=True, exist_ok=True)
+    postgres_app.config["AVATAR_UPLOAD_FOLDER"] = str(avatar_dir)
+
+    def _make_png(color):
+        buf = BytesIO()
+        Image.new("RGB", (48, 48), color=color).save(buf, format="PNG")
+        return buf.getvalue()
+
+    def _make_authed_client():
+        c = postgres_app.test_client()
+        csrf = c.get("/api/auth/csrf-token").get_json()["csrf_token"]
+        res = c.post(
+            "/api/auth/login",
+            json={"email": "migration@example.test", "password": "Password123!"},
+            headers={"X-CSRFToken": csrf},
+        )
+        assert res.status_code == 200
+        return c
+
+    # 1. Simultaneous upload + upload via independent authenticated clients
+    c1 = _make_authed_client()
+    c2 = _make_authed_client()
+    barrier = threading.Barrier(2)
+
+    def _upload(client_obj, color):
+        csrf = client_obj.get("/api/auth/csrf-token").get_json()["csrf_token"]
+        barrier.wait(timeout=5)
+        return client_obj.post(
+            "/api/auth/avatar",
+            data={"avatar": (BytesIO(_make_png(color)), "avatar.png")},
+            content_type="multipart/form-data",
+            headers={"X-CSRFToken": csrf},
+        ).status_code
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        statuses = list(pool.map(lambda args: _upload(*args), [(c1, (10, 80, 200)), (c2, (200, 80, 10))]))
+    assert statuses == [200, 200]
+
+    with postgres_app.app_context():
+        db.session.expire_all()
+        u = db.session.get(User, user_id)
+        active_file = u.avatar_filename
+        assert active_file is not None
+        files_on_disk = [p.name for p in avatar_dir.glob("avatar_*.webp")]
+        assert files_on_disk == [active_file]
+
+    # 2. Failed image processing preserves existing avatar
+    csrf1 = c1.get("/api/auth/csrf-token").get_json()["csrf_token"]
+    bad_img = c1.post(
+        "/api/auth/avatar",
+        data={"avatar": (BytesIO(b"\x89PNG\r\n\x1a\ncorrupt"), "bad.png")},
+        content_type="multipart/form-data",
+        headers={"X-CSRFToken": csrf1},
+    )
+    assert bad_img.status_code == 400
+    assert [p.name for p in avatar_dir.glob("avatar_*.webp")] == [active_file]
+
+    # 3. DB commit failure preserves existing avatar & cleans up staged file
+    orig_commit = db.session.commit
+
+    def _failing_commit():
+        raise SQLAlchemyError("simulated pg commit failure")
+
+    monkeypatch.setattr(db.session, "commit", _failing_commit)
+    fail_res = c1.post(
+        "/api/auth/avatar",
+        data={"avatar": (BytesIO(_make_png((50, 200, 50))), "ok.png")},
+        content_type="multipart/form-data",
+        headers={"X-CSRFToken": csrf1},
+    )
+    monkeypatch.setattr(db.session, "commit", orig_commit)
+    assert fail_res.status_code == 500
+    assert [p.name for p in avatar_dir.glob("avatar_*.webp")] == [active_file]
+
+    # 4. Simultaneous upload + removal leaves DB and filesystem consistent
+    barrier2 = threading.Barrier(2)
+
+    def _upload_race():
+        csrf = c1.get("/api/auth/csrf-token").get_json()["csrf_token"]
+        barrier2.wait(timeout=5)
+        return c1.post(
+            "/api/auth/avatar",
+            data={"avatar": (BytesIO(_make_png((90, 90, 240))), "race.png")},
+            content_type="multipart/form-data",
+            headers={"X-CSRFToken": csrf},
+        ).status_code
+
+    def _remove_race():
+        csrf = c2.get("/api/auth/csrf-token").get_json()["csrf_token"]
+        barrier2.wait(timeout=5)
+        return c2.delete("/api/auth/avatar", headers={"X-CSRFToken": csrf}).status_code
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        f_up = pool.submit(_upload_race)
+        f_del = pool.submit(_remove_race)
+        assert [f_up.result(), f_del.result()] == [200, 200]
+
+    with postgres_app.app_context():
+        db.session.expire_all()
+        u = db.session.get(User, user_id)
+        files_on_disk = [p.name for p in avatar_dir.glob("avatar_*.webp")]
+        if u.avatar_filename is None:
+            assert files_on_disk == []
+        else:
+            assert files_on_disk == [u.avatar_filename]
 
