@@ -1,12 +1,27 @@
 # AI Study Pal V2 — Current Status
 
-> **Last Updated:** 2026-12-25  
-> **Active Branch:** `feature/google-authentication`  
-> **Latest Completed Phase:** **Phase 8H.3B — Continue with Google Authentication (`7a3c9e5d10f2`)**  
-> **Alembic Head:** `7a3c9e5d10f2` (18 migrations; all 36 PostgreSQL tables active and verified)  
-> **Auth & Migration Note:** Email OTP (`6f9a2d4c81e3`), password recovery, `session_version` revocation, and Google Identity Services (`google-auth` ID-token verification + explicit password-confirmed account linking in `external_auth_identities`) are live. Personal database has been backed up and upgraded to `7a3c9e5d10f2`.
+> **Last Updated:** 2026-12-26  
+> **Active Branch:** `feature/profile-account-settings` (synchronized with `main`)  
+> **Latest Completed Phase:** **Phase 8H.4D — Profile & Account Settings (`8b4d1f6a20c9`)**  
+> **Alembic Head:** `8b4d1f6a20c9` (19 migrations; `users.avatar_filename`, `users.avatar_updated_at`)  
+> **Backup & Migration Note:** Personal `ai_study_pal_v2` backed up (`Downloads\AI_Study_Pal_Database_Backup_20261226_093908`, `pg_restore` verified) and upgraded to `8b4d1f6a20c9`. All `4/4` `study_documents` verified on disk; `e2e_server.py` and `test_postgres_integration.py` isolate `AVATAR_UPLOAD_FOLDER`.
 
-## 1. Latest Completed Work (Phase 8F.5 Finalization & Phase 8G.1 Audit)
+## 1. Latest Completed Work (Phase 8H.4 — Profile & Account Settings)
+
+- **Backend Avatar & Profile Services (`avatar_service.py`, `profile_service.py`, `routes/auth.py`, `migrations/versions/8b4d1f6a20c9_add_user_avatar_fields.py`):**
+  - Added `AVATAR_UPLOAD_FOLDER` (`backend/instance/avatars`), `MAX_AVATAR_BYTES` (`5 MB`), and `Pillow==13.0.0` re-encoding (`JPEG`/`PNG`/`WebP` magic check, SVG/executable rejection, `MAX_IMAGE_PIXELS=25M`, `ImageOps.exif_transpose`, EXIF/GPS metadata stripping, `<=512x512` WebP output, random `avatar_<hex>.webp` filenames, safe old-file cleanup).
+  - Added `GET/PATCH /api/auth/profile` (Unicode name validation), `POST/DELETE /api/auth/avatar`, `GET /api/auth/avatar/<int:user_id>` (ownership enforced), `POST /api/auth/verify-existing-email/send` & `/confirm` (`PURPOSE_EXISTING_EMAIL_OTP`), `POST /api/auth/change-password` (supports Set Password for Google-only accounts, bumps `session_version` while refreshing current session), and `POST /api/auth/google/disconnect` (`with_for_update()` last-login-method protection).
+- **Frontend Profile & Settings UI (`Avatar.jsx`, `AvatarCropDialog.jsx`, `PersonalDetailsCard.jsx`, `VerifyExistingEmailDialog.jsx`, `ChangePasswordDialog.jsx`, `GoogleAccountSettings.jsx`, `SecuritySettingsCard.jsx`, `ProfileSettingsSection.jsx`, `SettingsSection.jsx`, `DashboardHeader.jsx`, `Sidebar.jsx`, `DashboardPage.jsx`, `AuthContext.jsx`, `api/client.js`):**
+  - Added `"Profile & Settings"` to `DashboardHeader` dropdown and `Sidebar` footer/mobile account menu, `Avatar` with initials fallback across header/sidebar/settings, circular pan/zoom crop dialog, unsaved name guard, email verification OTP dialog, password change/set dialog reusing `PasswordStrengthMeter` & `PasswordMatchIndicator`, and Google account connect/disconnect controls.
+- **Verification Results:**
+  - Backend `pytest -q`: **`209 passed, 7 skipped in 142.75s`** (`8/8` in `tests/test_profile_settings.py`; the `7` skipped are opt-in PG17 tests when `STUDY_PAL_TEST_POSTGRES_URL` is unset).
+  - Disposable PG17 (`initdb`/`pg_ctl`): **`7 passed in 9.09s`** (`test_postgres_integration.py` + `test_mock_exam_postgres_concurrency.py`) + `7a3c9e5d10f2` ↔ `8b4d1f6a20c9` upgrade/downgrade rehearsal & concurrent Google disconnect/avatar checks.
+  - Frontend ESLint: **`0` errors**; Vitest: **`19/19` files (`78/78` tests, `12.31s`)**; Vite production build: **`1.55s`**.
+  - Playwright E2E (all specs × 4 projects = `72` tests): **`72 passed (16.1m)`** across `desktop-dark`, `desktop-light`, `mobile-dark`, `mobile-light`.
+  - Gitleaks (`v8.24.2`): **`0` findings** across all `33` uncommitted non-ignored files (`8` historical findings are synthetic test strings only).
+  - Sanitized screenshots & `walkthrough_phase8h4b.webm` saved in `Downloads\AI_Study_Pal_Phase8H4_Profile_Settings`.
+
+## 2. Previous Completed Work (Phase 8F.5 Finalization & Phase 8G.1 Audit)
 
 - **Lazy-Loaded Client-Side Estimator (`frontend/src/utils/passwordStrength.js`):** Uses `@zxcvbn-ts/core`, `@zxcvbn-ts/language-common`, and `@zxcvbn-ts/language-en` via `ZxcvbnFactory` (singleton dynamic `import()`, zero initial-bundle increase to `index.js`, zero network calls, advisory only). Preloads on signup password `onFocus` (`PasswordField.jsx` / `SignupPage.jsx`), incorporates `name`/`email` user inputs, and handles load failures gracefully.
 - **Accessible Strength Meter & Confirmation Indicator (`PasswordStrengthMeter.jsx`, `PasswordMatchIndicator.jsx`, `PasswordField.jsx`, `SignupPage.jsx`):** Continuous `6px` rounded bar verified across all 5 `@zxcvbn-ts` levels (`0` Very Weak `20%` `bg-rose-500` → `1` Weak `40%` `bg-orange-500` → `2` Fair `60%` `bg-amber-500` → `3` Strong `80%` `bg-green-500` → `4` Very Strong `100%` `bg-emerald-500`), `role="meter"` (`aria-valuemin/max/now/text`), polite level-change announcements, `motion-safe` 250ms transitions + `motion-reduce:transition-none`, `aria-describedby` wiring, and reusable `PasswordMatchIndicator` (no confirm/reset/change-password flows exist in the app yet). Login page remains untouched.

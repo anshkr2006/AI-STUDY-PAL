@@ -1,11 +1,11 @@
 # AI Study Pal V2 — Consolidated Project Handoff
 
 > **Purpose:** Portable, self-contained technical handoff so any new AI coding assistant or developer can understand and continue **AI Study Pal V2** immediately without prior chat history.  
-> **Last Updated:** 2026-12-25  
+> **Last Updated:** 2026-12-26  
 > **Repository:** `https://github.com/anshkr2006/AI-STUDY-PAL`  
-> **Active Local Branch:** `feature/google-authentication`  
+> **Active Local Branch:** `feature/profile-account-settings` (uncommitted, branched from `main` @ `11ed433`)  
 > **Latest Pushed Branch:** `main`  
-> **Current Alembic Head:** `7a3c9e5d10f2` (18 migrations total; verified on local PostgreSQL 17.12, SQLite & disposable PostgreSQL 17.12)
+> **Current Alembic Head:** `8b4d1f6a20c9` (19 migrations total; verified on SQLite & disposable PostgreSQL 17.12; personal `ai_study_pal_v2` remains at `7a3c9e5d10f2`)
 
 ---
 
@@ -18,7 +18,7 @@
 
 ## 2. Current Implemented Features
 
-- **Auth & Security:** Session cookie auth, CSRF (`X-CSRFToken`), strict `user_id` ownership checks (returns `404` for unowned resources), rate limiting, private PDF storage (`backend/instance/uploads/`, Git-ignored).
+- **Auth, Profile & Security:** Session cookie auth, CSRF (`X-CSRFToken`), strict `user_id` ownership checks (returns `404` for unowned resources), rate limiting, email OTP & password recovery (`6f9a2d4c81e3`), Google Identity Services (`7a3c9e5d10f2`), `/dashboard/settings` Profile & Account Settings (`8b4d1f6a20c9`: Pillow WebP avatar crop/EXIF-strip in `backend/instance/avatars/`, Unicode name editing, existing-email OTP verification, Change/Set Password with fresh verification for Google-only accounts, Google disconnect with `with_for_update()` last-login-method protection), and private PDF storage (`backend/instance/uploads/`, Git-ignored).
 - **Subjects & Materials:** Subject CRUD, private PDF upload (PyMuPDF page-level extraction), category tagging (`notes`, `syllabus`, `pyq`), deformable SVG `TaffyUploadButton` with real XHR upload percentages.
 - **Syllabus Analyzer:** Line-boundary-preserving unit/topic extraction (keeps numeric terms like `8085`, `Excess-3`, `BCNF`, `RAID 5`, `4-bit adder`), editable topic lists, notes coverage gap analysis.
 - **PYQ Analyzer:** Multi-paper upload, question extraction, deduplication by `document_id`, either/or alternative handling, unknown marks preserved as `None`, repeat-group clustering.
@@ -55,7 +55,7 @@ AI-Study-Pal-V2-glass-v4/
 │   │   ├── models/              # User, Subject, StudyDocument, Syllabus, Pyq, Quiz, Mistake, Adaptive, MockExam*, Planner, Viva, Revision, Mentor
 │   │   ├── routes/              # REST API blueprints under /api/* (incl. /api/mock-exams)
 │   │   └── services/            # NLP, evidence selection, academic_answer_evaluator, mock_exam_engine, quiz, viva, adaptive, mistake, exam priority, planner, mentor, quota
-│   ├── migrations/versions/     # 16 non-destructive Alembic migrations (head: 5e8f3c1b29d4)
+│   ├── migrations/versions/     # 19 non-destructive Alembic migrations (head: 8b4d1f6a20c9)
 │   └── tests/                   # Pytest unit, integration, 9-subject benchmark, PG17 concurrency, and e2e_server.py
 ├── frontend/
 │   ├── e2e/                     # 7 Playwright specs × 4 projects = 32 tests

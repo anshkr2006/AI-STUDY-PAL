@@ -55,9 +55,9 @@ University students routinely juggle scattered lecture PDFs, multi-unit syllabi,
 |---|---|
 | ![Adaptive Practice](docs/screenshots/adaptive-practice.png) | ![Mock Exam Simulator](docs/screenshots/mock-exam-simulator.png) |
 
-| Study Planner |
-|---|
-| ![Study Planner](docs/screenshots/study-planner.png) |
+| Study Planner | Profile & Account Settings |
+|---|---|
+| ![Study Planner](docs/screenshots/study-planner.png) | ![Profile and Account Settings](docs/screenshots/profile-settings.png) |
 
 | Login | Signup |
 |---|---|
@@ -75,7 +75,7 @@ University students routinely juggle scattered lecture PDFs, multi-unit syllabi,
 
 ## 6. Core Features
 
-- **Authentication, Email OTP & Password Recovery:** Session-cookie authentication (`Flask-Login`), `HttpOnly`/`SameSite=Lax` cookies, CSRF protection (`Flask-WTF`), login/auth rate limiting (`Flask-Limiter`), 6-digit signup email OTP verification (`PendingRegistration` + keyed-HMAC `EmailVerificationChallenge`, 10-minute expiry, 60-second resend cooldown, max 5 attempts/sends per hour), single-use 256-bit password recovery (`PasswordResetToken`, 15-minute expiry, `#token=` fragment scrubbing + `Referrer-Policy: no-referrer`), and `session_version`-based cross-browser session revocation on password reset. Historical pre-8H accounts retain login compatibility (`verification_required=false`) without false verification.
+- **Authentication, Email OTP, Password Recovery & Profile Settings:** Session-cookie authentication (`Flask-Login`), `HttpOnly`/`SameSite=Lax` cookies, CSRF protection (`Flask-WTF`), login/auth rate limiting (`Flask-Limiter`), 6-digit signup email OTP verification (`PendingRegistration` + keyed-HMAC `EmailVerificationChallenge`), single-use 256-bit password recovery (`PasswordResetToken`), `session_version` cross-browser revocation, Google Identity Services sign-in/linking/disconnect (with last-login-method protection), and `/dashboard/settings` Profile & Account Settings (Unicode name editing, Pillow WebP avatar crop/EXIF-strip storage in `backend/instance/avatars/`, existing-email OTP verification, and Change/Set Password with fresh verification for Google-only accounts).
 - **Real-Time Password Strength Meter:** Lazy-loaded client-side `@zxcvbn-ts` estimator on `/signup` (`onFocus` preload, zero network calls, `role="meter"` accessibility, reusable `PasswordMatchIndicator`).
 - **Subject Management:** Full CRUD (`name`, `subject_code`, `semester`, `description`), search, semester filtering, and strict per-user ownership isolation.
 - **Study Material Management:** Private PDF uploads categorized as `notes`, `syllabus`, or `pyq` with deformable `TaffyUploadButton` live XHR progress, preview, download, and deletion.
@@ -106,9 +106,9 @@ flowchart LR
     Proxy --> API["Flask 3.1 REST API<br/>Blueprints, Flask-Login, CSRF, Limiter"]
     API --> Engines["Academic & NLP Engines<br/>PyMuPDF, TF-IDF, ONNX MiniLM, SM-2, Evaluator"]
     API --> Readiness["Readiness & Priority Engines<br/>readiness_engine, learning_insights, exam_priority"]
-    API --> DB[("PostgreSQL 17<br/>35 Relational Tables / 17 Migrations")]
+    API --> DB[("PostgreSQL 17<br/>36 Relational Tables / 19 Migrations")]
     API --> Mail["Email Service<br/>Mailpit Dev / Production TLS SMTP"]
-    API --> Uploads["Private PDF Storage<br/>backend/instance/uploads"]
+    API --> Uploads["Private Storage<br/>uploads/ & avatars/"]
     Engines -.->|"Opt-in Only + Quota (50/450)"| Gemini["Gemini API<br/>google-genai"]
 ```
 
@@ -246,7 +246,7 @@ npx playwright test
 
 - **Session & CSRF Protection:** Authenticated state-changing routes (`POST`, `PATCH`, `DELETE`) enforce `@login_required` and `X-CSRFToken` validation; credentials and session tokens are never stored in `localStorage`.
 - **Strict Ownership Isolation:** Every subject, document, analysis, quiz, mistake, mock exam, plan, and readiness query filters by `current_user.id` and returns `404` for unowned resources.
-- **Private Upload Storage & Active Exam Privacy:** Uploaded PDFs live outside web-served directories (`backend/instance/uploads/`) with `%PDF-` magic-byte checks; active mock exam and adaptive endpoints omit answer keys, rubrics, and explanations until submission.
+- **Private Upload & Avatar Storage:** Uploaded PDFs (`backend/instance/uploads/`) and user avatars (`backend/instance/avatars/`) live outside web-served directories with `%PDF-` / Pillow magic checks, EXIF/GPS metadata stripping, and strict ownership checks; active mock exam and adaptive endpoints omit answer keys, rubrics, and explanations until submission.
 - **Opt-In External AI:** Uploaded PDF text is treated as untrusted data; Gemini calls require explicit `external_ai_consent` and respect per-user (`50/day`) and global (`450/day`) quotas.
 
 ---
@@ -259,7 +259,7 @@ npx playwright test
 - Practice Quizzes, Adaptive Practice, Mistake Notebook, Smart Revision (SM-2) & AI Viva
 - Streaming RAG AI Mentor, Exam Priority Engine, Mock Exam Simulator, Exam Readiness & Learning Insights
 - Blueprint V2 Design System, Micro-Interactions, Real-Time Password Strength Meter, Official ASP Brand Identity & GSAP Cinematic Landing V2
-- Phase 8H Email OTP Verification, Single-Use Password Recovery, Cross-Browser Session Revocation & Production Security Hardening (`6f9a2d4c81e3`)
+- Phase 8H Email OTP Verification, Single-Use Password Recovery, Continue with Google (`6f9a2d4c81e3`, `7a3c9e5d10f2`), and Profile & Account Settings (`8b4d1f6a20c9`)
 
 ### Planned
 - **Mock Exam `OR` Branching:** Interactive optional-choice execution in `MockExamsSection`.

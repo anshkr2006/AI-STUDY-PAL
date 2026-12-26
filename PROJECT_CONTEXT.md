@@ -27,7 +27,7 @@ AI-Study-Pal-V2-glass-v4/
 │   │   ├── models/              # SQLAlchemy ORM models (incl. Mistake, Adaptive, MockExam)
 │   │   ├── routes/              # Flask blueprints under /api/* (incl. /api/exam-priority, /api/mock-exams)
 │   │   └── services/            # Pure domain, NLP, RAG, and AI engines (incl. academic_answer_evaluator, mock_exam_engine)
-│   ├── migrations/versions/     # 16 non-destructive Alembic revisions (head: 5e8f3c1b29d4)
+│   ├── migrations/versions/     # 19 non-destructive Alembic revisions (head: 8b4d1f6a20c9)
 │   ├── tests/                   # Pytest unit, regression, Postgres integration & e2e_server.py
 │   └── run.py                   # Dev server entrypoint (http://127.0.0.1:5000)
 ├── frontend/
@@ -68,7 +68,7 @@ AI-Study-Pal-V2-glass-v4/
 
 ## 4. Database Schema & Migrations
 
-13 non-destructive Alembic revisions in `backend/migrations/versions/` (head: `2b8e4c7a9103`):
+19 non-destructive Alembic revisions in `backend/migrations/versions/` (head: `8b4d1f6a20c9`, including `6f9a2d4c81e3` email OTP/reset, `7a3c9e5d10f2` Google auth identities, and `8b4d1f6a20c9` user avatar fields):
 
 | Revision | Table(s) / Change |
 |---|---|

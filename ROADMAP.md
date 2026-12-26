@@ -22,10 +22,11 @@
 - **Phase 8F.5 & 8G.1 — Password Strength Meter Finalization & Read-Only Database Readiness Audit:** Added lazy-loaded `@zxcvbn-ts` `passwordStrength.js` with `onFocus` preload, accessible `PasswordStrengthMeter.jsx` on `/signup`, reusable `PasswordMatchIndicator.jsx`, and adaptive Scenarios A–F readiness tests (`23/23`).
 - **GSAP Landing V2, Official ASP Brand Identity & Phase 8G.2/8G.3 Database Finalization:** Implemented feature-flagged (`VITE_LANDING_V2_ENABLED`) 7-scene GSAP introduction, Concept 03 `ASP` negative-space monogram (`AspLogo.jsx`, `BrandLogo.jsx`, static PNG/ICO/SVG assets), restored standalone `EyeFollow` with password-focus closure, `768px`/`820px` tablet navbar fix, UI copy cleanup, and verified `pg_dump` backup + rehearsal + sequential Alembic upgrade to `5e8f3c1b29d4`.
 - **Phase 8H.1–8H.3B — Secure Email OTP, Password Recovery & Continue with Google (`6f9a2d4c81e3`, `7a3c9e5d10f2`):** Implemented Mailpit/TLS SMTP email service, keyed-HMAC 6-digit signup OTP challenges, 256-bit single-use password reset digests, `session_version` cross-browser revocation, Google Identity Services popup sign-in with `google-auth` ID-token verification, single-use session nonce, explicit password-confirmed account linking (`external_auth_identities`), production `_validate_security_config` hardening, and verified `pg_dump` backups + migrations.
+- **Phase 8H.4–8H.4B — Profile & Account Settings (`8b4d1f6a20c9`):** Implemented `/dashboard/settings` Personal details & Sign-in/security cards, Pillow WebP avatar crop/EXIF-strip storage (`backend/instance/avatars/`), existing-email OTP verification, Change/Set Password (with fresh verification for Google-only accounts), Google disconnect with `with_for_update()` last-login-method protection, accessible dialog focus trapping, and unsaved changes guards.
 
 ## Planned Next Phase
 
-- **Optional Future Polish:** Mock Exam `OR` branching execution and optional change-password UI.
+- **Optional Future Polish:** Mock Exam `OR` branching execution.
 
 ## Near-Term & Optional Future Polish
 

@@ -4,11 +4,11 @@ Use this card to orient any new AI coding assistant in under 60 seconds without 
 
 ## Where You Are
 - **Repository:** `AI-Study-Pal-V2-glass-v4` (`https://github.com/anshkr2006/AI-STUDY-PAL.git`)
-- **Active Branch:** `feature/google-authentication` (Phase 8H.3B Continue with Google, `external_auth_identities`, explicit linking, and `7a3c9e5d10f2` migration complete)
-- **Latest Completed Phase:** **Phase 8H.3B — Continue with Google Authentication**
-- **Next Planned Step:** Optional Mock Exam `OR` branching execution or change-password UI.
-- **Alembic Head:** `7a3c9e5d10f2` (18 migrations; all 36 tables active)
-- **Verified Results:** Backend pytest **`200 passed, 6 skipped (81.07s)`** (`42/42` security/auth/Google), PG17 integration **`6 passed (13.50s)`** + `7a3c9e5d10f2` rehearsal, ESLint `0` errors, Vitest `18/18` (`72/72`, `19.20s`), build `1.65s`, live Google Identity Services popup verified on `localhost:5173`.
+- **Active Branch:** `feature/profile-account-settings` (Phase 8H.4D Profile & Account Settings complete, synced with `main`)
+- **Latest Completed Phase:** **Phase 8H.4D — Profile & Account Settings**
+- **Next Planned Step:** Manual live Google popup verification on `localhost:5173`, then optional Mock Exam `OR` branching execution.
+- **Alembic Head:** `8b4d1f6a20c9` (19 migrations; personal `ai_study_pal_v2` upgraded and verified)
+- **Verified Results:** Backend pytest **`209 passed, 7 skipped (142.75s)`**, disposable PG17 **`7 passed (9.09s)`** + `7a3c9e5d10f2` ↔ `8b4d1f6a20c9` rehearsal & concurrency, ESLint `0` errors, Vitest `19/19` (`78/78`, `12.31s`), build `1.55s`, Playwright E2E **`72 passed (16.1m)`**, Gitleaks **`0` findings** across all uncommitted/staged changes.
 
 ## Must Preserve
 - Personal `ai_study_pal_v2` PostgreSQL database, private PDFs, and `.env` (never read/print/commit secrets).
