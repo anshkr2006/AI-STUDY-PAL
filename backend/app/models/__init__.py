@@ -1,6 +1,7 @@
 """SQLAlchemy database models."""
 
 from app.models.auth_security import (
+    AuthSession,
     EmailVerificationChallenge,
     ExternalAuthIdentity,
     PasswordResetToken,
@@ -29,6 +30,7 @@ from app.models.viva import VivaSession, VivaTurn
 
 __all__ = [
     "User",
+    "AuthSession",
     "ExternalAuthIdentity",
     "PendingRegistration",
     "EmailVerificationChallenge",

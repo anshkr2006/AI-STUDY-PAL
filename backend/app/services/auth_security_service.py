@@ -667,6 +667,10 @@ def complete_password_reset(*, raw_token: str, new_password: str) -> User:
     )
     db.session.commit()
 
+    from app.services.session_service import revoke_all_user_sessions
+
+    revoke_all_user_sessions(user.id, reason="password_reset")
+
     # Best-effort confirmation email (password reset already succeeded).
     subject, text_body, html_body = render_password_changed_email(
         name=user.name,

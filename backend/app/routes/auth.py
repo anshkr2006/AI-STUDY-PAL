@@ -1,7 +1,7 @@
 """Authentication Blueprint for registration, login, logout, and session status."""
 
 import re
-from flask import Blueprint, jsonify, request, send_file, session
+from flask import Blueprint, g, jsonify, request, send_file, session
 from flask_login import current_user, login_required, login_user, logout_user
 from flask_wtf.csrf import generate_csrf
 from sqlalchemy.exc import SQLAlchemyError
@@ -39,8 +39,32 @@ from app.services.profile_service import (
     send_set_password_otp,
     validate_profile_name,
 )
+from app.services.session_service import (
+    create_auth_session,
+    list_user_sessions,
+    revoke_other_user_sessions,
+    revoke_user_session,
+    rotate_current_session_credential,
+)
 
 auth_bp = Blueprint("auth", __name__)
+
+
+def _establish_user_session(user: User, *, auth_method: str, remember: bool = False):
+    """Create a server-backed AuthSession and bind Flask-Login to it."""
+    auth_session, raw_secret = create_auth_session(
+        user.id,
+        user_agent=request.headers.get("User-Agent"),
+        auth_method=auth_method,
+        is_remembered=remember,
+    )
+    session.permanent = bool(remember)
+    g.current_auth_session_id = auth_session.public_id
+    g.current_auth_session_secret = raw_secret
+    login_user(user, remember=remember)
+    session["auth_sid"] = auth_session.public_id
+    session["auth_secret"] = raw_secret
+    return auth_session
 
 EMAIL_REGEX = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 MIN_PASSWORD_LENGTH = 8
@@ -347,7 +371,7 @@ def login():
         return jsonify({"error": "Please verify your email address before signing in."}), 403
 
     remember = bool(payload.get("remember"))
-    login_user(user, remember=remember)
+    _establish_user_session(user, auth_method="password", remember=remember)
     return (
         jsonify(
             {
@@ -362,8 +386,23 @@ def login():
 @auth_bp.route("/logout", methods=["POST"])
 @login_required
 def logout():
-    """Clear the authenticated user session."""
+    """Clear the authenticated user session and revoke its server-side record."""
+    auth_sid = session.get("auth_sid")
+    if auth_sid:
+        try:
+            revoke_user_session(
+                current_user.id,
+                auth_sid,
+                reason="logout",
+                allow_current=True,
+            )
+        except SQLAlchemyError:
+            db.session.rollback()
+    csrf_token = session.get("csrf_token")
     logout_user()
+    session.clear()
+    if csrf_token:
+        session["csrf_token"] = csrf_token
     return jsonify({"message": "Logged out successfully."}), 200
 
 
@@ -480,7 +519,7 @@ def google_callback():
         )
 
     user = result["user"]
-    login_user(user)
+    _establish_user_session(user, auth_method="google", remember=False)
     return (
         jsonify(
             {
@@ -726,6 +765,7 @@ def change_password():
 
     try:
         actual_user = current_user._get_current_object()
+        current_sid = session.get("auth_sid")
         google_credential = str(payload.get("google_credential") or "")
         google_nonce = session.pop("google_auth_nonce", None) if google_credential else ""
         user = change_or_set_user_password(
@@ -738,8 +778,18 @@ def change_password():
             google_nonce=str(google_nonce or payload.get("google_nonce") or ""),
             min_length=MIN_PASSWORD_LENGTH,
         )
-        # Refresh current session with the bumped session_version while keeping other browsers revoked
-        login_user(user)
+        # Revoke all other sessions and rotate current session credential while preserving it
+        revoke_other_user_sessions(user.id, current_sid, reason="password_changed")
+        new_secret = rotate_current_session_credential(user.id, current_sid)
+        if new_secret and current_sid:
+            remember = bool(session.permanent)
+            g.current_auth_session_id = current_sid
+            g.current_auth_session_secret = new_secret
+            login_user(user, remember=remember)
+            session["auth_sid"] = current_sid
+            session["auth_secret"] = new_secret
+        else:
+            _establish_user_session(user, auth_method="password", remember=bool(session.permanent))
         return jsonify({"message": "Password updated successfully.", "user": _serialize_user(user)}), 200
     except AuthSecurityError as exc:
         return jsonify({"error": exc.message, "code": exc.code, **exc.extra}), exc.status_code
@@ -769,3 +819,73 @@ def google_disconnect():
     except SQLAlchemyError:
         db.session.rollback()
         return jsonify({"error": "Database error occurred while disconnecting Google."}), 500
+
+
+@auth_bp.route("/sessions", methods=["GET"])
+@login_required
+@limiter.limit("30 per minute")
+def list_sessions():
+    """List active sessions for the authenticated user with current session first."""
+    current_sid = getattr(g, "current_auth_session_id", None) or session.get("auth_sid")
+    sessions = list_user_sessions(current_user.id, current_public_id=current_sid)
+    return jsonify({"sessions": sessions}), 200
+
+
+@auth_bp.route("/sessions/<session_id>/revoke", methods=["POST"])
+@login_required
+@limiter.limit("20 per minute")
+def revoke_session(session_id: str):
+    """Sign out another active session belonging to the authenticated user."""
+    current_sid = getattr(g, "current_auth_session_id", None) or session.get("auth_sid")
+    try:
+        status, _ = revoke_user_session(
+            current_user.id,
+            session_id,
+            current_public_id=current_sid,
+            reason="user_revoked",
+            allow_current=False,
+        )
+    except SQLAlchemyError:
+        db.session.rollback()
+        return jsonify({"error": "Database error occurred while signing out session."}), 500
+
+    if status == "cannot_revoke_current":
+        return (
+            jsonify(
+                {
+                    "error": "Use Sign out to end your current session.",
+                    "code": "cannot_revoke_current",
+                }
+            ),
+            400,
+        )
+    if status == "not_found":
+        return jsonify({"error": "Session not found.", "code": "session_not_found"}), 404
+
+    return jsonify({"message": "Session signed out.", "revoked_session_id": session_id}), 200
+
+
+@auth_bp.route("/sessions/revoke-others", methods=["POST"])
+@login_required
+@limiter.limit("10 per minute")
+def revoke_other_sessions():
+    """Sign out all other active sessions for the authenticated user."""
+    current_sid = getattr(g, "current_auth_session_id", None) or session.get("auth_sid")
+    try:
+        revoked_count = revoke_other_user_sessions(
+            current_user.id,
+            current_sid,
+            reason="revoke_others",
+        )
+        return (
+            jsonify(
+                {
+                    "message": "Signed out all other sessions.",
+                    "revoked_count": revoked_count,
+                }
+            ),
+            200,
+        )
+    except SQLAlchemyError:
+        db.session.rollback()
+        return jsonify({"error": "Database error occurred while signing out other sessions."}), 500

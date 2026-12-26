@@ -150,3 +150,43 @@ class ExternalAuthIdentity(db.Model):
     last_login_at = db.Column(db.DateTime(timezone=True), nullable=True)
 
     user = db.relationship("User", back_populates="external_identities")
+
+
+class AuthSession(db.Model):
+    """Server-backed active login session for device visibility and revocation."""
+
+    __tablename__ = "auth_sessions"
+
+    id = db.Column(db.Integer, primary_key=True)
+    public_id = db.Column(db.String(64), unique=True, index=True, nullable=False)
+    user_id = db.Column(
+        db.Integer,
+        db.ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    credential_digest = db.Column(db.String(128), nullable=False)
+    browser_name = db.Column(db.String(64), nullable=False, default="Unknown browser")
+    os_name = db.Column(db.String(64), nullable=False, default="Unknown OS")
+    device_category = db.Column(db.String(24), nullable=False, default="desktop")
+    auth_method = db.Column(db.String(32), nullable=False, default="password")
+    is_remembered = db.Column(db.Boolean, nullable=False, default=False)
+    created_at = db.Column(
+        db.DateTime(timezone=True),
+        nullable=False,
+        index=True,
+        default=lambda: datetime.now(timezone.utc),
+    )
+    last_activity_at = db.Column(
+        db.DateTime(timezone=True),
+        nullable=False,
+        index=True,
+        default=lambda: datetime.now(timezone.utc),
+    )
+    expires_at = db.Column(
+        db.DateTime(timezone=True),
+        nullable=False,
+        index=True,
+    )
+    revoked_at = db.Column(db.DateTime(timezone=True), nullable=True, index=True)
+    revocation_reason = db.Column(db.String(64), nullable=True)

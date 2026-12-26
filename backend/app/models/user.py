@@ -73,8 +73,15 @@ class User(UserMixin, db.Model):
             self.set_password(password)
 
     def get_id(self) -> str:
-        """Bind session and remember-me cookies to the user's current session_version."""
+        """Bind session and remember-me cookies to session_version and active AuthSession."""
+        from flask import g, has_request_context
+
         version = self.session_version if self.session_version is not None else 1
+        if has_request_context():
+            auth_sid = getattr(g, "current_auth_session_id", None)
+            auth_secret = getattr(g, "current_auth_session_secret", None)
+            if auth_sid and auth_secret:
+                return f"{self.id}:{version}:{auth_sid}:{auth_secret}"
         return f"{self.id}:{version}"
 
     @staticmethod

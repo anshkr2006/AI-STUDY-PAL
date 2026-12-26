@@ -152,17 +152,40 @@ def create_app(config_class: type[Config] = Config) -> Flask:
 
         @login_manager.user_loader
         def load_user(user_token: str) -> User | None:
+            from flask import g, session
+            from app.services.session_service import validate_active_session
+
             try:
-                if ":" in str(user_token):
-                    raw_id, raw_version = str(user_token).split(":", 1)
-                    uid = int(raw_id)
-                    expected_version = int(raw_version)
-                else:
-                    uid = int(user_token)
-                    expected_version = 1
+                parts = str(user_token).split(":", 3)
+                uid = int(parts[0])
+                expected_version = int(parts[1]) if len(parts) >= 2 else 1
+                token_sid = parts[2] if len(parts) == 4 else None
+                token_secret = parts[3] if len(parts) == 4 else None
+
                 user = db.session.get(User, uid)
                 if user is None or (user.session_version or 1) != expected_version:
                     return None
+
+                auth_sid = session.get("auth_sid") or token_sid
+                auth_secret = session.get("auth_secret") or token_secret
+                active_session = validate_active_session(
+                    uid,
+                    auth_sid,
+                    auth_secret,
+                    touch=True,
+                )
+                if active_session is None:
+                    session.pop("auth_sid", None)
+                    session.pop("auth_secret", None)
+                    return None
+
+                if session.get("auth_sid") != active_session.public_id:
+                    session["auth_sid"] = active_session.public_id
+                    session["auth_secret"] = auth_secret
+                    session.permanent = bool(active_session.is_remembered)
+
+                g.current_auth_session_id = active_session.public_id
+                g.current_auth_session_secret = auth_secret
                 return user
             except (TypeError, ValueError):
                 return None
@@ -187,5 +210,13 @@ def create_app(config_class: type[Config] = Config) -> Flask:
     app.register_blueprint(exam_priority_bp, url_prefix="/api/exam-priority")
     app.register_blueprint(mock_exams_bp, url_prefix="/api/mock-exams")
     app.register_blueprint(readiness_bp, url_prefix="/api/readiness")
+
+    @app.cli.command("cleanup-sessions")
+    def cleanup_sessions_command():
+        """Remove long-expired (>7d) and long-revoked (>30d) auth sessions in bounded batches."""
+        from app.services.session_service import cleanup_stale_auth_sessions
+
+        deleted = cleanup_stale_auth_sessions(batch_size=500)
+        print(f"Cleaned up {deleted} stale auth session(s).")
 
     return app
