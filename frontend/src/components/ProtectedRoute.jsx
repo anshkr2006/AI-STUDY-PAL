@@ -2,7 +2,7 @@ import { Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
 export function ProtectedRoute({ children }) {
-  const { user, isLoading } = useAuth();
+  const { user, isLoading, sessionNotice } = useAuth();
   const location = useLocation();
 
   if (isLoading) {
@@ -17,7 +17,16 @@ export function ProtectedRoute({ children }) {
   }
 
   if (!user) {
-    return <Navigate to="/login" replace state={{ from: location }} />;
+    return (
+      <Navigate
+        to="/login"
+        replace
+        state={{
+          from: location,
+          ...(sessionNotice ? { sessionNotice } : {}),
+        }}
+      />
+    );
   }
 
   return children;

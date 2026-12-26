@@ -25,7 +25,7 @@ function validateLogin(values) {
 }
 
 export function LoginPage() {
-  const { login, linkGoogleAccount } = useAuth();
+  const { login, linkGoogleAccount, sessionNotice, clearSessionNotice } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -39,6 +39,7 @@ export function LoginPage() {
   const [linkGoogleOnLogin, setLinkGoogleOnLogin] = useState(false);
 
   const registrationMessage = location.state?.registeredMessage || "";
+  const signedOutMessage = location.state?.sessionNotice || sessionNotice || "";
   const redirectPath = location.state?.from?.pathname || "/dashboard";
 
   const validationErrors = validateLogin(values);
@@ -75,6 +76,7 @@ export function LoginPage() {
       if (linkGoogleOnLogin) {
         await linkGoogleAccount({ password: values.password, consent: true });
       }
+      clearSessionNotice?.();
       navigate(redirectPath, { replace: true });
     } catch (err) {
       setServerError(
@@ -110,6 +112,16 @@ export function LoginPage() {
           className="mb-5 rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-4 py-3 text-sm font-medium text-emerald-800 dark:text-emerald-300"
         >
           {registrationMessage}
+        </div>
+      )}
+
+      {signedOutMessage && !registrationMessage && (
+        <div
+          role="status"
+          data-testid="session-signed-out-banner"
+          className="mb-5 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm font-medium text-amber-800 dark:text-amber-300"
+        >
+          {signedOutMessage}
         </div>
       )}
 

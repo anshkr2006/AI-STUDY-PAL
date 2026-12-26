@@ -9,6 +9,7 @@ import {
   GlassInput,
   GlassSelect,
 } from "../ui";
+import { DevicesSessionsCard } from "./DevicesSessionsCard";
 import { ProfileSettingsSection } from "./ProfileSettingsSection";
 
 export function SettingsSection({ onUnsavedChangesChange }) {
@@ -57,6 +58,8 @@ export function SettingsSection({ onUnsavedChangesChange }) {
   return (
     <div className="space-y-6">
       <ProfileSettingsSection onUnsavedChangesChange={onUnsavedChangesChange} />
+
+      <DevicesSessionsCard />
 
       <GlassCard className="p-6 space-y-4">
         <h3 className="font-display text-base font-bold text-text-primary">Appearance</h3>
