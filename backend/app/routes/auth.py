@@ -1,12 +1,13 @@
 """Authentication Blueprint for registration, login, logout, and session status."""
 
 import re
-from flask import Blueprint, jsonify, request, session
+from flask import Blueprint, jsonify, request, send_file, session
 from flask_login import current_user, login_required, login_user, logout_user
 from flask_wtf.csrf import generate_csrf
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.extensions import db, limiter
+from app.models.auth_security import ExternalAuthIdentity
 from app.models.user import User
 from app.services.auth_security_service import (
     AuthSecurityError,
@@ -14,13 +15,29 @@ from app.services.auth_security_service import (
     request_password_reset,
     resend_signup_otp,
     start_signup_verification,
+    utcnow,
     validate_reset_token,
     verify_signup_otp,
+)
+from app.services.avatar_service import (
+    AvatarValidationError,
+    delete_avatar_file,
+    process_and_save_avatar,
+    resolve_avatar_path,
 )
 from app.services.google_auth_service import (
     authenticate_google_credential,
     complete_google_account_link,
     create_google_challenge_payload,
+    is_google_auth_configured,
+)
+from app.services.profile_service import (
+    change_or_set_user_password,
+    confirm_existing_email_verification_otp,
+    disconnect_google_identity,
+    send_existing_email_verification_otp,
+    send_set_password_otp,
+    validate_profile_name,
 )
 
 auth_bp = Blueprint("auth", __name__)
@@ -31,12 +48,24 @@ MIN_PASSWORD_LENGTH = 8
 
 def _serialize_user(user: User) -> dict[str, object]:
     """Return safe public user fields and study preferences without sensitive attributes."""
+    google_identity = ExternalAuthIdentity.query.filter_by(
+        user_id=user.id, provider="google"
+    ).first()
+    google_enabled, _ = is_google_auth_configured()
+    avatar_url = None
+    if user.avatar_filename and user.avatar_updated_at:
+        avatar_url = f"/api/auth/avatar/{user.id}?v={int(user.avatar_updated_at.timestamp())}"
+
     return {
         "id": user.id,
         "name": user.name,
         "email": user.email,
         "email_verified": bool(user.email_verified),
         "has_password": bool(user.password_hash),
+        "google_connected": google_identity is not None,
+        "google_email": google_identity.provider_email if google_identity else None,
+        "google_auth_enabled": google_enabled,
+        "avatar_url": avatar_url,
         "created_at": user.created_at.isoformat(),
         "preferences": {
             "default_daily_hours": user.default_daily_hours,
@@ -501,3 +530,242 @@ def google_link():
     except SQLAlchemyError:
         db.session.rollback()
         return jsonify({"error": "Database error occurred while linking Google account."}), 500
+
+
+@auth_bp.route("/profile", methods=["GET"])
+@login_required
+def get_profile():
+    """Return the authenticated user's profile and security summary."""
+    return jsonify({"user": _serialize_user(current_user)}), 200
+
+
+@auth_bp.route("/profile", methods=["PATCH"])
+@login_required
+@limiter.limit("20 per minute")
+def update_profile():
+    """Update the authenticated user's display name."""
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"error": "Request body must be valid JSON."}), 400
+
+    try:
+        cleaned_name = validate_profile_name(payload.get("name"))
+        current_user.name = cleaned_name
+        db.session.commit()
+        return jsonify({"message": "Profile updated.", "user": _serialize_user(current_user)}), 200
+    except AuthSecurityError as exc:
+        return jsonify({"error": exc.message, "code": exc.code}), exc.status_code
+    except SQLAlchemyError:
+        db.session.rollback()
+        return jsonify({"error": "Database error occurred while updating profile."}), 500
+
+
+@auth_bp.route("/avatar", methods=["POST"])
+@login_required
+@limiter.limit("10 per minute")
+def upload_avatar():
+    """Validate, crop, strip metadata, and store a user's profile photo."""
+    file_storage = request.files.get("avatar")
+    if file_storage is None:
+        return jsonify({"error": "No image file provided."}), 400
+
+    def _opt_float(key: str) -> float | None:
+        val = request.form.get(key)
+        if val is None or val == "":
+            return None
+        try:
+            return float(val)
+        except ValueError:
+            return None
+
+    raw_bytes = file_storage.read()
+    try:
+        new_filename = process_and_save_avatar(
+            raw_bytes,
+            crop_x=_opt_float("crop_x"),
+            crop_y=_opt_float("crop_y"),
+            crop_size=_opt_float("crop_size"),
+        )
+    except AvatarValidationError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+    actual_user = current_user._get_current_object()
+    old_filename = None
+    try:
+        locked_user = (
+            db.session.query(User)
+            .populate_existing()
+            .filter(User.id == actual_user.id)
+            .with_for_update()
+            .one()
+        )
+        old_filename = locked_user.avatar_filename
+        locked_user.avatar_filename = new_filename
+        locked_user.avatar_updated_at = utcnow()
+        db.session.commit()
+    except SQLAlchemyError:
+        db.session.rollback()
+        delete_avatar_file(new_filename)
+        return jsonify({"error": "Database error occurred while saving profile photo."}), 500
+
+    if old_filename and old_filename != new_filename:
+        delete_avatar_file(old_filename)
+
+    return jsonify({"message": "Profile photo updated.", "user": _serialize_user(locked_user)}), 200
+
+
+@auth_bp.route("/avatar", methods=["DELETE"])
+@login_required
+@limiter.limit("10 per minute")
+def remove_avatar():
+    """Remove the authenticated user's profile photo."""
+    actual_user = current_user._get_current_object()
+    old_filename = None
+    try:
+        locked_user = (
+            db.session.query(User)
+            .populate_existing()
+            .filter(User.id == actual_user.id)
+            .with_for_update()
+            .one()
+        )
+        old_filename = locked_user.avatar_filename
+        locked_user.avatar_filename = None
+        locked_user.avatar_updated_at = None
+        db.session.commit()
+    except SQLAlchemyError:
+        db.session.rollback()
+        return jsonify({"error": "Database error occurred while removing profile photo."}), 500
+
+    if old_filename:
+        delete_avatar_file(old_filename)
+
+    return jsonify({"message": "Profile photo removed.", "user": _serialize_user(locked_user)}), 200
+
+
+@auth_bp.route("/avatar/<int:user_id>", methods=["GET"])
+@login_required
+def get_avatar(user_id: int):
+    """Serve the authenticated user's own avatar image with strict ownership enforcement."""
+    if user_id != current_user.id:
+        return jsonify({"error": "Avatar not found."}), 404
+    path = resolve_avatar_path(current_user.avatar_filename)
+    if path is None or not path.is_file():
+        return jsonify({"error": "Avatar not found."}), 404
+    resp = send_file(path, mimetype="image/webp")
+    resp.headers["Cache-Control"] = "private, max-age=3600"
+    return resp
+
+
+@auth_bp.route("/verify-existing-email/send", methods=["POST"])
+@login_required
+@limiter.limit("10 per minute")
+def send_existing_email_otp():
+    """Send a 6-digit verification OTP to the authenticated user's registered email."""
+    try:
+        result = send_existing_email_verification_otp(
+            user=current_user,
+            client_ip=_client_ip(),
+        )
+        return jsonify({"message": "Verification code sent.", **result}), 202
+    except AuthSecurityError as exc:
+        return jsonify({"error": exc.message, "code": exc.code, **exc.extra}), exc.status_code
+    except SQLAlchemyError:
+        db.session.rollback()
+        return jsonify({"error": "Database error occurred while sending code."}), 500
+
+
+@auth_bp.route("/verify-existing-email/confirm", methods=["POST"])
+@login_required
+@limiter.limit("10 per minute")
+def confirm_existing_email_otp():
+    """Verify the 6-digit OTP for an existing unverified account."""
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"error": "Request body must be valid JSON."}), 400
+    raw_otp = payload.get("otp")
+    if not isinstance(raw_otp, str) or not raw_otp.strip():
+        return jsonify({"error": "Verification code is required."}), 400
+
+    try:
+        user = confirm_existing_email_verification_otp(user=current_user, otp_code=raw_otp)
+        return jsonify({"message": "Email verified successfully.", "user": _serialize_user(user)}), 200
+    except AuthSecurityError as exc:
+        return jsonify({"error": exc.message, "code": exc.code, **exc.extra}), exc.status_code
+    except SQLAlchemyError:
+        db.session.rollback()
+        return jsonify({"error": "Database error occurred during verification."}), 500
+
+
+@auth_bp.route("/set-password/send-otp", methods=["POST"])
+@login_required
+@limiter.limit("5 per minute")
+def set_password_send_otp():
+    """Send a fresh verification OTP before allowing a Google-only user to set a password."""
+    try:
+        result = send_set_password_otp(
+            user=current_user._get_current_object(),
+            client_ip=request.remote_addr,
+        )
+        return jsonify(result), 202
+    except AuthSecurityError as exc:
+        return jsonify({"error": exc.message, "code": exc.code, **exc.extra}), exc.status_code
+    except SQLAlchemyError:
+        db.session.rollback()
+        return jsonify({"error": "Database error occurred while sending verification code."}), 500
+
+
+@auth_bp.route("/change-password", methods=["POST"])
+@login_required
+@limiter.limit("5 per minute")
+def change_password():
+    """Change or set the authenticated user's local password and revoke prior sessions."""
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"error": "Request body must be valid JSON."}), 400
+
+    try:
+        actual_user = current_user._get_current_object()
+        google_credential = str(payload.get("google_credential") or "")
+        google_nonce = session.pop("google_auth_nonce", None) if google_credential else ""
+        user = change_or_set_user_password(
+            user=actual_user,
+            current_password=str(payload.get("current_password") or ""),
+            new_password=str(payload.get("new_password") or ""),
+            confirm_password=str(payload.get("confirm_password") or ""),
+            otp_code=str(payload.get("otp") or ""),
+            google_credential=google_credential,
+            google_nonce=str(google_nonce or payload.get("google_nonce") or ""),
+            min_length=MIN_PASSWORD_LENGTH,
+        )
+        # Refresh current session with the bumped session_version while keeping other browsers revoked
+        login_user(user)
+        return jsonify({"message": "Password updated successfully.", "user": _serialize_user(user)}), 200
+    except AuthSecurityError as exc:
+        return jsonify({"error": exc.message, "code": exc.code, **exc.extra}), exc.status_code
+    except SQLAlchemyError:
+        db.session.rollback()
+        return jsonify({"error": "Database error occurred while updating password."}), 500
+
+
+@auth_bp.route("/google/disconnect", methods=["POST"])
+@login_required
+@limiter.limit("5 per minute")
+def google_disconnect():
+    """Explicitly disconnect Google after verifying password and preserving login access."""
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"error": "Request body must be valid JSON."}), 400
+
+    try:
+        disconnect_google_identity(
+            user=current_user,
+            current_password=str(payload.get("password") or ""),
+            explicit_consent=payload.get("consent") is True,
+        )
+        return jsonify({"message": "Google account disconnected.", "user": _serialize_user(current_user)}), 200
+    except AuthSecurityError as exc:
+        return jsonify({"error": exc.message, "code": exc.code, **exc.extra}), exc.status_code
+    except SQLAlchemyError:
+        db.session.rollback()
+        return jsonify({"error": "Database error occurred while disconnecting Google."}), 500

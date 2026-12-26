@@ -86,6 +86,15 @@ class Config:
     )
     MAX_CONTENT_LENGTH = int(os.getenv("MAX_UPLOAD_BYTES", str(20 * 1024 * 1024)))
 
+    # Profile avatar storage (separate from academic PDF uploads)
+    AVATAR_UPLOAD_FOLDER = os.getenv(
+        "AVATAR_UPLOAD_FOLDER",
+        os.path.abspath(
+            os.path.join(os.path.dirname(__file__), "..", "instance", "avatars")
+        ),
+    )
+    MAX_AVATAR_BYTES = int(os.getenv("MAX_AVATAR_BYTES", str(5 * 1024 * 1024)))
+
     # Comma-separated list of trusted CORS origins
     CORS_ORIGINS = parse_cors_origins(
         os.getenv("CORS_ORIGINS", "http://localhost:5173")

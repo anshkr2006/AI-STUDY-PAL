@@ -35,6 +35,8 @@ class User(UserMixin, db.Model):
     email_verified_at = db.Column(db.DateTime(timezone=True), nullable=True)
     verification_required = db.Column(db.Boolean, nullable=False, default=False)
     session_version = db.Column(db.Integer, nullable=False, default=1)
+    avatar_filename = db.Column(db.String(255), nullable=True)
+    avatar_updated_at = db.Column(db.DateTime(timezone=True), nullable=True)
 
     subjects = db.relationship(
         "Subject",
