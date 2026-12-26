@@ -78,6 +78,11 @@ University students routinely juggle scattered lecture PDFs, multi-unit syllabi,
 - **Authentication, Email OTP, Password Recovery, Profile Settings & Active Sessions:** Session-cookie authentication (`Flask-Login`), `HttpOnly`/`SameSite=Lax` cookies, CSRF protection (`Flask-WTF`), login/auth rate limiting (`Flask-Limiter`), 6-digit signup email OTP verification (`PendingRegistration` + keyed-HMAC `EmailVerificationChallenge`), single-use 256-bit password recovery (`PasswordResetToken`), `session_version` cross-browser revocation, Google Identity Services sign-in/linking/disconnect (with last-login-method protection), `/dashboard/settings` Profile & Account Settings (Unicode name editing, Pillow WebP avatar crop/EXIF-strip storage in `backend/instance/avatars/`, existing-email OTP verification, Change/Set Password with fresh verification for Google-only accounts), and server-backed **Devices & Sessions** management (`AuthSession` table `9c5e2b7f31a8`, remember-me restoration & revocation, remote sign-out detection, and bounded `flask cleanup-sessions` maintenance).
 
 ![Devices & Sessions in Profile & Settings](docs/images/devices-sessions.png)
+- **Data & Privacy, Data Export & Account Deletion:** Dedicated `Data & Privacy` settings (`external_ai_consent` management, fresh-verified ZIP data export via `/api/auth/account/export` excluding all credentials/tokens), `Danger Zone` permanent account deletion (`/api/auth/account/delete` with summary counts, `DELETE` confirmation, durable `.pending-account-cleanup` post-commit file recovery, and `flask cleanup-sessions` maintenance), plus public draft `/privacy` and `/terms` pages.
+
+![Data & Privacy in Profile & Settings](docs/images/data-privacy.png)
+
+![Account Deletion Summary Modal](docs/images/account-deletion-summary.png)
 - **Real-Time Password Strength Meter:** Lazy-loaded client-side `@zxcvbn-ts` estimator on `/signup` (`onFocus` preload, zero network calls, `role="meter"` accessibility, reusable `PasswordMatchIndicator`).
 - **Subject Management:** Full CRUD (`name`, `subject_code`, `semester`, `description`), search, semester filtering, and strict per-user ownership isolation.
 - **Study Material Management:** Private PDF uploads categorized as `notes`, `syllabus`, or `pyq` with deformable `TaffyUploadButton` live XHR progress, preview, download, and deletion.
@@ -234,13 +239,13 @@ $env:E2E_PYTHON = "..\backend\venv\Scripts\python.exe"
 npx playwright test
 ```
 
-### Verified Test Summary (`feature/active-session-management` — Phase 8H.5A)
-- **Backend Pytest (`pytest -q`):** `216 passed, 8 skipped in 73.62s` (the `8` skipped are opt-in PostgreSQL tests when `STUDY_PAL_TEST_POSTGRES_URL` is unset)
-- **Isolated PostgreSQL 17.12 Integration (`scripts/run-pg17-tests.ps1`):** `8 passed in 11.39s` (`test_postgres_integration.py` + `test_mock_exam_postgres_concurrency.py`, including `8b4d1f6a20c9` ↔ `9c5e2b7f31a8` migration roundtrip and concurrent session revocation)
+### Verified Test Summary (`feature/account-privacy-management` — Phase 8H.6A)
+- **Backend Pytest (`pytest -q`):** `222 passed, 9 skipped in 47.97s` (the `9` skipped are opt-in PostgreSQL tests when `STUDY_PAL_TEST_POSTGRES_URL` is unset)
+- **Isolated PostgreSQL 17.12 Integration (`scripts/run-pg17-tests.ps1`):** `9 passed in 11.65s` (`test_postgres_integration.py` + `test_mock_exam_postgres_concurrency.py`, including account export/deletion isolation, `8b4d1f6a20c9` ↔ `9c5e2b7f31a8` roundtrip, and concurrent revocation)
 - **Frontend ESLint (`npm run lint`):** `0` errors
-- **Full Vitest (`npm test`):** `20` files, `84 passed` (`17.57s`)
-- **Production Vite Build (`npm run build`):** `1.49s`
-- **Playwright E2E (`npx playwright test`):** `76 passed (10.5m)` across `desktop-dark`, `desktop-light`, `mobile-dark`, `mobile-light`
+- **Full Vitest (`npm test`):** `21` files, `87 passed` (`14.20s`)
+- **Production Vite Build (`npm run build`):** `1.85s`
+- **Playwright E2E (`npx playwright test`):** `76 initial passes + 4 successful reruns after selector correction` (`80/80` passing across `desktop-dark`, `desktop-light`, `mobile-dark`, `mobile-light`)
 
 ---
 
@@ -261,9 +266,10 @@ npx playwright test
 - Practice Quizzes, Adaptive Practice, Mistake Notebook, Smart Revision (SM-2) & AI Viva
 - Streaming RAG AI Mentor, Exam Priority Engine, Mock Exam Simulator, Exam Readiness & Learning Insights
 - Blueprint V2 Design System, Micro-Interactions, Real-Time Password Strength Meter, Official ASP Brand Identity & GSAP Cinematic Landing V2
-- Phase 8H Email OTP Verification, Single-Use Password Recovery, Continue with Google (`6f9a2d4c81e3`, `7a3c9e5d10f2`), Profile & Account Settings (`8b4d1f6a20c9`), and Active Sessions & Device Management (`9c5e2b7f31a8`)
+- Phase 8H Email OTP Verification, Single-Use Password Recovery, Continue with Google (`6f9a2d4c81e3`, `7a3c9e5d10f2`), Profile & Account Settings (`8b4d1f6a20c9`), Active Sessions & Device Management (`9c5e2b7f31a8`), and Account Deletion, Data Export & Privacy Controls (`/privacy`, `/terms`)
 
 ### Planned
+- **Academic Intelligence, Question Quality, Learning Accuracy & AI Evaluation**
 - **Mock Exam `OR` Branching:** Interactive optional-choice execution in `MockExamsSection`.
 
 ---

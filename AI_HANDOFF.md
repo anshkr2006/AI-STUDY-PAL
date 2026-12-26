@@ -4,11 +4,11 @@ Use this card to orient any new AI coding assistant in under 60 seconds without 
 
 ## Where You Are
 - **Repository:** `AI-Study-Pal-V2-glass-v4` (`https://github.com/anshkr2006/AI-STUDY-PAL.git`)
-- **Active Branch:** `feature/active-session-management` (synchronized with `main`)
-- **Latest Completed Phase:** **Phase 8H.5B — Active Sessions & Device Management**
-- **Next Planned Step:** Optional Mock Exam `OR` branching execution.
-- **Alembic Head:** `9c5e2b7f31a8` (20 migrations; personal `ai_study_pal_v2` backed up at `Downloads\AI_Study_Pal_Database_Backup_20261226_125519` and upgraded to `9c5e2b7f31a8`, `37` tables). Note: legacy browser cookies without `auth_sid`/`auth_secret` require a one-time fresh sign-in.
-- **Verified Results:** Backend pytest **`216 passed, 8 skipped (73.62s)`**, disposable PG17 (`scripts/run-pg17-tests.ps1`) **`8 passed (11.39s)`** + `8b4d1f6a20c9` ↔ `9c5e2b7f31a8` roundtrip, ESLint `0` errors, Vitest `20/20` (`84/84`, `17.57s`), build `1.49s`, Playwright E2E **`76 passed (10.5m)`**.
+- **Active Branch:** `feature/account-privacy-management` (uncommitted Phase 8H.6 work, branched from `main` @ `6cb252d`)
+- **Latest Completed Phase:** **Phase 8H.6A — Account Deletion, Data Export & Privacy Controls**
+- **Next Planned Step:** Academic intelligence, question quality, learning accuracy, and AI evaluation (before public hosting, configure real operator contact info and review draft `/privacy` and `/terms`).
+- **Alembic Head:** `9c5e2b7f31a8` (20 migrations, 37 tables; personal `ai_study_pal_v2` at `9c5e2b7f31a8`, untouched in Phase 8H.6/8H.6A)
+- **Verified Results:** Backend pytest **`222 passed, 9 skipped (47.97s)`**, disposable PG17 (`scripts/run-pg17-tests.ps1`) **`9 passed (11.65s)`**, ESLint `0` errors, Vitest `21/21` (`87/87`, `14.20s`), build `1.85s`, Playwright **`76 initial passes + 4 successful reruns after selector correction`** (`80/80` passing across all 4 projects).
 
 ## Must Preserve
 - Personal `ai_study_pal_v2` PostgreSQL database, private PDFs, and `.env` (never read/print/commit secrets).

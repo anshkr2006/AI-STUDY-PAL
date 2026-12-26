@@ -92,7 +92,7 @@ All user-owned entities enforce `user_id == current_user.id` ownership checks an
 ## 5. Backend API Endpoints (`/api/*`)
 
 - **Health (`health.py`):** `GET /api/health`, `GET /api/health/db`
-- **Auth (`auth.py`):** `GET /api/auth/csrf-token`, `POST /api/auth/register` (OTP challenge), `POST /api/auth/verify-email`, `POST /api/auth/resend-otp`, `POST /api/auth/forgot-password`, `POST /api/auth/reset-password/validate`, `POST /api/auth/reset-password`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`, `GET|PATCH /api/auth/preferences`, `GET /api/auth/sessions`, `POST /api/auth/sessions/<session_id>/revoke`, `POST /api/auth/sessions/revoke-others`
+- **Auth (`auth.py`):** `GET /api/auth/csrf-token`, `POST /api/auth/register` (OTP challenge), `POST /api/auth/verify-email`, `POST /api/auth/resend-otp`, `POST /api/auth/forgot-password`, `POST /api/auth/reset-password/validate`, `POST /api/auth/reset-password`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`, `GET|PATCH /api/auth/preferences`, `GET /api/auth/sessions`, `POST /api/auth/sessions/<session_id>/revoke`, `POST /api/auth/sessions/revoke-others`, `POST /api/auth/account/export-otp`, `POST /api/auth/account/export`, `GET /api/auth/account/deletion-summary`, `POST /api/auth/account/delete-otp`, `POST /api/auth/account/delete`
 - **Subjects (`subjects.py`):** `GET|POST /api/subjects`, `GET|PATCH|DELETE /api/subjects/<id>`
 - **Documents (`documents.py`):** `GET|POST /api/documents`, `GET|DELETE /api/documents/<id>`, `GET /api/documents/<id>/download`, `GET /api/documents/<id>/preview`
 - **Syllabus (`syllabus.py`):** `POST /api/syllabus/extract`, `POST /api/syllabus/analyze`, `GET /api/syllabus/analyses`, `GET|DELETE /api/syllabus/analyses/<id>`

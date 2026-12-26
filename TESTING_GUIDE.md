@@ -32,6 +32,12 @@ Health checks:
 - Backend: `GET http://127.0.0.1:5000/api/health` → `200 OK`
 - Frontend: `GET http://localhost:5173/` → `200 OK`
 
+Maintenance CLI (cleans up long-expired/revoked `auth_sessions` in bounded batches and retries any pending post-deletion file cleanups):
+```powershell
+Set-Location backend
+& "..\..\AI-Study-Pal-V2\backend\venv\Scripts\flask.exe" --app run.py cleanup-sessions
+```
+
 ## 3. Backend Tests (Pytest)
 
 Full suite (uses isolated in-memory SQLite; PostgreSQL integration tests skip unless isolated Postgres env var is set):
@@ -44,7 +50,7 @@ Pop-Location
 Targeted suites:
 ```powershell
 Push-Location backend
-& "..\..\AI-Study-Pal-V2\backend\venv\Scripts\pytest.exe" tests/test_evidence_intelligence.py tests/test_mastery_consistency.py tests/test_viva.py tests/test_revision.py -q
+& "..\..\AI-Study-Pal-V2\backend\venv\Scripts\pytest.exe" tests/test_evidence_intelligence.py tests/test_mastery_consistency.py tests/test_viva.py tests/test_revision.py tests/test_sessions.py tests/test_account_privacy.py -q
 Pop-Location
 ```
 

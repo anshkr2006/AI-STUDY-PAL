@@ -1,12 +1,29 @@
 # AI Study Pal V2 — Current Status
 
 > **Last Updated:** 2026-12-26  
-> **Active Branch:** `feature/active-session-management` (synchronized with `main`)  
-> **Latest Completed Phase:** **Phase 8H.5B — Active Sessions & Device Management (`9c5e2b7f31a8`)**  
-> **Alembic Head:** `9c5e2b7f31a8` (20 migrations; `auth_sessions` table, `37` tables total)  
-> **Backup & Migration Note:** Personal `ai_study_pal_v2` backed up (`Downloads\AI_Study_Pal_Database_Backup_20261226_125519`, isolated `pg_restore` + upgrade rehearsal verified) and upgraded to `9c5e2b7f31a8` (`17` users, `17` password hashes, `1` Google identity, `4/4` `study_documents` preserved). Legacy browser cookies without `auth_sid`/`auth_secret` require a one-time fresh sign-in.
+> **Active Branch:** `feature/account-privacy-management` (uncommitted, branched from `main` @ `6cb252d`)  
+> **Latest Completed Phase:** **Phase 8H.6A — Account Deletion, Data Export & Privacy Controls**  
+> **Alembic Head:** `9c5e2b7f31a8` (20 migrations; no schema changes required for Phase 8H.6; personal `ai_study_pal_v2` untouched at `9c5e2b7f31a8`)  
+> **Backup & Migration Note:** Personal `ai_study_pal_v2` was backed up (`Downloads\AI_Study_Pal_Database_Backup_20261226_125519`) and migrated to `9c5e2b7f31a8` in Phase 8H.5B. All Phase 8H.6 tests used isolated synthetic accounts and temporary storage.
 
-## 1. Latest Completed Work (Phase 8H.5 — Active Sessions & Device Management)
+## 1. Latest Completed Work (Phase 8H.6 — Account Deletion, Data Export & Privacy Controls)
+
+- **Backend Privacy, Export & Account Deletion (`services/account_privacy_service.py`, `routes/auth.py`):**
+  - Audited all 37 tables and storage paths (`document_path(user_id, stored_filename)`, legacy root `UPLOAD_FOLDER / stored_filename`, and `resolve_avatar_path`).
+  - Added `POST /api/auth/account/export-otp` (`PURPOSE_DATA_EXPORT_OTP = "data_export_otp"`) and `POST /api/auth/account/export` returning a sanitized ZIP (`manifest.json` schema `1.0`, JSON exports, original PDFs, avatar) with `Cache-Control: no-store, private`, immediate temp-ZIP cleanup, and zero sensitive auth fields (`password_hash`, `credential_digest`, `auth_secret`, `otp_hmac`, `token_digest`, `provider_subject`).
+  - Added `GET /api/auth/account/deletion-summary`, `POST /api/auth/account/delete-otp` (`PURPOSE_ACCOUNT_DELETE_OTP = "account_delete_otp"`), and `POST /api/auth/account/delete` requiring fresh password or purpose-scoped OTP/Google re-auth, explicit acknowledgement, and typing `DELETE`. Performs atomic leaf-to-root DB deletion (`with_for_update()` + `User` row delete check) before post-commit file deletion with `.pending-delete` quarantine and `retry_pending_privacy_deletions()`. Clears session & remember-me cookies.
+- **Frontend Data & Privacy, Danger Zone & Legal Pages (`DataPrivacyCard.jsx`, `DangerZoneCard.jsx`, `SettingsSection.jsx`, `PrivacyPolicyPage.jsx`, `TermsOfUsePage.jsx`, `App.jsx`, `LandingPage.jsx`, `SignupPage.jsx`, `api/client.js`, `AuthContext.jsx`):**
+  - Moved `external_ai_consent` out of Study Preferences into dedicated `DataPrivacyCard` (no duplication), with Download My Data modal and `/privacy` + `/terms` links.
+  - Added `DangerZoneCard` with 2-step accessible deletion modal (summary counts, Download My Data shortcut, fresh verification, `DELETE` confirmation, `/login` redirect with confirmation banner).
+  - Added public `/privacy` and `/terms` draft pages (clearly marked for operator review before public deployment) linked from landing footer, signup, and settings.
+- **Verification Results:**
+  - Backend `pytest -q`: **`222 passed, 9 skipped in 47.97s`** (`6/6` in `tests/test_account_privacy.py`, including durable crash-recovery journal & zero-external-AI mock verification; `9` skipped are opt-in PG tests when `STUDY_PAL_TEST_POSTGRES_URL` is unset).
+  - Disposable PG17 (`scripts/run-pg17-tests.ps1`): **`9 passed in 11.65s`** (including `test_postgres_account_export_and_deletion_isolation`).
+  - Frontend ESLint: **`0` errors**; Vitest: **`21/21` files (`87/87` tests, `14.20s`)**; Vite production build: **`1.85s`**.
+  - Playwright E2E (all 4 projects × all specs = `80` tests): **`76 initial passes + 4 successful reruns after selector correction`** (`80/80` passing across `desktop-dark`, `desktop-light`, `mobile-dark`, `mobile-light`).
+  - Visual evidence saved in `Downloads\AI_Study_Pal_Phase8H6A_Final_Privacy` (sanitized previews in `docs/images/data-privacy.png` and `docs/images/account-deletion-summary.png`).
+  - **Remaining Production Requirements:** Configure operator contact details and review draft copy on `/privacy` and `/terms` before public hosting; optionally schedule `flask --app run.py cleanup-sessions` for periodic stale-session and pending-file pruning.
+  - **Next Planned Focus:** Academic intelligence, question quality, learning accuracy, and AI evaluation.
 
 - **Server-Backed Sessions (`models/auth_security.py`, `migrations/versions/9c5e2b7f31a8_add_auth_sessions_table.py`, `services/session_service.py`, `app/__init__.py`, `routes/auth.py`, `services/auth_security_service.py`):**
   - Added `AuthSession` (`public_id`, `user_id` FK `ondelete="CASCADE"`, SHA-256 `credential_digest`, coarse `browser_name`/`os_name`/`device_category`, `auth_method`, `is_remembered`, UTC timestamps, throttled `last_activity_at`, `revoked_at`, `revocation_reason`) and reversible Alembic migration `9c5e2b7f31a8`.

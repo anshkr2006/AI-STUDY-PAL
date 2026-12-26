@@ -3,9 +3,9 @@
 > **Purpose:** Portable, self-contained technical handoff so any new AI coding assistant or developer can understand and continue **AI Study Pal V2** immediately without prior chat history.  
 > **Last Updated:** 2026-12-26  
 > **Repository:** `https://github.com/anshkr2006/AI-STUDY-PAL`  
-> **Active Local Branch:** `feature/active-session-management` (synchronized with `main`)  
+> **Active Local Branch:** `feature/account-privacy-management` (synchronized with `main`)  
 > **Latest Pushed Branch:** `main`  
-> **Current Alembic Head:** `9c5e2b7f31a8` (20 migrations total; verified on SQLite, disposable PostgreSQL 17.12, and personal `ai_study_pal_v2`, `37` tables)
+> **Current Alembic Head:** `9c5e2b7f31a8` (20 migrations total, 37 tables; verified on SQLite, disposable PostgreSQL 17.12, and personal `ai_study_pal_v2`)
 
 ---
 
@@ -18,7 +18,7 @@
 
 ## 2. Current Implemented Features
 
-- **Auth, Profile & Security:** Session cookie auth, CSRF (`X-CSRFToken`), strict `user_id` ownership checks (returns `404` for unowned resources), rate limiting, email OTP & password recovery (`6f9a2d4c81e3`), Google Identity Services (`7a3c9e5d10f2`), `/dashboard/settings` Profile & Account Settings (`8b4d1f6a20c9`: Pillow WebP avatar crop/EXIF-strip in `backend/instance/avatars/`, Unicode name editing, existing-email OTP verification, Change/Set Password with fresh verification for Google-only accounts, Google disconnect with `with_for_update()` last-login-method protection), server-backed **Active Sessions & Device Management** (`9c5e2b7f31a8`: `AuthSession` validation, remember-me revocation enforcement, `DevicesSessionsCard.jsx`, code-aware remote logout detection, `flask cleanup-sessions`), and private PDF storage (`backend/instance/uploads/`, Git-ignored).
+- **Auth, Profile, Sessions & Privacy:** Session cookie auth, CSRF (`X-CSRFToken`), strict `user_id` ownership checks (returns `404` for unowned resources), rate limiting, email OTP & password recovery (`6f9a2d4c81e3`), Google Identity Services (`7a3c9e5d10f2`), `/dashboard/settings` Profile & Account Settings (`8b4d1f6a20c9`: Pillow WebP avatar crop/EXIF-strip in `backend/instance/avatars/`, Unicode name editing, existing-email OTP verification, Change/Set Password with fresh verification for Google-only accounts, Google disconnect with `with_for_update()` last-login-method protection), server-backed **Active Sessions & Device Management** (`9c5e2b7f31a8`: `AuthSession` validation, remember-me revocation enforcement, `DevicesSessionsCard.jsx`, code-aware remote logout detection, `flask cleanup-sessions`), **Account Deletion, Data Export & Privacy Controls** (`account_privacy_service.py`: fresh-verified ZIP export, `DataPrivacyCard`, `DangerZoneCard`, durable `.pending-account-cleanup` crash recovery, public `/privacy` & `/terms` drafts), and private PDF storage (`backend/instance/uploads/`, Git-ignored).
 - **Subjects & Materials:** Subject CRUD, private PDF upload (PyMuPDF page-level extraction), category tagging (`notes`, `syllabus`, `pyq`), deformable SVG `TaffyUploadButton` with real XHR upload percentages.
 - **Syllabus Analyzer:** Line-boundary-preserving unit/topic extraction (keeps numeric terms like `8085`, `Excess-3`, `BCNF`, `RAID 5`, `4-bit adder`), editable topic lists, notes coverage gap analysis.
 - **PYQ Analyzer:** Multi-paper upload, question extraction, deduplication by `document_id`, either/or alternative handling, unknown marks preserved as `None`, repeat-group clustering.
