@@ -14,7 +14,9 @@ from app.services.nlp_service import (
     chunk_document_pages,
     compute_similarity_matrix,
     keyword_overlap_score,
+    tokenize_keywords,
 )
+from app.services.topic_matcher import score_topic_similarity
 
 # Evidence types that are valid as explanatory/answer grounding
 VALID_ANSWER_TYPES = frozenset({"explanatory_notes", "worked_example", "solved_question"})
@@ -70,9 +72,34 @@ _PROSE_CUE_RE = re.compile(
     r"inserts?|deletes?|visits?|selects?|replaces?|assigns?|measures?|converts?|produces?|"
     r"generates?|applies?|determines?|represents?|consists?|contains?|supports?|extends?|"
     r"enforces?|controls?|limits?|tracks?|detects?|resolves?|continues?|changes?|groups?|"
-    r"adds?|retains?|leaks?|offers?|translates?|follows?|minimizes?|organizes?|speeds?)\b",
+    r"adds?|retains?|leaks?|offers?|translates?|follows?|minimizes?|organizes?|speeds?|"
+    r"manages?|maximizes?|balances?|transmits?|connects?|measures?|equals?|"
+    r"providing|leaving|mapping|computing|solving|yielding|giving|showing|requiring)\b",
     re.IGNORECASE,
 )
+
+
+_MATH_EXPRESSION_RE = re.compile(
+    r"(?:[A-Za-z0-9_\)\]]\s*=\s*[A-Za-z0-9_\(\[\+\-\*/\^]|"
+    r"\b(?:det|lim|sum|int|log|ln|sqrt|O|Theta|Omega)\s*\(|"
+    r"->|=>|<=|>=|±|∑|∫|√|λ|α|β|θ)",
+)
+_TABLE_ROW_RE = re.compile(r"^[^|\n]+\|[^|\n]+\|[^|\n]+$")
+
+
+def _is_math_or_technical_expression(text: str) -> bool:
+    """Return True for valid equations, formulas, matrix/recurrence expressions, or table rows."""
+    s = (text or "").strip()
+    if len(s) < 16:
+        return False
+    # Reject bare numbers or isolated variable assignments like "x = 5" without context
+    if re.match(r"^[A-Za-z0-9_]+\s*=\s*[\d.\-]+$", s):
+        return False
+    if _TABLE_ROW_RE.match(s):
+        return True
+    if _MATH_EXPRESSION_RE.search(s) and len(s.split()) >= 3:
+        return True
+    return False
 
 
 def _has_explanatory_prose(text: str) -> bool:
@@ -102,11 +129,21 @@ def extract_solution_body(text: str) -> str | None:
 
 
 def is_usable_answer_sentence(sentence: str) -> bool:
-    """Return True only if a single sentence is declarative, explanatory, and answer-worthy."""
+    """Return True only if a single sentence is complete, declarative, and answer-worthy."""
     s = re.sub(r"\s+", " ", (sentence or "")).strip()
-    if len(s) < 24:
+    is_math_tech = _is_math_or_technical_expression(s)
+    if len(s) < (15 if is_math_tech else 24):
         return False
     if s.endswith("?"):
+        return False
+    # Reject demonstrably broken/clipped prose fragments lacking terminal punctuation.
+    # Pure math/table lines (e.g. "det(A - lambda * I) = 0", "A | B | C") are exempt,
+    # whereas long English prose sentences that merely mention a symbol inline (e.g. "X -> Y")
+    # must still end with sentence punctuation.
+    words = s.split()
+    lowercase_words = sum(1 for w in words if w[:1].islower())
+    is_prose_length = len(words) >= 8 and lowercase_words >= 4 and not _TABLE_ROW_RE.match(s)
+    if (not is_math_tech or is_prose_length) and not re.search(r"[.!][\"'\)\]]*\s*$", s):
         return False
     if _METADATA_LINE_RE.search(s):
         return False
@@ -121,8 +158,8 @@ def is_usable_answer_sentence(sentence: str) -> bool:
         return False
     if s.endswith(":") and len(s.split()) <= 8:
         return False
-    # Reject numbered topic list fragments with no declarative prose
-    if not _has_explanatory_prose(s):
+    # Reject numbered topic list fragments with no declarative prose or math/technical expression
+    if not (_has_explanatory_prose(s) or _is_math_or_technical_expression(s)):
         return False
     return True
 
@@ -183,14 +220,14 @@ def classify_passage(
     cat = (category or "").strip().lower()
     lines = [ln.strip() for ln in raw.splitlines() if ln.strip()]
     declarative_lines = strip_question_and_metadata_lines(raw)
-    declarative_joined = re.sub(r"\s+", " ", " ".join(declarative_lines)).strip()
-
-    # Check sentence-level usability of stripped text
-    usable_sents = [
-        s.strip()
-        for s in re.split(r"(?<=[.!?])\s+", declarative_joined)
-        if is_usable_answer_sentence(s)
-    ]
+    # Check sentence-level usability per line (prevents clipped lines without terminal
+    # punctuation from being glued onto the next complete sentence).
+    usable_sents: list[str] = []
+    for dl in declarative_lines:
+        for s in re.split(r"(?<=[.!?])\s+", dl):
+            s = s.strip()
+            if is_usable_answer_sentence(s):
+                usable_sents.append(s)
 
     # Strong exam/question signals even if filename is misleading!
     q_marker_count = sum(
@@ -255,8 +292,9 @@ def filter_topic_sentences(
     topic_name: str,
     *,
     max_sentences: int = 4,
-    min_kw: float = 0.08,
-    min_vec: float = 0.28,
+    min_kw: float = 0.12,
+    min_vec: float = 0.40,
+    section_matched: bool = False,
 ) -> list[str]:
     """Select only sentences relevant to topic_name (plus immediate anaphoric follow-ups).
 
@@ -280,6 +318,12 @@ def filter_topic_sentences(
         kw = keyword_overlap_score(topic_name, sent)
         combined = 0.45 * vec + 0.55 * kw
         scores.append((combined, kw, vec, idx))
+
+    if section_matched:
+        # Within a confirmed heading-matched section, keep all usable sentences in reading order
+        ranked = sorted(scores, key=lambda x: x[0], reverse=True)
+        chosen = sorted(item[3] for item in ranked[:max_sentences])
+        return [raw_sents[i] for i in chosen]
 
     relevant_idxs: set[int] = set()
     for _, kw, vec, idx in scores:
@@ -305,9 +349,73 @@ def filter_topic_sentences(
     return [raw_sents[i] for i in chosen]
 
 
-def _extract_best_sentences(clean_text: str, topic_name: str, max_sentences: int = 2) -> str:
-    selected = filter_topic_sentences(clean_text, topic_name, max_sentences=max_sentences)
+def _extract_best_sentences(
+    clean_text: str,
+    topic_name: str,
+    max_sentences: int = 2,
+    *,
+    section_matched: bool = False,
+) -> str:
+    selected = filter_topic_sentences(
+        clean_text,
+        topic_name,
+        max_sentences=max_sentences,
+        section_matched=section_matched,
+    )
     return " ".join(selected).strip()
+
+
+_GENERIC_HEADING_NOUNS = frozenset(
+    {
+        "algorithm", "algorithms", "theorem", "theorems", "protocol", "protocols",
+        "property", "properties", "condition", "conditions", "method", "methods",
+        "model", "models", "system", "systems", "structure", "structures",
+        "function", "functions", "equation", "equations", "formula", "formulas",
+        "problem", "problems", "example", "examples", "table", "analysis",
+        "theory", "theories", "principle", "principles", "type", "types",
+        "concept", "concepts", "law", "laws", "rule", "rules",
+    }
+)
+
+
+def _heading_matches_topic(topic_name: str, heading: str | None) -> tuple[str, float]:
+    """Classify a section heading against topic_name as 'match', 'conflict', or 'neutral'."""
+    if not heading:
+        return "neutral", 0.0
+    h_clean = re.sub(r"\(\s*(?:cont(?:inued|\.?)|part\s+\d+)\s*\)", "", heading, flags=re.IGNORECASE).strip(" :-")
+    # Strip generic prefix like "Worked Example:" when checking topic overlap
+    h_core = re.sub(r"^(?:worked\s+example|example|table|note)\s*:\s*", "", h_clean, flags=re.IGNORECASE).strip()
+    if not h_core or len(tokenize_keywords(h_core)) == 0:
+        return "neutral", 0.0
+
+    # Strip possessive "'s" before tokenizing so "Newton's" == "Newton" and "Ohm's" == "Ohm"
+    t_for_tok = re.sub(r"'s\b", "", topic_name, flags=re.IGNORECASE)
+    h_for_tok = re.sub(r"'s\b", "", h_core, flags=re.IGNORECASE)
+
+    t_norm = re.sub(r"[^a-z0-9]+", " ", t_for_tok.lower()).strip()
+    h_norm = re.sub(r"[^a-z0-9]+", " ", h_for_tok.lower()).strip()
+    if t_norm == h_norm or (len(h_norm) >= 3 and h_norm in t_norm) or (len(t_norm) >= 3 and t_norm in h_norm):
+        return "match", 1.0
+
+    # Contextual generic-noun guard: headings sharing only generic category terms (Law, Theory,
+    # Method, Principle, Rule, Model, System, Equation, Algorithm, Theorem) without any
+    # distinguishing topic token must not match each other.
+    t_specific = tokenize_keywords(t_for_tok) - _GENERIC_HEADING_NOUNS
+    h_specific = tokenize_keywords(h_for_tok) - _GENERIC_HEADING_NOUNS
+    if t_specific and h_specific and not (t_specific & h_specific):
+        if heading.lower().startswith(("worked example", "example", "table")):
+            return "neutral", 0.0
+        return "conflict", 0.0
+
+    kw_fwd = keyword_overlap_score(t_for_tok, h_for_tok)
+    kw_rev = keyword_overlap_score(h_for_tok, t_for_tok)
+    sim = score_topic_similarity(t_for_tok, h_for_tok)
+    best = max(kw_fwd, kw_rev, sim)
+    if best >= 0.45:
+        return "match", best
+    if heading.lower().startswith(("worked example", "example", "table")):
+        return "neutral", best
+    return "conflict", best
 
 
 def _extract_heading_section_sentences(
@@ -350,13 +458,8 @@ def _extract_heading_section_sentences(
                 h_norm = re.sub(r"[^a-z0-9]+", " ", ln.rstrip(":").lower()).strip()
                 if in_section and collected:
                     break
-                # Match heading when topic overlaps strongly (e.g. "Normalization:" or "Deadlocks")
-                if h_norm and (
-                    h_norm == t_norm
-                    or t_norm in h_norm
-                    or h_norm in t_norm
-                    or keyword_overlap_score(topic_name, ln) >= 0.50
-                ):
+                # Match heading using generalized heading matcher (rejects generic-noun-only collisions)
+                if _heading_matches_topic(topic_name, ln.rstrip(":"))[0] == "match":
                     in_section = True
                     continue
                 in_section = False
@@ -411,12 +514,13 @@ def select_explanatory_evidence(
         if t and c:
             cat_by_doc[t] = c
 
-    chunks = chunk_document_pages(document_pages, chunk_size=750, overlap=100)
+    chunks = chunk_document_pages(document_pages, chunk_size=750, overlap=100, clean_content=True, merge_cross_page=True)
     if not chunks:
         return []
 
-    # Classify each chunk by actual content first
-    candidates: list[tuple[object, dict[str, object]]] = []
+    # Classify each chunk by actual content first & evaluate heading-to-topic alignment
+    candidates: list[tuple[object, dict[str, object], str, float]] = []
+    has_heading_match = False
     for chunk in chunks:
         cat = cat_by_doc.get(chunk.document_title, "")
         info = classify_passage(chunk.text, category=cat, document_title=chunk.document_title)
@@ -425,12 +529,15 @@ def select_explanatory_evidence(
         clean_text = str(info["clean_text"])
         if not clean_text:
             continue
-        candidates.append((chunk, info))
+        h_status, h_score = _heading_matches_topic(topic_name, getattr(chunk, "section_heading", None))
+        if h_status == "match":
+            has_heading_match = True
+        candidates.append((chunk, info, h_status, h_score))
 
     if not candidates:
         return []
 
-    texts = [str(info["clean_text"]) for _, info in candidates]
+    texts = [str(info["clean_text"]) for _, info, _, _ in candidates]
     sim_matrix, _ = compute_similarity_matrix([topic_name], texts)
 
     # Type priority bonus favors explanatory lecture notes & worked examples over solved PYQs
@@ -441,19 +548,38 @@ def select_explanatory_evidence(
     }
 
     scored_results: list[dict[str, object]] = []
-    for idx, (chunk, info) in enumerate(candidates):
+    for idx, (chunk, info, h_status, h_score) in enumerate(candidates):
         clean_text = str(info["clean_text"])
         vec = float(sim_matrix[0, idx]) if sim_matrix.size else 0.0
         kw = keyword_overlap_score(topic_name, clean_text)
+
+        # Strict heading-scoped isolation:
+        # 1. If matching sections exist, never pull from conflicting topic sections.
+        # 2. Even without a matching heading, reject a conflicting topic section unless
+        #    the body itself strongly discusses topic_name (kw >= 0.50).
+        if h_status == "conflict":
+            if has_heading_match or kw < 0.75:
+                continue
+
         raw_rel = 0.50 * vec + 0.50 * kw
+        if h_status == "match":
+            raw_rel = max(raw_rel, 0.35 + 0.30 * h_score)
         if raw_rel < min_relevance:
             continue
         ev_type = str(info["evidence_type"])
+        sec_heading = getattr(chunk, "section_heading", None)
+        is_table_section = bool(sec_heading and sec_heading.lower().startswith("table"))
+        evidence_role = "supporting_comparative" if is_table_section else "direct_explanatory"
         cat = cat_by_doc.get(chunk.document_title, "")
-        # Slight bonus when document is explicitly categorized as notes
         cat_bonus = 0.06 if cat == "notes" else 0.0
-        total_score = raw_rel + priority_bonus.get(ev_type, 0.0) + cat_bonus
-        excerpt = _extract_best_sentences(clean_text, topic_name, max_sentences=max_sentences)
+        heading_bonus = 0.18 if h_status == "match" else (-0.08 if is_table_section else 0.0)
+        total_score = raw_rel + priority_bonus.get(ev_type, 0.0) + cat_bonus + heading_bonus
+        excerpt = _extract_best_sentences(
+            clean_text,
+            topic_name,
+            max_sentences=max_sentences,
+            section_matched=(h_status == "match"),
+        )
         if not excerpt:
             continue
         scored_results.append(
@@ -461,13 +587,21 @@ def select_explanatory_evidence(
                 "document_id": chunk.document_id,
                 "document_title": chunk.document_title,
                 "page_number": chunk.page_number,
+                "page_end": getattr(chunk, "page_end", None) or chunk.page_number,
+                "source_pages": list(getattr(chunk, "source_pages", ()) or (chunk.page_number,)),
+                "section_heading": sec_heading,
                 "category": cat or "unknown",
                 "evidence_type": ev_type,
+                "evidence_role": evidence_role,
                 "score": round(total_score, 4),
                 "relevance": round(raw_rel, 4),
                 "excerpt": excerpt,
                 "clean_text": excerpt,
-                "section_matched": False,
+                "cleaned_excerpt": excerpt,
+                "original_excerpt": getattr(chunk, "raw_excerpt", "") or excerpt,
+                "char_start": getattr(chunk, "char_start", 0),
+                "char_end": getattr(chunk, "char_end", 0),
+                "section_matched": (h_status == "match"),
             }
         )
 

@@ -216,12 +216,19 @@ def extract_syllabus_units_and_topics(
 
 @dataclass
 class TextChunk:
-    """Represents a chunk of text from a specific document and page."""
+    """Represents a structure-aware chunk of text from a specific document and page(s)."""
 
     document_id: int
     document_title: str
     page_number: int
     text: str
+    section_heading: str | None = None
+    page_end: int | None = None
+    source_pages: tuple[int, ...] = ()
+    raw_excerpt: str = ""
+    char_start: int = 0
+    char_end: int = 0
+    page_spans: tuple[tuple[int, int, int], ...] = ()
 
 
 _ACADEMIC_ALIAS_PAIRS: tuple[tuple[str, str], ...] = (
@@ -373,34 +380,247 @@ def keyword_overlap_score(query: str, target: str) -> float:
     return min(1.0, base_score)
 
 
+_ABBREV_PROTECT_RE = re.compile(
+    r"\b(?:e\.g|i\.e|dr|prof|mr|mrs|ms|vs|etc|fig|eq|no|approx|est)\.",
+    re.IGNORECASE,
+)
+
+
+def _split_sentences_safe(text: str) -> list[str]:
+    """Split text into sentences without breaking decimals, abbreviations, or equations."""
+    if not text:
+        return []
+    # Temporarily guard abbreviations and decimal points
+    protected = _ABBREV_PROTECT_RE.sub(lambda m: m.group(0).replace(".", "<DOT>"), text)
+    protected = re.sub(r"(?<=\d)\.(?=\d)", "<DOT>", protected)
+    parts: list[str] = []
+    for line in protected.splitlines():
+        ln = line.strip()
+        if not ln:
+            continue
+        for sent in re.split(r"(?<=[.!?])\s+", ln):
+            restored = sent.replace("<DOT>", ".").strip()
+            if restored:
+                parts.append(restored)
+    return parts
+
+
+def _pack_units_with_overlap(units: list[str], chunk_size: int, overlap: int) -> list[str]:
+    """Pack atomic text units (paragraphs/sentences/words) up to chunk_size with sentence overlap."""
+    if not units:
+        return []
+    chunks: list[str] = []
+    current: list[str] = []
+    current_len = 0
+
+    for unit in units:
+        u = unit.strip()
+        if not u:
+            continue
+        sep = 1 if current else 0
+        if current and current_len + sep + len(u) > chunk_size:
+            chunks.append(" ".join(current).strip())
+            # Build sentence-aware overlap from the tail of current
+            ov_units: list[str] = []
+            ov_len = 0
+            for prev_u in reversed(current):
+                if ov_len + len(prev_u) > overlap and ov_units:
+                    break
+                ov_units.insert(0, prev_u)
+                ov_len += len(prev_u) + 1
+                if ov_len >= overlap:
+                    break
+            # Ensure overlap doesn't block progress if unit + overlap > chunk_size
+            while ov_units and (sum(len(x) + 1 for x in ov_units) + len(u) > chunk_size):
+                ov_units.pop(0)
+            current = ov_units
+            current_len = sum(len(x) for x in current) + max(0, len(current) - 1)
+            sep = 1 if current else 0
+
+        current.append(u)
+        current_len += sep + len(u)
+
+    if current:
+        chunks.append(" ".join(current).strip())
+    return chunks
+
+
+def _split_section_text(body: str, chunk_size: int, overlap: int) -> list[str]:
+    """Split a section body respecting paragraph -> sentence -> line -> word boundaries."""
+    cleaned = (body or "").strip()
+    if not cleaned:
+        return []
+    if len(cleaned) <= chunk_size:
+        return [cleaned]
+
+    # Break oversized paragraphs into sentences, and oversized sentences into words
+    atomic_units: list[str] = []
+    for para in re.split(r"\n\s*\n+", cleaned):
+        p = para.strip()
+        if not p:
+            continue
+        if len(p) <= chunk_size:
+            atomic_units.append(p)
+            continue
+        for sent in _split_sentences_safe(p):
+            if len(sent) <= chunk_size:
+                atomic_units.append(sent)
+            else:
+                # Bounded word-level fallback for extraordinarily long sentences/lines
+                words = sent.split()
+                buf: list[str] = []
+                buf_len = 0
+                for w in words:
+                    if buf and buf_len + 1 + len(w) > chunk_size:
+                        atomic_units.append(" ".join(buf))
+                        buf = [w]
+                        buf_len = len(w)
+                    else:
+                        buf.append(w)
+                        buf_len += (1 if buf_len else 0) + len(w)
+                if buf:
+                    atomic_units.append(" ".join(buf))
+
+    return _pack_units_with_overlap(atomic_units, chunk_size=chunk_size, overlap=overlap)
+
+
 def chunk_document_pages(
     pages: Sequence[dict[str, object]],
     chunk_size: int = 750,
     overlap: int = 120,
+    *,
+    clean_content: bool = True,
+    merge_cross_page: bool = True,
 ) -> list[TextChunk]:
-    """Split document pages into overlapping chunks while preserving page numbers."""
+    """Split document pages into section-isolated, sentence-aware chunks with page provenance."""
+    from app.services.content_cleaner import clean_document_pages, split_into_sections
+
+    if not pages:
+        return []
+
+    processed_pages = clean_document_pages(pages) if clean_content else [dict(p) for p in pages]
+
+    # Group strictly by (user_id, document_id) so different users/documents never merge
+    by_doc: dict[tuple[object, int], list[dict[str, object]]] = {}
+    for p in processed_pages:
+        doc_id = int(p["document_id"])
+        user_key = p.get("user_id")
+        by_doc.setdefault((user_key, doc_id), []).append(p)
+
     chunks: list[TextChunk] = []
-    for page in pages:
-        text = str(page.get("text_content") or "").strip()
-        if not text:
-            continue
-        doc_id = int(page["document_id"])
-        doc_title = str(page.get("document_title") or "Document")
-        page_num = int(page["page_number"])
+    for (_user_key, doc_id), doc_pages in by_doc.items():
+        doc_pages.sort(key=lambda item: int(item.get("page_number") or 1))
+        section_stream: list[dict[str, object]] = []
 
-        if len(text) <= chunk_size:
-            chunks.append(TextChunk(doc_id, doc_title, page_num, text))
-            continue
+        for page in doc_pages:
+            text = str(page.get("cleaned_text") if clean_content else page.get("text_content") or "").strip()
+            raw_text = str(page.get("raw_text") or page.get("text_content") or "").strip()
+            if not text:
+                continue
+            doc_title = str(page.get("document_title") or "Document")
+            page_num = int(page.get("page_number") or 1)
 
-        start = 0
-        while start < len(text):
-            end = min(len(text), start + chunk_size)
-            chunk_text = text[start:end].strip()
-            if chunk_text:
-                chunks.append(TextChunk(doc_id, doc_title, page_num, chunk_text))
-            if end >= len(text):
-                break
-            start = max(0, end - overlap)
+            sections = split_into_sections(text)
+            if not sections:
+                sections = [{"heading": None, "is_continued": False, "body": text}]
+
+            for s_idx, sec in enumerate(sections):
+                sec_body = str(sec.get("body") or "").strip()
+                sec_heading = sec.get("heading")
+                if not sec_body:
+                    continue
+
+                # Merge across adjacent page boundary ONLY when there is genuine continuation evidence:
+                # previous page ended mid-sentence (no terminal .!?), OR next page starts lowercase.
+                prev_body = str(section_stream[-1]["body"]) if section_stream else ""
+                is_genuine_continuation = bool(
+                    prev_body
+                    and (
+                        not prev_body.rstrip().endswith((".", "!", "?"))
+                        or sec_body[:1].islower()
+                    )
+                )
+                if (
+                    merge_cross_page
+                    and is_genuine_continuation
+                    and s_idx == 0
+                    and section_stream
+                    and section_stream[-1]["page_end"] == page_num - 1
+                    and sec_heading is None
+                ):
+                    prev = section_stream[-1]
+                    joiner = " " if not prev_body.endswith((".", "!", "?")) else "\n"
+                    prev["body"] = f"{prev_body}{joiner}{sec_body}".strip()
+                    prev["page_end"] = page_num
+                    prev["source_pages"] = tuple(list(prev["source_pages"]) + [page_num])
+                    prev["raw_text"] = f"{prev['raw_text']}\n{raw_text}".strip()
+                    prev["page_texts"][page_num] = raw_text
+                    continue
+
+                section_stream.append(
+                    {
+                        "document_id": doc_id,
+                        "document_title": doc_title,
+                        "heading": sec_heading,
+                        "body": sec_body,
+                        "page_start": page_num,
+                        "page_end": page_num,
+                        "source_pages": (page_num,),
+                        "raw_text": raw_text,
+                        "page_texts": {page_num: raw_text},
+                    }
+                )
+
+        for sec in section_stream:
+            sec_heading = sec["heading"]
+            sec_body = str(sec["body"])
+            page_start = int(sec["page_start"])
+            page_end = int(sec["page_end"])
+            source_pages = tuple(int(x) for x in sec["source_pages"])
+            raw_text = str(sec["raw_text"])
+
+            prefix = f"{sec_heading}:\n" if sec_heading else ""
+            effective_budget = max(200, chunk_size - len(prefix))
+            pieces = _split_section_text(sec_body, chunk_size=effective_budget, overlap=overlap)
+            cursor = 0
+            for piece in pieces:
+                full_piece = f"{prefix}{piece}".strip()
+                pos = raw_text.find(piece[:40], cursor) if len(piece) >= 12 else -1
+                c_start = pos if pos >= 0 else cursor
+                tail_anchor = piece[-30:].strip()
+                end_pos = raw_text.find(tail_anchor, c_start) if len(tail_anchor) >= 12 else -1
+                c_end = (end_pos + len(tail_anchor)) if end_pos >= 0 else min(len(raw_text), c_start + len(piece))
+                cursor = max(cursor, c_end)
+                bounded_raw = raw_text[c_start:min(len(raw_text), c_end)].strip()
+                page_texts: dict[int, str] = sec["page_texts"]  # type: ignore[assignment]
+                spans: list[tuple[int, int, int]] = []
+                for sp_num in source_pages:
+                    ptxt = page_texts.get(sp_num, "")
+                    if not ptxt:
+                        continue
+                    if len(source_pages) == 1:
+                        spans.append((sp_num, c_start, c_end))
+                    else:
+                        # Per-page span lookup for merged cross-page sections
+                        anchor_head = piece[:30].strip()
+                        p_pos = ptxt.find(anchor_head) if anchor_head in ptxt else 0
+                        p_end = min(len(ptxt), p_pos + len(piece))
+                        spans.append((sp_num, max(0, p_pos), p_end))
+                chunks.append(
+                    TextChunk(
+                        document_id=doc_id,
+                        document_title=str(sec["document_title"]),
+                        page_number=page_start,
+                        text=full_piece,
+                        section_heading=str(sec_heading) if sec_heading else None,
+                        page_end=page_end,
+                        source_pages=source_pages,
+                        raw_excerpt=bounded_raw or full_piece,
+                        char_start=c_start,
+                        char_end=c_end,
+                        page_spans=tuple(spans),
+                    )
+                )
 
     return chunks
 
