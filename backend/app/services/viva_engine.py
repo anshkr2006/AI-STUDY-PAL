@@ -340,8 +340,17 @@ def evaluate_viva_answer(
     student_answer: str,
     reference_answer: str,
     topic_name: str,
+    question_text: str | None = None,
 ) -> dict[str, object]:
-    """Evaluate a student's viva answer against the grounded reference answer."""
+    """Delegate Viva answer evaluation to the single shared academic evaluator."""
+    from app.services.academic_answer_evaluator import evaluate_academic_answer
+
+    return evaluate_academic_answer(
+        student_answer=student_answer,
+        reference_answer=reference_answer,
+        topic_name=topic_name,
+        question_text=question_text,
+    )
     cleaned = student_answer.strip()
     if len(cleaned) < 8:
         return {

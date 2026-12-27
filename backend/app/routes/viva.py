@@ -12,8 +12,8 @@ from app.models.subject import Subject
 from app.models.syllabus_analysis import SyllabusAnalysis, SyllabusTopic
 from app.models.viva import VivaSession, VivaTurn
 from app.services.topic_matcher import resolve_topic_name
+from app.services.academic_answer_evaluator import evaluate_academic_answer
 from app.services.viva_engine import (
-    evaluate_viva_answer,
     evaluate_viva_with_gemini,
     generate_viva_question,
 )
@@ -174,10 +174,11 @@ def submit_viva_answer(session_id: int):
             + (f" Ideal answer: {gemini_eval['ideal_answer']}" if gemini_eval.get("ideal_answer") else ""),
         }
     else:
-        eval_result = evaluate_viva_answer(
+        eval_result = evaluate_academic_answer(
             student_answer=answer,
             reference_answer=current_turn.reference_answer,
             topic_name=session.topic_name,
+            question_text=current_turn.question_text,
         )
     current_turn.student_answer = answer
     current_turn.score = eval_result["score"]
