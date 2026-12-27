@@ -40,7 +40,7 @@ Set-Location backend
 
 ## 3. Backend Tests (Pytest)
 
-Full suite (uses isolated in-memory SQLite; PostgreSQL integration tests skip unless isolated Postgres env var is set):
+Full suite (uses isolated in-memory SQLite; PostgreSQL integration tests skip unless isolated Postgres env var is set; includes Phase 8I.2 `test_phase8i2_content_grounding.py` and Phase 8I.3 `test_phase8i3_question_generation.py`):
 ```powershell
 Push-Location backend
 & "..\..\AI-Study-Pal-V2\backend\venv\Scripts\pytest.exe" -q

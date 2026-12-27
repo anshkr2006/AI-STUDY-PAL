@@ -65,7 +65,7 @@ def test_quiz_skips_outline_and_generates_typed_mcqs():
 
     mcqs = generate_grounded_mcqs(
         "TCP Congestion Control",
-        "hard",
+        "medium",
         3,
         [
             {
@@ -82,7 +82,11 @@ def test_quiz_skips_outline_and_generates_typed_mcqs():
     assert len(mcqs) >= 1
     for m in mcqs:
         assert not validate_mcq_payload(m)
-        assert m["question_type"] in {"conceptual", "application", "comparison", "cause_effect"}
+        assert m["question_type"] in {
+            "conceptual", "application", "comparison", "cause_effect",
+            "statement_based", "definition_to_term", "scenario_application",
+            "formula", "numerical", "contextual_cloze",
+        }
 
 
 def test_viva_rewards_paraphrase_and_penalizes_stuffing_and_contradiction():

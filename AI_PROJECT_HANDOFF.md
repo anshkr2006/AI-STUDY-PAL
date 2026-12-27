@@ -1,10 +1,10 @@
 # AI Study Pal V2 — Consolidated Project Handoff
 
 > **Purpose:** Portable, self-contained technical handoff so any new AI coding assistant or developer can understand and continue **AI Study Pal V2** immediately without prior chat history.  
-> **Last Updated:** 2026-12-26  
+> **Last Updated:** 2026-12-27  
 > **Repository:** `https://github.com/anshkr2006/AI-STUDY-PAL`  
-> **Active Local Branch:** `feature/account-privacy-management` (synchronized with `main`)  
-> **Latest Pushed Branch:** `main`  
+> **Active Local Branch:** `feature/academic-content-grounding` (checkpointed from `main` @ `58413a8`)  
+> **Latest Pushed Branch:** `feature/academic-content-grounding`  
 > **Current Alembic Head:** `9c5e2b7f31a8` (20 migrations total, 37 tables; verified on SQLite, disposable PostgreSQL 17.12, and personal `ai_study_pal_v2`)
 
 ---
@@ -76,9 +76,14 @@ AI-Study-Pal-V2-glass-v4/
 
 | Service | Responsibility |
 |---|---|
-| `nlp_service.py` | Line-boundary-preserving syllabus unit/topic extraction, chunking, TF-IDF similarity |
-| `evidence_selector.py` | Content-aware passage ranking + conservative heading-section inheritance |
-| `academic_answer_evaluator.py` | Shared semantic answer evaluator (intent, synonyms, entity-property swap, antonyms, prose vs stuffing) |
+| `nlp_service.py` | Line-boundary-preserving syllabus unit/topic extraction, cross-page merging, sentence-safe chunking, TF-IDF similarity |
+| `content_cleaner.py` | Academic PDF noise/header/footer cleaning and sentence integrity repair (Phase 8I.2/8I.2A) |
+| `evidence_selector.py` | Content-aware passage ranking, strict topic isolation (`topic_matches_text`), conservative heading-section inheritance |
+| `academic_fact_extractor.py` | Grounded subject-predicate/definition/comparison fact extraction from verified excerpts (Phase 8I.3) |
+| `distractor_engine.py` | Concept-coherent, length-balanced MCQ distractor generation and quality filtering (Phase 8I.3/8I.3A) |
+| `numerical_question_engine.py` | Deterministic numerical/formula MCQ generation from extracted quantitative facts (Phase 8I.3) |
+| `academic_answer_evaluator.py` | Unified Viva & Mock semantic evaluator (intent, synonyms, earliest-entity clause attribution, cross-entity swap, antonyms, self-contradiction guard) |
+| `math_answer_evaluator.py` | Deterministic numeric, fraction, unit-conversion, unordered set, formula, and symbolic polynomial grading (Phase 8I.4/8I.4A) |
 | `mock_exam_engine.py` | Mock exam assembly, shortfall guard, server-authoritative UTC timer, grading & idempotent Mistake sync |
 | `topic_matcher.py` | Canonical syllabus topic matching and similarity scoring |
 | `weakness_engine.py` | Single authoritative `classify_mastery_status()` (`MIN_QUESTIONS_FOR_STRONG = 3`) |
@@ -145,13 +150,13 @@ AI-Study-Pal-V2-glass-v4/
 - Only **wrong objective MCQs** from submitted/expired mock exams sync idempotently into Mistake Notebook; uncertain offline descriptive grades are **never** auto-logged as confirmed mistakes, and abandoned exams never affect mastery.
 - Never read, print, or commit `backend/.env`, `backend/instance/uploads/`, or database dumps.
 
-## 10. Verified Test Results (Phase 8F.5 Finalization)
+## 10. Verified Test Results (Phase 8I.4A Mid-Development Checkpoint)
 
-- **Backend pytest (`pytest -q`):** `174 passed, 6 skipped in 74.60s` (`23/23` readiness tests incl. adaptive Scenarios A–F; PostgreSQL integration skipped with `STUDY_PAL_TEST_POSTGRES_URL` unset)
-- **9-Subject Academic Evaluator Benchmark (`Phase 8E.3`):** `54` core + `4` targeted (`58` evaluated cases) — **`0` ordering violations, `0` contradiction false positives/negatives**
-- **Isolated PostgreSQL 17.12 (`Phase 8E.3`):** **`6 passed in 5.85s`** (not re-run in Phase 8F.5)
-- **Frontend ESLint / Vitest / Build:** `0` errors / `14/14` (`53/53`, `7.19s`) / `905ms`
-- **Complete Playwright E2E (all 10 specs × 4 projects = 44 tests):** **`44 passed (8.1m)`** (`desktop-dark`, `desktop-light`, `mobile-dark`, `mobile-light`)
+- **Backend pytest (`pytest -q`):** **`244 passed, 9 skipped`** in `87.31s` (`9` skipped are opt-in PostgreSQL integration tests when `STUDY_PAL_TEST_POSTGRES_URL` is unset).
+- **Phase 8I.4A 102-Case Answer Evaluation Benchmark:**
+  - **ONNX MiniLM-L6-v2:** **`98/102` (`96.1%`)** in expected band (`MAE = 0.038`, **`0` FP**, **`0` FN**, `18/18` math, `0/102` Viva/Mock divergences).
+  - **Forced TF-IDF fallback:** **`97/102` (`95.1%`)** in expected band (`MAE = 0.072`, **`0` FP**, **`0` FN**, `18/18` math, `0/102` Viva/Mock divergences).
+- **Phase 8I.4A Fresh 32-Case Holdout:** ONNX **`30/32` (`93.8%`, `4/4` partial, `6/6` math)**; Forced TF-IDF **`28/32` (`87.5%`, `4/4` partial, `6/6` math)**; exact-reference `missing_concepts == []` validation: **`24/24` (`100%`)**.
 
 ## 11. Windows Development & Testing Commands
 
@@ -170,8 +175,8 @@ Push-Location frontend; npx playwright test; Pop-Location
 
 ## 12. Remaining Limitations & Next Step
 
-- **Personal DB migrations pending:** `3c9f1a8d42e7` (Phase 8B), `4d7e2b9a15c8` (Phase 8C), and `5e8f3c1b29d4` (Phase 8E) have **not** been applied to `ai_study_pal_v2`.
-- **Offline heuristics:** `academic_answer_evaluator.py` is deterministic and conservative; it is not a substitute for human or consented LLM grading on complex multi-step derivations.
+- **Evaluation Edge Cases (`REMAINING_FAILURES.csv`):** Brief partial definitions can still score slightly above narrow partial bands (`[20]` BCNF `8.1`, `[36]` Binary Search `8.8`, `[76]` ARP `7.2`); TF-IDF fallback under-scores lexical-gap paraphrases (`[84]` `6.6`, `[86]` `2.1`, `[97]` `5.8`, `[H09]` `5.7`, `[H21]` `2.4`); holdout `[H02]` (`RISC vs CISC` acronym-expanded paraphrase) and `[H06]` (`LL(1) vs LR(1)` swap with few exclusive tokens) remain out-of-band.
+- **Offline heuristics:** `academic_answer_evaluator.py` is deterministic and conservative; it is not a substitute for human or consented LLM grading on complex multi-step proofs.
 - **No background scheduler:** Expired mock exam attempts finalize lazily and idempotently on subsequent read/write access using server UTC timestamps.
 - **Internal choices (`OR`):** Detected and reported in `analyze_university_pattern()`; automatic optional-choice branching during exam execution is not yet simulated.
-- **Next planned step:** Phase 8G.2 / 8G.3 — Verified `pg_dump` backup and sequential migration application (`3c9f1a8d42e7` -> `4d7e2b9a15c8` -> `5e8f3c1b29d4`) only after explicit user confirmation.
+- **Next planned step:** **Phase 8I.5 — Adaptive Learning and Genuine Mastery** (`distinct_question_ids` guard, trajectory-aware difficulty progression, and PYQ/Syllabus precision).

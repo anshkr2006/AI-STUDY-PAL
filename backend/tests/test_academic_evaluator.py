@@ -104,6 +104,6 @@ def test_valid_list_intent_and_valid_negation_and_numeric_cases():
     assert fa_bad["contradiction_detected"] is True
     assert fa_bad["score"] <= 3.5
 
-    # Insufficient evidence / too brief abstains cleanly
+    # Insufficient evidence / too brief receives 0.0 (no artificial 1.0 floor)
     brief = evaluate_academic_answer("Yes", fa_ref, "Full Adder", "Explain carry.")
-    assert brief["score"] == 1.0
+    assert brief["score"] == 0.0

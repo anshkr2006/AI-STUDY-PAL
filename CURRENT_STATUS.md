@@ -1,10 +1,21 @@
 # AI Study Pal V2 — Current Status
 
-> **Last Updated:** 2026-12-26  
-> **Active Branch:** `feature/account-privacy-management` (uncommitted, branched from `main` @ `6cb252d`)  
-> **Latest Completed Phase:** **Phase 8H.6A — Account Deletion, Data Export & Privacy Controls**  
-> **Alembic Head:** `9c5e2b7f31a8` (20 migrations; no schema changes required for Phase 8H.6; personal `ai_study_pal_v2` untouched at `9c5e2b7f31a8`)  
-> **Backup & Migration Note:** Personal `ai_study_pal_v2` was backed up (`Downloads\AI_Study_Pal_Database_Backup_20261226_125519`) and migrated to `9c5e2b7f31a8` in Phase 8H.5B. All Phase 8H.6 tests used isolated synthetic accounts and temporary storage.
+> **Last Updated:** 2026-12-27  
+> **Active Branch:** `feature/academic-content-grounding` (checkpointed from `main` @ `58413a8`)  
+> **Latest Completed Phase:** **Phase 8I.4A — Answer Evaluation Accuracy Corrections** (Phase 8I.2–8I.4A checkpoint)  
+> **Alembic Head:** `9c5e2b7f31a8` (20 migrations; no schema changes in Phase 8I.1–8I.4A; personal `ai_study_pal_v2` untouched at `9c5e2b7f31a8`)  
+> **Backup & Migration Note:** Personal `ai_study_pal_v2` was backed up (`Downloads\AI_Study_Pal_Database_Backup_20261226_125519`) and migrated to `9c5e2b7f31a8` in Phase 8H.5B. All Phase 8I.1–8I.4A work used isolated synthetic documents and temporary SQLite storage.
+
+## 0. Latest Completed Work (Phase 8I.4A — Answer Evaluation Accuracy Corrections)
+
+- **Contradiction & Entity-Relationship Verification (`academic_answer_evaluator.py`):** Added `_extract_known_entities` for non-uppercase/multi-word compared entities (`Compare X and Y` / `X vs Y`) and non-word boundary matching (`LL(1)`, `LR(1)`); fixed earliest-entity clause attribution (`TCP` vs `SYN-ACK`); expanded `_ANTONYM_PAIRS` (`at least`/`at most`, `fixed`/`variable`, `minimum`/`maximum`, `greater than`/`less than`, `required`/`prohibited`, `ignores`/`ensures`, `never zero`/`equals zero`, `release`/`absorb`, `even`/`odd`); added self-contradiction & dual-antonym order guards; expanded `_NEG_RE` (`\bno\s+[a-z]{3,}`) and `_REAL_VERB_RE`.
+- **Fair Paraphrase, Rubric, Math & Feedback Fixes (`academic_answer_evaluator.py`, `math_answer_evaluator.py`):** Preserved multi-word list items (`"hold and wait"`); tuned neural paraphrase floor (`vec_sim >= 0.52 and concept_recall >= 0.18`); reduced unordered set extra-wrong penalty (`0.15`), generalized unordered set handling to `roots`/`solutions`, and added symbolic polynomial/expression comparison (`3x^2 + 4` vs `x^2 + 4`); cleared `missing_concepts = []` when `score_10 >= 9.5`.
+- **Verification Results:**
+  - Full backend `pytest -q`: **`244 passed, 9 skipped in 87.31s`** (`test_evidence_intelligence.py` `17/17`, `test_phase8i4_answer_evaluation.py` `6/6`, `test_academic_evaluator.py`, `test_viva.py`, `test_mock_exams.py`).
+  - Phase 8I.4A Unchanged 102-Case Benchmark (`Downloads\AI_Study_Pal_Phase8I4A_Final_Evaluation\FINAL_EVALUATION_REPORT.md`): ONNX **`98/102` (`96.1%`, MAE `0.038`, `0` FP, `0` FN, `18/18` math, `0` Viva/Mock divergences)**; TF-IDF **`97/102` (`95.1%`, MAE `0.072`, `0` FP, `0` FN, `18/18` math)**.
+  - Fresh 32-Case Holdout: ONNX **`30/32` (`93.8%`, `4/4` partial, `6/6` math)**; TF-IDF **`28/32` (`87.5%`, `4/4` partial, `6/6` math)**; Exact-reference `missing_concepts == []` validation: **`24/24` (`100%`)**.
+  - **Remaining Limitations:** Brief partial definitions (`[20]` `8.1`, `[36]` `8.8`, `[76]` `7.2`), TF-IDF lexical-gap paraphrases (`[84]` `6.6`, `[86]` `2.1`, `[97]` `5.8`, `[H09]` `5.7`, `[H21]` `2.4`), and holdout `[H02]`/`[H06]` acronym/swap edge cases remain out-of-band.
+  - **Next Planned Step:** **Phase 8I.5 — Adaptive Learning and Genuine Mastery** (`distinct_question_ids` guard, trajectory-aware difficulty) & PYQ/Syllabus precision.
 
 ## 1. Latest Completed Work (Phase 8H.6 — Account Deletion, Data Export & Privacy Controls)
 

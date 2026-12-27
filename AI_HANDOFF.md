@@ -4,11 +4,12 @@ Use this card to orient any new AI coding assistant in under 60 seconds without 
 
 ## Where You Are
 - **Repository:** `AI-Study-Pal-V2-glass-v4` (`https://github.com/anshkr2006/AI-STUDY-PAL.git`)
-- **Active Branch:** `feature/account-privacy-management` (uncommitted Phase 8H.6 work, branched from `main` @ `6cb252d`)
-- **Latest Completed Phase:** **Phase 8H.6A — Account Deletion, Data Export & Privacy Controls**
-- **Next Planned Step:** Academic intelligence, question quality, learning accuracy, and AI evaluation (before public hosting, configure real operator contact info and review draft `/privacy` and `/terms`).
-- **Alembic Head:** `9c5e2b7f31a8` (20 migrations, 37 tables; personal `ai_study_pal_v2` at `9c5e2b7f31a8`, untouched in Phase 8H.6/8H.6A)
-- **Verified Results:** Backend pytest **`222 passed, 9 skipped (47.97s)`**, disposable PG17 (`scripts/run-pg17-tests.ps1`) **`9 passed (11.65s)`**, ESLint `0` errors, Vitest `21/21` (`87/87`, `14.20s`), build `1.85s`, Playwright **`76 initial passes + 4 successful reruns after selector correction`** (`80/80` passing across all 4 projects).
+- **Active Branch:** `feature/academic-content-grounding` (checkpointed from `main` @ `58413a8`)
+- **Latest Completed Phase:** **Phase 8I.4A — Answer Evaluation Accuracy Corrections** (Phase 8I.2–8I.4A mid-development checkpoint)
+- **Next Planned Step:** **Phase 8I.5 — Adaptive Learning and Genuine Mastery** (`distinct_question_ids` guard, trajectory-aware difficulty) & PYQ/Syllabus precision (before public hosting, configure real operator contact info and review draft `/privacy` and `/terms`).
+- **Alembic Head:** `9c5e2b7f31a8` (20 migrations, 37 tables; personal `ai_study_pal_v2` at `9c5e2b7f31a8`, untouched in Phase 8I.1–8I.4A)
+- **Verified Results:** Full backend `pytest -q`: **`244 passed, 9 skipped (87.31s)`**; Phase 8I.4A 102-case benchmark: **`96.1%` (`98/102`, `0` FP, `0` FN)** ONNX / **`95.1%` (`97/102`, `0` FP, `0` FN)** TF-IDF; 32-case holdout: **`93.8%` (`30/32`)** ONNX / **`87.5%` (`28/32`)** TF-IDF; exact-reference feedback check: **`24/24`**.
+- **Remaining Limitations:** Brief partial definitions (`[20]`, `[36]`, `[76]`), TF-IDF lexical-gap paraphrases (`[84]`, `[86]`, `[97]`, `[H09]`, `[H21]`), and holdout `[H02]`/`[H06]` acronym/swap edge cases remain out-of-band.
 
 ## Must Preserve
 - Personal `ai_study_pal_v2` PostgreSQL database, private PDFs, and `.env` (never read/print/commit secrets).
