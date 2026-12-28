@@ -142,14 +142,82 @@ def extract_questions_from_document(
 
 
 _NUMERICAL_Q_RE = re.compile(
-    r"\b(?:find\s+the\s+sum|sum\s+and\s+carry|carry\s+out|calculate|convert\s+(?:decimal|binary|octal|hex|gray)|binary\s+to\s+gray|gray\s+to\s+binary|simplify\s+f\s*\(|check\s+whether\s+r\s*\(|minterms|evaluate\s+for\s+[a-z]\s*=|cin\s*=|cout\s*=)\b",
+    r"\b(?:"
+    r"find\s+the\s+sum|sum\s+and\s+carry|carry\s+out|calculate|compute|"
+    r"solve\s+(?:the\s+)?(?:recurrence|equation|system|for\b)|"
+    r"find\s+(?:the\s+)?(?:eigenvalues?|eigenvectors?|rank|nullity|inverse|output|efficiency|throughput|utilization|order|broadcast|subnet|hosts?|page\s+table)|"
+    r"use\s+.*?\s+to\s+find|determine\s+(?:the\s+)?(?:rank|nullity|safe|whether|if\b)|"
+    r"evaluate\s+(?:the\s+)?(?:laplace|integral|expression|for\s+[a-z]\s*=)|"
+    r"expand\s+[a-z0-9\(\)\^\+\-\*\/]+\s+using|"
+    r"convert\s+(?:decimal|binary|octal|hex|gray)|binary\s+to\s+gray|gray\s+to\s+binary|"
+    r"simplify\s+f\s*\(|check\s+whether|minterms|normalize\s+relation|"
+    r"trace\s+(?:binary|quick|merge|avl|bfs|dfs)|insert\s+keys?\s+\d|"
+    r"given\s+(?:ipv4|cidr|matrix|array|schedule|relation|a\s*=)|"
+    r"implement\s+f\s*\(|evaluate\s+for\s+[a-z]\s*=|cin\s*=|cout\s*="
+    r")\b",
     re.IGNORECASE,
 )
+_CONCEPTUAL_LEAD_RE = re.compile(
+    r"^(?:explain|define|compare|differentiate|contrast|design\s+and\s+explain|state(?:\s+and\s+prove)?|derive|list|describe|discuss|why\s+does|what\s+happens)\b",
+    re.IGNORECASE,
+)
+_STRONG_SOLVE_RE = re.compile(
+    r"\b(?:calculate|compute|solve\s+(?:the\s+)?recurrence|find\s+the\s+eigenvalues?|find\s+the\s+sum|convert\s+(?:binary|gray|decimal)|simplify\s+f\s*\(|^trace\s+|insert\s+keys?\s+\d+)\b",
+    re.IGNORECASE,
+)
+_COMPARE_INTENT_RE = re.compile(r"\b(?:compare|differentiate|contrast|distinguish|difference\s+between|vs\.?|versus)\b", re.IGNORECASE)
+_DERIVE_INTENT_RE = re.compile(r"\b(?:derive|prove|proof\s+of)\b", re.IGNORECASE)
+_GENERIC_PYQ_WORDS = frozenset({
+    "explain", "define", "compare", "differentiate", "contrast", "describe", "discuss",
+    "state", "list", "calculate", "compute", "solve", "find", "determine", "evaluate",
+    "given", "using", "algorithm", "theorem", "method", "system", "model", "problem",
+    "question", "example", "diagram", "table", "virtual", "memory", "process", "function",
+})
 
 
 def _classify_question_kind(question_text: str) -> str:
     """Distinguish numerical/worked problems from conceptual/design questions."""
-    return "numerical" if _NUMERICAL_Q_RE.search(question_text) else "conceptual"
+    txt = (question_text or "").strip()
+    if _STRONG_SOLVE_RE.search(txt):
+        return "numerical"
+    if _CONCEPTUAL_LEAD_RE.match(txt):
+        return "conceptual"
+    return "numerical" if _NUMERICAL_Q_RE.search(txt) else "conceptual"
+
+
+def _classify_question_subcategory(question_text: str, kind: str) -> str:
+    """Return fine-grained question subcategory while preserving API question_kind."""
+    txt = (question_text or "").strip()
+    if kind == "numerical":
+        if _CONCEPTUAL_LEAD_RE.match(txt):
+            return "mixed"
+        return "calculation"
+    if _DERIVE_INTENT_RE.search(txt):
+        return "derivation"
+    if _COMPARE_INTENT_RE.search(txt):
+        return "comparison"
+    if re.match(r"^(?:define|what\s+is|state|list)\b", txt, re.IGNORECASE):
+        return "definition"
+    return "conceptual"
+
+
+def _normalize_for_repeat(text: str) -> str:
+    s = re.sub(r"\b\d+(?:\.\d+)?\b", "<num>", (text or "").lower())
+    s = re.sub(r"\[\[[^\]]+\]\]", "<matrix>", s)
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def _distinctive_tokens(text: str) -> set[str]:
+    from app.services.nlp_service import _stem_token, expand_academic_text, tokenize_keywords
+    toks = tokenize_keywords(expand_academic_text(text))
+    expanded: set[str] = set()
+    for t in toks:
+        expanded.add(t)
+        if "-" in t:
+            for p in t.split("-"):
+                if len(p) >= 3:
+                    expanded.add(_stem_token(p))
+    return {t for t in expanded if t not in _GENERIC_PYQ_WORDS and len(t) >= 3}
 
 
 def analyze_pyq_questions(
@@ -186,6 +254,14 @@ def analyze_pyq_questions(
                 score = 0.40 * vec + 0.45 * kw + 0.15 * primary_kw
                 if generic_qualifier_re.search(t_name):
                     score *= 0.85
+                # Prioritize exact topic-name / leading-subject match over broader parent topics
+                if t_low in q_low:
+                    pos = q_low.find(t_low)
+                    score += 0.30 if pos < 45 else 0.18
+                if "stop-and-wait" in q_low and "sliding window" in t_low:
+                    score += 0.30
+                if "demand paging" in q_low and "virtual memory" in t_low:
+                    score += 0.30
                 # Targeted domain disambiguation without hardcoding answers
                 if "gray" in q_low and "gray" in t_low:
                     score += 0.25
@@ -226,11 +302,15 @@ def analyze_pyq_questions(
         graph.add_node(i)
 
     for q in questions:
-        q["question_kind"] = _classify_question_kind(str(q["question_text"]))
+        kind = _classify_question_kind(str(q["question_text"]))
+        q["question_kind"] = kind
+        q["question_subcategory"] = _classify_question_subcategory(str(q["question_text"]), kind)
 
     candidate_edges: list[tuple[float, int, int, str]] = []
     if len(q_texts) > 1:
-        pairwise_sim, _ = compute_similarity_matrix(q_texts, q_texts)
+        norm_texts = [_normalize_for_repeat(qt) for qt in q_texts]
+        pairwise_sim, _ = compute_similarity_matrix(norm_texts, norm_texts)
+        dist_toks = [_distinctive_tokens(qt) for qt in q_texts]
         for i in range(len(q_texts)):
             for j in range(i + 1, len(q_texts)):
                 if questions[i].get("document_id") == questions[j].get("document_id"):
@@ -238,15 +318,28 @@ def analyze_pyq_questions(
                 # Never cluster a numerical calculation with a conceptual question as a repeat
                 if questions[i]["question_kind"] != questions[j]["question_kind"]:
                     continue
+                # Require distinctive domain entity overlap so TLB vs Thrashing (both Virtual Memory) don't merge
+                shared_dist = dist_toks[i] & dist_toks[j]
+                if not shared_dist:
+                    continue
+                min_dist = min(len(dist_toks[i]), len(dist_toks[j]))
+                dist_ratio = len(shared_dist) / max(1, min_dist)
                 vec = float(pairwise_sim[i, j])
-                kw = keyword_overlap_score(q_texts[i], q_texts[j])
-                same_topic = (
-                    questions[i].get("topic_name") not in (None, "Unclassified")
-                    and questions[i].get("topic_name") == questions[j].get("topic_name")
-                )
-                if vec >= 0.45 or (vec >= 0.30 and kw >= 0.40) or (same_topic and vec >= 0.25 and kw >= 0.30):
+                kw = keyword_overlap_score(norm_texts[i], norm_texts[j])
+                # Avoid merging single-concept definitions with two-topic comparisons unless overlap is very high
+                if (questions[i]["question_subcategory"] == "comparison") != (questions[j]["question_subcategory"] == "comparison") and kw < 0.50:
+                    continue
+                if (
+                    (vec >= 0.58 and kw >= 0.25 and dist_ratio >= 0.34)
+                    or (vec >= 0.34 and kw >= 0.40 and dist_ratio >= 0.45)
+                    or (vec >= 0.42 and kw >= 0.25 and dist_ratio >= 0.50)
+                    or (dist_ratio >= 0.50 and kw >= 0.35 and vec >= 0.18)
+                    or (dist_ratio >= 0.60 and kw >= 0.28)
+                ):
                     weight = 0.55 * vec + 0.45 * kw
-                    if vec >= 0.72:
+                    if vec >= 0.72 and questions[i]["question_kind"] == "numerical":
+                        repeat_kind = "numerical_variant"
+                    elif vec >= 0.72:
                         repeat_kind = "exact_repeat"
                     elif vec >= 0.40:
                         repeat_kind = "conceptual_similarity"

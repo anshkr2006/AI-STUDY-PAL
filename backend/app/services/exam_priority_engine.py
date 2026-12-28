@@ -107,13 +107,31 @@ def aggregate_pyq_evidence(
         for d in StudyDocument.query.filter(StudyDocument.id.in_(doc_ids), StudyDocument.user_id == user_id).all():
             paper_docs[d.id] = d
 
+    # Group questions by raw document_id first to build content signatures
+    # so duplicate uploads with different filenames collapse, while distinct papers sharing title/year stay separate.
+    raw_q_by_doc: dict[Any, list[str]] = {}
+    for q in questions:
+        raw_doc_key = q.document_id if q.document_id is not None else (q.document_title or "unknown")
+        q_norm = re.sub(r"\s+", " ", (q.question_text or "").strip().lower()[:180])
+        raw_q_by_doc.setdefault(raw_doc_key, []).append(q_norm)
+
+    doc_content_sig: dict[Any, Any] = {}
+    seen_content_sigs: dict[frozenset[str], Any] = {}
+    for raw_doc_key, q_list in raw_q_by_doc.items():
+        sig_set = frozenset(q_list)
+        if sig_set not in seen_content_sigs:
+            seen_content_sigs[sig_set] = raw_doc_key
+        doc_content_sig[raw_doc_key] = seen_content_sigs[sig_set]
+
     seen_q_fingerprints: set[tuple[Any, str]] = set()
     by_topic: dict[str, dict[str, Any]] = {}
 
     for q in questions:
-        doc_key = q.document_id if q.document_id is not None else (q.document_title or "unknown")
+        doc_title = paper_docs[q.document_id].title if q.document_id in paper_docs else (q.document_title or "PYQ Paper")
+        raw_doc_key = q.document_id if q.document_id is not None else (q.document_title or "unknown")
+        doc_key = doc_content_sig[raw_doc_key]
         paper_ids.add(doc_key)
-        q_norm = (q.question_text or "").strip().lower()[:180]
+        q_norm = re.sub(r"\s+", " ", (q.question_text or "").strip().lower()[:180])
         if (doc_key, q_norm) in seen_q_fingerprints:
             continue
         seen_q_fingerprints.add((doc_key, q_norm))

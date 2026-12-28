@@ -317,6 +317,12 @@ def get_semantic_backend_info() -> dict[str, object]:
 
 def _stem_token(token: str) -> str:
     """Apply lightweight plural/suffix normalization for offline matching."""
+    if token in ("colliding", "collide", "collides"):
+        return "collision"
+    if len(token) >= 9 and token.endswith("ability"):
+        return token[:-7] + "e"
+    if len(token) >= 8 and token.endswith("able"):
+        return token[:-4] + "e"
     if len(token) >= 8 and token.endswith("ization"):
         return token[:-7] + "ize"
     if len(token) >= 7 and token.endswith("izing"):
@@ -350,6 +356,13 @@ def keyword_overlap_score(query: str, target: str) -> float:
     t_tokens = tokenize_keywords(expand_academic_text(target))
     if not t_tokens:
         return 0.0
+    for tt in list(t_tokens):
+        if "-" in tt:
+            parts = tt.split("-")
+            if not (len(parts[0]) == 1 and parts[0].isalpha()):
+                for p in parts:
+                    if len(p) >= 2 and p not in STOPWORDS:
+                        t_tokens.add(_stem_token(p))
 
     q_expanded_tokens = tokenize_keywords(expand_academic_text(query))
     matched = 0.0
