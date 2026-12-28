@@ -39,7 +39,7 @@ def test_health_check_returns_ok(client):
     data = response.get_json()
     assert data is not None
     assert data["status"] == "ok"
-    assert data["service"] == "AI Study Pal V2 Backend"
+    assert data["service"] == "AI Study Pal Backend"
     assert "environment" in data
     assert "timestamp" in data
 

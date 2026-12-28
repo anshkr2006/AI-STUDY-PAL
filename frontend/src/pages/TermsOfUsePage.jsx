@@ -16,7 +16,7 @@ export function TermsOfUsePage() {
             Terms of Use
           </h1>
           <p className="text-sm text-text-muted leading-relaxed">
-            This draft outlines acceptable use and academic limitations for AI Study Pal V2.
+            This draft outlines acceptable use and academic limitations for AI Study Pal.
           </p>
         </div>
 
@@ -34,7 +34,7 @@ export function TermsOfUsePage() {
             2. Academic Limitations &amp; AI Accuracy
           </h2>
           <p className="text-sm text-text-muted leading-relaxed">
-            AI Study Pal V2 is an exam preparation aid. Syllabus coverage estimates, past-paper groupings, generated practice questions, adaptive recommendations, and AI Viva or Mentor feedback may contain inaccuracies and do not replace official course materials, instructor guidance, or university grading.
+            AI Study Pal is an exam preparation aid. Syllabus coverage estimates, past-paper groupings, generated practice questions, adaptive recommendations, and AI Viva or Mentor feedback may contain inaccuracies and do not replace official course materials, instructor guidance, or university grading.
           </p>
         </section>
 

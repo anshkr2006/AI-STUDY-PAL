@@ -1,4 +1,4 @@
-"""Reproducible offline evaluation benchmark for AI Study Pal V2 Phase 3."""
+"""Reproducible offline evaluation benchmark for AI Study Pal Phase 3."""
 
 from __future__ import annotations
 

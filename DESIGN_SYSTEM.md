@@ -1,8 +1,8 @@
-# AI Study Pal V2 — Design System & Animation Inventory
+# AI Study Pal — Design System & Animation Inventory
 
 ## 1. Visual Language
 
-AI Study Pal V2 uses a **premium glassmorphism aesthetic** with semantic dark/light theme tokens, layered soft ambient gradients, rounded capsules/cards, and crisp high-contrast typography.
+AI Study Pal uses a **premium glassmorphism aesthetic** with semantic dark/light theme tokens, layered soft ambient gradients, rounded capsules/cards, and crisp high-contrast typography.
 
 - **Default Theme:** Dark (`data-theme="dark"` on `<html>`, persisted in `localStorage` key `ai-study-pal-theme`).
 - **Pre-paint Flash Prevention:** `frontend/index.html` includes a synchronous `<style>` block painting `#070a14` (dark) or `#eef2ff` (light) immediately before the inline theme-init script and React mount.

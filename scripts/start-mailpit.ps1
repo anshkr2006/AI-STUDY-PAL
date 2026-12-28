@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-Safely starts local Mailpit for AI Study Pal V2 development (SMTP 127.0.0.1:1025, UI 127.0.0.1:8025).
+Safely starts local Mailpit for AI Study Pal development (SMTP 127.0.0.1:1025, UI 127.0.0.1:8025).
 External email forwarding/relay is disabled by default.
 #>
 param(

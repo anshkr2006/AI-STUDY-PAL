@@ -1,4 +1,4 @@
-# AI Study Pal V2 — Development History
+# AI Study Pal — Development History
 
 ## Branch Lineage (Key Milestones)
 

@@ -16,7 +16,7 @@ export function PrivacyPolicyPage() {
             Privacy Policy
           </h1>
           <p className="text-sm text-text-muted leading-relaxed">
-            This draft summarizes how AI Study Pal V2 handles your account, uploaded study materials, and optional AI processing.
+            This draft summarizes how AI Study Pal handles your account, uploaded study materials, and optional AI processing.
           </p>
         </div>
 

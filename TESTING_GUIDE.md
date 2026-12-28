@@ -1,4 +1,4 @@
-# AI Study Pal V2 — Testing & Verification Guide
+# AI Study Pal — Testing & Verification Guide
 
 ## 1. Local Environment Paths (Windows)
 

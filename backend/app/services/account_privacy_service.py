@@ -606,7 +606,7 @@ def build_user_data_export_zip(user: User) -> tuple[Path, str]:
 
             manifest = {
                 "schema_version": EXPORT_SCHEMA_VERSION,
-                "generator": "AI Study Pal V2",
+                "generator": "AI Study Pal",
                 "exported_at_utc": datetime.now(timezone.utc).isoformat(),
                 "user_id": uid,
                 "included_files": ["manifest.json", *included_files],

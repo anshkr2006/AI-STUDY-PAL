@@ -1,6 +1,6 @@
-# AI Study Pal V2 — Agent Operating Rules & Required Context
+# AI Study Pal — Agent Operating Rules & Required Context
 
-This file is the portable entry point for any AI coding assistant (Antigravity, Claude Code, Cursor, Codex, Gemini CLI, etc.) working on **AI Study Pal V2**. Follow these rules without exception.
+This file is the portable entry point for any AI coding assistant (Antigravity, Claude Code, Cursor, Codex, Gemini CLI, etc.) working on **AI Study Pal**. Follow these rules without exception.
 
 ## 1. Required Reading Order (Start of Every New Task)
 

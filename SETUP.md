@@ -1,4 +1,4 @@
-# AI Study Pal V2 — Windows Setup & Run Guide
+# AI Study Pal — Windows Setup & Run Guide
 
 ## 1. Prerequisites (Windows)
 

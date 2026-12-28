@@ -1,6 +1,6 @@
-# AI Study Pal V2 — Consolidated Project Handoff
+# AI Study Pal — Consolidated Project Handoff
 
-> **Purpose:** Portable, self-contained technical handoff so any new AI coding assistant or developer can understand and continue **AI Study Pal V2** immediately without prior chat history.  
+> **Purpose:** Portable, self-contained technical handoff so any new AI coding assistant or developer can understand and continue **AI Study Pal** immediately without prior chat history.  
 > **Last Updated:** 2026-12-28  
 > **Repository:** `https://github.com/anshkr2006/AI-STUDY-PAL`  
 > **Active Local Branch:** `feature/guest-demo-experience` (synchronized with `main`)  
@@ -11,7 +11,7 @@
 
 ## 1. Project Purpose & Differentiators
 
-**AI Study Pal V2** is an offline-first, evidence-grounded academic preparation web app built for university exam prep:
+**AI Study Pal** is an offline-first, evidence-grounded academic preparation web app built for university exam prep:
 - Core NLP, syllabus gap analysis, PYQ deduplication, weakness/mastery tracking, adaptive practice, Mistake Notebook, Exam Priority Engine, **Mock Exam Simulator**, SM-2 Smart Revision, Study Planner, and offline AI Viva **work fully offline with zero API calls**.
 - External AI (Gemini via `GEMINI_API_KEY`) is **strictly opt-in** via explicit `external_ai_consent` and centralized quota enforcement (`50` user/day, `450` global/day).
 - Uploaded PDF text is treated as untrusted data; answers and questions are grounded in actual extracted passages with document title and page citations.

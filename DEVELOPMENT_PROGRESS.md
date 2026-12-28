@@ -1,4 +1,4 @@
-# AI Study Pal V2 ? Development Progress
+# AI Study Pal ? Development Progress
 
 **Active branch:** fix/core-correctness
 **Phase 2 baseline:** 313b57b

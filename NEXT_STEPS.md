@@ -1,4 +1,4 @@
-# AI Study Pal V2 ? Next Steps & Handover
+# AI Study Pal ? Next Steps & Handover
 
 **Active branch:** fix/core-correctness
 **Phase 2 backup:** backup-before-testing-infrastructure at 313b57b

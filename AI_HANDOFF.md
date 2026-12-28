@@ -1,4 +1,4 @@
-# AI Study Pal V2 — AI Assistant Handoff Card
+# AI Study Pal — AI Assistant Handoff Card
 
 Use this card to orient any new AI coding assistant in under 60 seconds without prior chat history. For full architecture, API, database, and formula details, read [`AI_PROJECT_HANDOFF.md`](./AI_PROJECT_HANDOFF.md).
 

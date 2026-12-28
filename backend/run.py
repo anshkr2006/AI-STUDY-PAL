@@ -1,4 +1,4 @@
-"""Development server entry point for AI Study Pal V2 backend."""
+"""Development server entry point for AI Study Pal backend."""
 
 import os
 from app import create_app

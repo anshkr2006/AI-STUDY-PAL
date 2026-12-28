@@ -1,4 +1,4 @@
-# AI Study Pal V2 — Current Status
+# AI Study Pal — Current Status
 
 > **Last Updated:** 2026-12-28
 > **Active Branch:** `main` & `feature/guest-demo-experience` (synchronized)

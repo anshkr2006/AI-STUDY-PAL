@@ -1,6 +1,6 @@
 <h1>
   <img src="frontend/public/asp-logo.svg" alt="AI Study Pal ASP Logo" width="44" height="44" align="absmiddle" />
-  &nbsp;AI Study Pal V2
+  &nbsp;AI Study Pal
 </h1>
 
 An offline-first, evidence-grounded academic preparation platform that turns university syllabi, lecture notes, and previous year question papers (PYQs) into connected study workflows—covering gap analysis, adaptive practice, mistake tracking, spaced repetition, mock examinations, and exam readiness.
@@ -24,7 +24,7 @@ An offline-first, evidence-grounded academic preparation platform that turns uni
 
 University students routinely juggle scattered lecture PDFs, multi-unit syllabi, and years of past exam papers without a clear view of what is actually covered, what is missing, or which topics deserve priority before an exam.
 
-**AI Study Pal V2** addresses this by linking every preparation step to the student's own uploaded PDFs and practice history:
+**AI Study Pal** addresses this by linking every preparation step to the student's own uploaded PDFs and practice history:
 - Core document parsing, syllabus gap analysis, PYQ clustering, quiz generation, mistake tracking, spaced repetition, timed mock exams, study planning, and readiness aggregation run **fully offline** without requiring paid external AI APIs.
 - External Gemini API features (streaming AI Mentor and optional question/flashcard generation) remain **strictly opt-in** behind explicit user consent and daily quota controls.
 
@@ -145,7 +145,7 @@ flowchart LR
 
 ## 9. Academic Intelligence
 
-AI Study Pal V2 separates four distinct signals so students see accurate progress without inflated scores:
+AI Study Pal separates four distinct signals so students see accurate progress without inflated scores:
 
 1. **Syllabus Coverage:** Measures how well uploaded lecture notes cover each extracted syllabus topic (`covered`, `partial`, `missing`).
 2. **Quiz Accuracy:** Reflects submitted quiz attempts (`QuizAttempt` / `QuizResponse`) grouped against canonical syllabus topics.

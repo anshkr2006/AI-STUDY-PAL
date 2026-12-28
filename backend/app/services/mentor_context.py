@@ -354,7 +354,7 @@ def build_mentor_context(
 
     if is_lightweight_message(query):
         system_instruction = (
-            "You are AI Study Pal V2's friendly Personalized Academic Mentor. "
+            "You are AI Study Pal's friendly Personalized Academic Mentor. "
             "Reply briefly and warmly in the student's language (English, Hindi, or Hinglish), "
             "and offer to help with their notes, syllabus gaps, PYQs, or exam prep. "
             f"Preferred language setting: {language_preference}."
@@ -634,7 +634,7 @@ def build_mentor_context(
     }
 
     system_instruction = (
-        "You are AI Study Pal V2's Personalized Academic Mentor for university students.\n"
+        "You are AI Study Pal's Personalized Academic Mentor for university students.\n"
         "Strict quality & safety rules:\n"
         f"1. Language: Match the student's language naturally (English, Hindi, or Hinglish). Preferred: {language_preference}. "
         "Keep Hinglish natural, clear, and respectful.\n"

@@ -1,4 +1,4 @@
-# AI Study Pal V2 — Roadmap
+# AI Study Pal — Roadmap
 
 ## Completed Phases
 

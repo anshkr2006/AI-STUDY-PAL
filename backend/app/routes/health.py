@@ -17,7 +17,7 @@ def health_check():
         jsonify(
             {
                 "status": "ok",
-                "service": "AI Study Pal V2 Backend",
+                "service": "AI Study Pal Backend",
                 "environment": current_app.config.get("FLASK_ENV", "development"),
                 "timestamp": datetime.now(timezone.utc).isoformat(),
             }

@@ -1,4 +1,4 @@
-# AI Study Pal V2 — Always-On Workspace Context Rule
+# AI Study Pal — Always-On Workspace Context Rule
 
 Before starting any task in this repository:
 1. Read `AI_HANDOFF.md`, `CURRENT_STATUS.md`, and `AGENTS.md` in the repository root.

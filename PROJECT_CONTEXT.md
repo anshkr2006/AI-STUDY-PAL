@@ -1,8 +1,8 @@
-# AI Study Pal V2 — Project Context & Architecture
+# AI Study Pal — Project Context & Architecture
 
 ## 1. Purpose & Vision
 
-AI Study Pal V2 is a **local-first adaptive academic intelligence platform** for university students. It ingests university syllabi, lecture notes, assignments, and previous year question papers (PYQs), analyzes syllabus coverage gaps with exact page citations, clusters repeated PYQ concepts, detects weak concepts via prerequisite dependency graphs, generates grounded quizzes and SM-2 flashcards, runs an AI Viva simulator, builds prerequisite-ordered study plans, and provides a streaming, RAG-backed AI Academic Mentor (English, Hindi, and Hinglish).
+AI Study Pal is a **local-first adaptive academic intelligence platform** for university students. It ingests university syllabi, lecture notes, assignments, and previous year question papers (PYQs), analyzes syllabus coverage gaps with exact page citations, clusters repeated PYQ concepts, detects weak concepts via prerequisite dependency graphs, generates grounded quizzes and SM-2 flashcards, runs an AI Viva simulator, builds prerequisite-ordered study plans, and provides a streaming, RAG-backed AI Academic Mentor (English, Hindi, and Hinglish).
 
 Core principle: **Offline-first & privacy-preserving.** Core parsing, analytics, embeddings (optional local ONNX MiniLM), planning, quizzes, Viva heuristic grading, and SM-2 spaced repetition run locally. Optional Gemini API features are strictly opt-in behind explicit user consent and centralized daily quotas.
 
