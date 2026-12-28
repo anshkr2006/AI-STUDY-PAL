@@ -195,6 +195,7 @@ class MockExamQuestion(db.Model):
         NEVER exposes correct_index, model_answer, explanation, rubric_json,
         or source excerpts/details that reveal answers.
         """
+        rubric = self.rubric_json if isinstance(self.rubric_json, dict) else {}
         return {
             "id": self.id,
             "section_id": self.section_id,
@@ -207,6 +208,8 @@ class MockExamQuestion(db.Model):
             "marks": round(float(self.marks), 2),
             "question_text": self.question_text,
             "options": self.options if self.question_type == "mcq" else None,
+            "or_group_id": rubric.get("or_group_id"),
+            "or_label": rubric.get("or_label"),
         }
 
     def to_review_dict(self) -> dict[str, object]:
@@ -317,6 +320,8 @@ class MockExamResponse(db.Model):
             "revision_seq": self.revision_seq,
             "active_seconds_est": self.active_seconds_est,
             "saved_at": _iso_utc(self.saved_at),
+            "or_selected": self.grading_status == "or_selected",
+            "or_standby": self.grading_status == "or_standby",
         }
 
     def to_review_dict(self) -> dict[str, object]:

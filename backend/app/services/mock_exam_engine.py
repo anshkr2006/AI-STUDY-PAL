@@ -15,6 +15,7 @@ idempotently on subsequent read/write access using server UTC timestamps.
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+import re
 from typing import Any
 
 from app.extensions import db
@@ -110,33 +111,50 @@ def analyze_university_pattern(user_id: int, subject_id: int) -> dict[str, Any]:
 
     latest = analyses[0]
     qs = PyqQuestion.query.filter_by(analysis_id=latest.id).all()
-    paper_ids = {q.document_id for q in qs if q.document_id is not None}
+    raw_q_by_doc: dict[object, list[str]] = {}
+    for q in qs:
+        raw_doc = q.document_id if q.document_id is not None else (q.document_title or "unknown")
+        raw_q_by_doc.setdefault(raw_doc, []).append(re.sub(r"\s+", " ", (q.question_text or "").strip().lower()[:140]))
+    sig_to_doc: dict[frozenset[str], object] = {}
+    doc_alias: dict[object, object] = {}
+    for raw_doc, qlist in raw_q_by_doc.items():
+        sig = frozenset(qlist)
+        if sig not in sig_to_doc:
+            sig_to_doc[sig] = raw_doc
+        doc_alias[raw_doc] = sig_to_doc[sig]
+
+    paper_ids = {doc_alias[q.document_id if q.document_id is not None else (q.document_title or "unknown")] for q in qs}
     dist: dict[str, int] = {}
     qtype_dist: dict[str, int] = {"objective": 0, "descriptive": 0}
     has_choices = False
+    or_alternative_count = 0
     known = 0
     unknown = 0
     seen_q: set[tuple[object, str]] = set()
     dup_count = 0
     for q in qs:
-        key = (q.document_id, (q.question_text or "").strip().lower()[:140])
+        canon_doc = doc_alias[q.document_id if q.document_id is not None else (q.document_title or "unknown")]
+        key = (canon_doc, re.sub(r"\s+", " ", (q.question_text or "").strip().lower()[:140]))
         if key in seen_q:
             dup_count += 1
             continue
         seen_q.add(key)
         qt_low = (q.question_text or "").lower()
-        if " or " in qt_low or "either" in qt_low or "attempt any" in qt_low:
+        is_or = bool(" or " in qt_low or "either" in qt_low or "attempt any" in qt_low)
+        if is_or:
             has_choices = True
+            or_alternative_count += 1
         if q.marks is not None:
             known += 1
-            m_val = float(q.marks)
-            k = str(int(m_val)) if m_val.is_integer() else str(round(m_val, 1))
-            dist[k] = dist.get(k, 0) + 1
-            qtype_dist["objective" if m_val <= 2 else "descriptive"] += 1
+            if not is_or:
+                m_val = float(q.marks)
+                k = str(int(m_val)) if m_val.is_integer() else str(round(m_val, 1))
+                dist[k] = dist.get(k, 0) + 1
+                qtype_dist["objective" if m_val <= 2 else "descriptive"] += 1
         else:
             unknown += 1
     unique_qs = len(seen_q)
-    complete = len(paper_ids) >= 2 and known >= max(1, unique_qs // 2)
+    complete = len(paper_ids) >= 2 and unique_qs >= 4 and known >= max(2, unique_qs // 2)
     return {
         "has_evidence": unique_qs > 0,
         "is_complete": complete,
@@ -148,12 +166,13 @@ def analyze_university_pattern(user_id: int, subject_id: int) -> dict[str, Any]:
         "marks_distribution": dist,
         "question_type_distribution": qtype_dist,
         "has_internal_choices": has_choices,
+        "or_alternative_count": or_alternative_count,
         "note": (
             f"Derived from {len(paper_ids)} distinct paper(s) ({unique_qs} unique questions, {known} with known marks"
             + (f", {dup_count} duplicate ignored" if dup_count else "")
             + "). "
             + (
-                "Internal-choice (OR) alternatives detected — configure compulsory question counts manually; automatic optional-choice branching is not yet simulated. "
+                "Internal-choice (OR) alternatives detected — descriptive sections in University Pattern mode pair OR alternatives with single-option grading. "
                 if has_choices
                 else ""
             )
@@ -567,8 +586,13 @@ def create_and_start_mock_exam(
     db.session.add(exam)
     db.session.flush()
 
+    has_or_pattern = bool(
+        cfg["mode"] in ("university_pattern", "pattern")
+        and (assembled.get("pattern_evidence") or {}).get("has_internal_choices")
+    )
     order_q = 1
     order_s = 1
+    adjusted_total_marks = 0.0
     for q_type, label, mpq in (
         ("mcq", "Section A — Multiple Choice Questions", cfg["mcq_marks"]),
         ("short", "Section B — Short Descriptive Answers", cfg["short_marks"]),
@@ -577,19 +601,29 @@ def create_and_start_mock_exam(
         items = cands[q_type]
         if not items:
             continue
+        or_pair_indices = set()
+        if has_or_pattern and q_type in ("short", "long") and len(items) >= 2:
+            or_pair_indices = {0, 1}
+        sec_effective_count = len(items) - (1 if or_pair_indices else 0)
+        sec_marks = round(sec_effective_count * mpq, 2)
+        adjusted_total_marks = round(adjusted_total_marks + sec_marks, 2)
         sec = MockExamSection(
             exam_id=exam.id,
             order_index=order_s,
             name=label,
             question_type=q_type,
             marks_per_question=mpq,
-            total_marks=round(len(items) * mpq, 2),
+            total_marks=sec_marks,
         )
         db.session.add(sec)
         db.session.flush()
         order_s += 1
 
-        for it in items:
+        for idx_it, it in enumerate(items):
+            rubric = dict(it.get("rubric_json") or {})
+            if idx_it in or_pair_indices:
+                rubric["or_group_id"] = f"or-{q_type}-1"
+                rubric["or_label"] = "Option A" if idx_it == 0 else "Option B"
             db.session.add(
                 MockExamQuestion(
                     exam_id=exam.id,
@@ -605,13 +639,15 @@ def create_and_start_mock_exam(
                     correct_index=it["correct_index"],
                     model_answer=it["model_answer"],
                     explanation=it["explanation"],
-                    rubric_json=it.get("rubric_json"),
+                    rubric_json=rubric or None,
                     source_reference=it["source_reference"],
                     fingerprint=it["fingerprint"],
                     source_question_id=it["source_question_id"],
                 )
             )
             order_q += 1
+
+    exam.total_marks = adjusted_total_marks
 
     start_ts = _utc_now(now)
     attempt = MockExamAttempt(
@@ -722,12 +758,50 @@ def finalize_attempt(
     topic_stats: dict[str, dict[str, float]] = {}
     unit_stats: dict[str, dict[str, float]] = {}
 
+    # Resolve OR-group selections so only 1 permitted alternative per group is scored & counted in max marks
+    or_groups: dict[str, list[MockExamQuestion]] = {}
+    for question in exam.questions:
+        rub = question.rubric_json if isinstance(question.rubric_json, dict) else {}
+        og = rub.get("or_group_id")
+        if og:
+            or_groups.setdefault(str(og), []).append(question)
+
+    chosen_or_qid: dict[str, int] = {}
+    for og, grp_qs in or_groups.items():
+        # Prefer explicit or_selected, else first answered, else first question in group
+        picked = next(
+            (q.id for q in grp_qs if resp_by_qid.get(q.id) and resp_by_qid[q.id].grading_status == "or_selected"),
+            None,
+        )
+        if picked is None:
+            picked = next(
+                (
+                    q.id
+                    for q in grp_qs
+                    if resp_by_qid.get(q.id)
+                    and (resp_by_qid[q.id].selected_index is not None or (resp_by_qid[q.id].descriptive_text or "").strip())
+                ),
+                grp_qs[0].id,
+            )
+        chosen_or_qid[og] = picked
+
+    or_excluded_marks = 0.0
     for question in exam.questions:
         resp = resp_by_qid.get(question.id)
         if resp is None:
             resp = MockExamResponse(attempt_id=attempt.id, question_id=question.id)
             db.session.add(resp)
             resp_by_qid[question.id] = resp
+
+        rub = question.rubric_json if isinstance(question.rubric_json, dict) else {}
+        og = rub.get("or_group_id")
+        if og and chosen_or_qid.get(str(og)) != question.id:
+            or_excluded_marks += float(question.marks)
+            resp.is_correct = None
+            resp.awarded_marks = 0.0
+            resp.negative_deducted = 0.0
+            resp.grading_status = "skipped_or_alternative"
+            continue
 
         t_b = topic_stats.setdefault(question.canonical_topic, {"earned": 0.0, "max": 0.0})
         t_b["max"] += float(question.marks)
@@ -842,7 +916,17 @@ def finalize_attempt(
     if exam.score_floor_zero:
         total_earned = max(0.0, total_earned)
 
-    max_marks = round(float(exam.total_marks), 2)
+    included_max_marks = sum(
+        float(q.marks)
+        for q in exam.questions
+        if not (
+            isinstance(q.rubric_json, dict)
+            and q.rubric_json.get("or_group_id")
+            and chosen_or_qid.get(str(q.rubric_json.get("or_group_id"))) != q.id
+        )
+    )
+    max_marks = round(max(0.0, included_max_marks), 2)
+    gradable_max_marks = round(max(0.0, max_marks - pending_review_marks), 2)
     attempted_total = mcq_attempted + sum(
         1 for q in exam.questions if q.question_type != "mcq" and (resp_by_qid[q.id].descriptive_text or "").strip()
     )
@@ -853,7 +937,8 @@ def finalize_attempt(
     attempt.result_summary = {
         "total_earned_marks": round(total_earned, 2),
         "maximum_marks": max_marks,
-        "marks_percent": round((total_earned / max_marks) * 100.0, 1) if max_marks > 0 else 0.0,
+        "gradable_max_marks": gradable_max_marks,
+        "marks_percent": round((total_earned / gradable_max_marks) * 100.0, 1) if gradable_max_marks > 0 else None,
         "negative_marks_deducted": round(neg_total, 2),
         "score_floor_zero": exam.score_floor_zero,
         "total_questions": len(exam.questions),
@@ -1007,6 +1092,20 @@ def save_attempt_response(
             if len(s_txt) > MAX_DESCRIPTIVE_LENGTH:
                 raise MockExamValidationError(f"Answer text exceeds {MAX_DESCRIPTIVE_LENGTH} characters.")
             resp.descriptive_text = s_txt
+
+    rub = question.rubric_json if isinstance(question.rubric_json, dict) else {}
+    og = rub.get("or_group_id")
+    has_answer = resp.selected_index is not None or bool((resp.descriptive_text or "").strip())
+    if og and (payload.get("or_selected") or has_answer):
+        resp.grading_status = "or_selected"
+        for sib_q in MockExamQuestion.query.filter_by(exam_id=attempt.exam_id).all():
+            if sib_q.id == question.id:
+                continue
+            sib_rub = sib_q.rubric_json if isinstance(sib_q.rubric_json, dict) else {}
+            if sib_rub.get("or_group_id") == og:
+                sib_resp = MockExamResponse.query.filter_by(attempt_id=attempt.id, question_id=sib_q.id).first()
+                if sib_resp is not None and sib_resp.grading_status == "or_selected":
+                    sib_resp.grading_status = "or_standby"
 
     if "marked_for_review" in payload:
         resp.marked_for_review = bool(payload.get("marked_for_review"))

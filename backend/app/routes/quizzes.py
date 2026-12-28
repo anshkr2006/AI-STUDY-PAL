@@ -157,6 +157,7 @@ def start_quiz():
                     {
                         "document_id": doc.id,
                         "document_title": doc.title,
+                        "category": doc.category,
                         "page_number": page.page_number,
                         "text_content": page.text_content,
                     }

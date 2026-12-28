@@ -328,21 +328,47 @@ export function MockExamsSection() {
     if (!detail || detail.attempt.status !== "in_progress") return;
     const nextSeq = (seqMapRef.current[question.id] || 0) + 1;
     seqMapRef.current[question.id] = nextSeq;
+    const hasAnswerPatch =
+      (patch.selected_index !== undefined && patch.selected_index !== null) ||
+      (typeof patch.descriptive_text === "string" && patch.descriptive_text.trim().length > 0);
+    const effectivePatch =
+      question.or_group_id && (patch.or_selected || hasAnswerPatch)
+        ? { ...patch, or_selected: true }
+        : patch;
     setSaveState("Saving...");
     setDetail((prev) => {
       if (!prev) return prev;
       return {
         ...prev,
-        questions: prev.questions.map((q) =>
-          q.id === question.id
-            ? { ...q, response: { ...(q.response || {}), ...patch, revision_seq: nextSeq } }
-            : q
-        ),
+        questions: prev.questions.map((q) => {
+          if (q.id === question.id) {
+            return {
+              ...q,
+              response: {
+                ...(q.response || {}),
+                ...effectivePatch,
+                ...(effectivePatch.or_selected ? { or_selected: true, or_standby: false } : {}),
+                revision_seq: nextSeq,
+              },
+            };
+          }
+          if (effectivePatch.or_selected && question.or_group_id && q.or_group_id === question.or_group_id) {
+            return {
+              ...q,
+              response: {
+                ...(q.response || {}),
+                or_selected: false,
+                or_standby: true,
+              },
+            };
+          }
+          return q;
+        }),
       };
     });
     try {
       await saveMockExamResponse(detail.attempt.id, question.id, {
-        ...patch,
+        ...effectivePatch,
         revision_seq: nextSeq,
       });
       setSaveState(`Saved ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`);
@@ -454,6 +480,8 @@ export function MockExamsSection() {
                 ? "border-emerald-600 bg-amber-500/25 text-text-primary underline decoration-emerald-600 decoration-2"
                 : ir.marked_for_review
                 ? "border-amber-500 bg-amber-500/20 text-amber-900 dark:text-amber-200"
+                : ir.or_standby
+                ? "border-dashed border-border-token bg-[var(--glass-bg-subtle)] text-text-muted opacity-75"
                 : hasAns
                 ? "border-emerald-500 bg-emerald-500/20 text-emerald-900 dark:text-emerald-200"
                 : "border-border-token bg-[var(--glass-bg-subtle)] text-text-primary";
@@ -461,7 +489,7 @@ export function MockExamsSection() {
               <button
                 key={item.id}
                 type="button"
-                aria-label={`Go to question ${idx + 1}`}
+                aria-label={`Go to question ${idx + 1}${item.or_group_id ? ` (${item.or_label || "OR alternative"})` : ""}`}
                 aria-current={isCur ? "step" : undefined}
                 onClick={() => {
                   setCurrentIdx(idx);
@@ -471,7 +499,7 @@ export function MockExamsSection() {
                   isCur ? "ring-2 ring-[#073DF3] ring-offset-1" : ""
                 }`}
               >
-                {idx + 1}
+                {idx + 1}{item.or_group_id ? <span className="ml-0.5 text-[9px] opacity-80">·OR</span> : null}
               </button>
             );
           })}
@@ -576,7 +604,12 @@ export function MockExamsSection() {
                       Question {currentIdx + 1} of {detail.questions.length}
                     </h2>
                   </div>
-                  <div className="flex items-center gap-2 text-xs">
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    {q.or_group_id && (
+                      <span className="rounded-full border border-[#073DF3]/40 bg-[#073DF3]/10 px-2.5 py-0.5 font-mono font-semibold text-accent-text">
+                        OR · {q.or_label || "Alternative"}
+                      </span>
+                    )}
                     <span className="rounded-full border border-border-token bg-[var(--glass-bg-subtle)] px-2.5 py-0.5 font-mono text-text-primary">
                       {q.marks} {q.marks === 1 ? "mark" : "marks"}
                     </span>
@@ -585,6 +618,65 @@ export function MockExamsSection() {
                     </span>
                   </div>
                 </div>
+
+                {q.or_group_id && (() => {
+                  const siblings = detail.questions
+                    .map((item, idx) => ({ item, idx }))
+                    .filter(({ item }) => item.or_group_id === q.or_group_id);
+                  if (siblings.length < 2) return null;
+                  return (
+                    <div
+                      data-testid="or-alternative-banner"
+                      className="rounded-xl border border-[#073DF3]/30 bg-[#073DF3]/5 p-3 space-y-2 text-xs"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="font-semibold text-text-primary">
+                          Internal Choice (OR): Attempt only one alternative — drafts are preserved if you switch.
+                        </p>
+                        {!resp.or_selected && (
+                          <button
+                            type="button"
+                            onClick={() => persistResponse(q, { or_selected: true })}
+                            className="rounded-lg bg-[#073DF3] px-2.5 py-1 font-semibold text-white hover:opacity-90 cursor-pointer"
+                          >
+                            Choose this alternative
+                          </button>
+                        )}
+                        {resp.or_selected && (
+                          <span className="rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 font-semibold text-emerald-700 dark:text-emerald-300">
+                            Selected for grading
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {siblings.map(({ item, idx }) => {
+                          const isSelectedAlt = Boolean(item.response?.or_selected);
+                          const isCurrentAlt = item.id === q.id;
+                          return (
+                            <button
+                              key={item.id}
+                              type="button"
+                              onClick={() => {
+                                setCurrentIdx(idx);
+                                if (!isSelectedAlt) {
+                                  persistResponse(item, { or_selected: true });
+                                }
+                              }}
+                              className={`rounded-lg border px-2.5 py-1 font-medium cursor-pointer transition ${
+                                isCurrentAlt
+                                  ? "border-[#073DF3] bg-[#073DF3]/15 text-text-primary"
+                                  : "border-border-token bg-[var(--glass-bg-subtle)] text-text-muted hover:text-text-primary"
+                              }`}
+                            >
+                              Q{idx + 1} · {item.or_label || `Option ${idx + 1}`}
+                              {isSelectedAlt ? " (Active)" : ""}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 <p className="text-base leading-relaxed text-text-primary font-medium">{q.question_text}</p>
 
@@ -812,9 +904,14 @@ export function MockExamsSection() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-mono text-xs text-accent-text">
                     Q{idx + 1} · {q.canonical_topic} · {q.question_type.toUpperCase()}
+                    {q.or_group_id ? ` · OR (${q.or_label || "Alt"})` : ""}
                   </span>
                   <span className="rounded-full border border-border-token bg-[var(--glass-bg-subtle)] px-2.5 py-0.5 font-mono text-xs font-semibold text-text-primary">
-                    {r.awarded_marks !== null && r.awarded_marks !== undefined ? `${r.awarded_marks} / ${q.marks} marks` : `Pending / ${q.marks}`}
+                    {r.grading_status === "skipped_or_alternative"
+                      ? "OR Alternative — Not Counted"
+                      : r.awarded_marks !== null && r.awarded_marks !== undefined
+                      ? `${r.awarded_marks} / ${q.marks} marks`
+                      : `Pending / ${q.marks}`}
                   </span>
                 </div>
                 <p className="font-medium text-text-primary">{q.question_text}</p>

@@ -206,6 +206,25 @@ def generate_learning_insights(
             }
         )
 
+    # Mock exam gap: strong practice quizzes but low mock exam performance
+    mock_pct = mock.get("latest_marks_percent")
+    prac_acc = pe.get("accuracy_percent")
+    if (
+        mock.get("finalized_attempts", 0) > 0
+        and mock_pct is not None
+        and float(mock_pct) < 50.0
+        and prac_acc is not None
+        and float(prac_acc) >= 75.0
+    ):
+        add(
+            "mock_exam_gap",
+            "mock_exam",
+            "warning",
+            "Mock exam performance trails practice quizzes",
+            f"Practice accuracy is {prac_acc}%, but the latest mock exam scored {mock_pct}%. Focus on timed exam practice and weak mock topics.",
+            evidence={"practice_accuracy_percent": prac_acc, "latest_mock_marks_percent": mock_pct},
+        )
+
     # 1. No academic activity at all
     if (
         not avail["has_syllabus_analysis"]

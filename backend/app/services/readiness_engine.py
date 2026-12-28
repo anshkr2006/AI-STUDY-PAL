@@ -646,7 +646,12 @@ def compute_subject_readiness(
             t_answered_acc = round((correct / t_answered) * 100.0, 1) if t_answered > 0 else None
 
         accuracy = round((correct / qualifying) * 100.0, 1) if qualifying > 0 else None
-        mastery_status = classify_mastery_status(accuracy or 0.0, qualifying)
+        indep_q = p.get("independent_questions")
+        mastery_status = classify_mastery_status(
+            accuracy or 0.0,
+            qualifying,
+            distinct_questions=int(indep_q) if (qualifying > 0 and indep_q is not None) else None,
+        )
 
         distinct_t = int(by_topic_distinct.get(t_name, 0))
         distinct_ans_t = int(by_topic_distinct_ans.get(t_name, 0))
@@ -690,13 +695,23 @@ def compute_subject_readiness(
                 distinct_latest_acc = round((t_distinct_latest_correct / distinct_ans_t) * 100.0, 1)
                 corroborated = classify_mastery_status(distinct_latest_acc, distinct_ans_t) == "strong"
         else:
-            corroborated = distinct_ans_t >= 1 and t_unverif == 0 and t_agg_pres == 0
+            corroborated = (
+                distinct_ans_t >= 1
+                and t_unverif == 0
+                and t_agg_pres == 0
+                and evidence_sufficiency != "repeated_only"
+            )
 
         last_practice_dt = None
         if p.get("last_independent_at"):
             last_practice_dt = _as_utc(datetime.fromisoformat(str(p["last_independent_at"])))
         days_since = max(0, (eval_now - last_practice_dt).days) if last_practice_dt is not None else None
-        is_stale = bool(days_since is not None and days_since > STALE_DAYS_THRESHOLD and qualifying > 0)
+        is_stale = bool(
+            days_since is not None
+            and days_since > STALE_DAYS_THRESHOLD
+            and qualifying > 0
+            and not p.get("has_recent_retention")
+        )
 
         if mastery_status == "strong":
             strong_count += 1
