@@ -32,10 +32,17 @@ Health checks:
 - Backend: `GET http://127.0.0.1:5000/api/health` → `200 OK`
 - Frontend: `GET http://localhost:5173/` → `200 OK`
 
-Maintenance CLI (cleans up long-expired/revoked `auth_sessions` in bounded batches and retries any pending post-deletion file cleanups):
+Maintenance CLI (cleans up expired guest demos, long-expired/revoked `auth_sessions` in bounded batches, and pending post-deletion file cleanups):
 ```powershell
 Set-Location backend
+& "..\..\AI-Study-Pal-V2\backend\venv\Scripts\flask.exe" --app run.py cleanup-guests
 & "..\..\AI-Study-Pal-V2\backend\venv\Scripts\flask.exe" --app run.py cleanup-sessions
+```
+Reusable Windows scheduling helper for 30-minute guest cleanup (does not install automatically):
+```powershell
+& ".\scripts\cleanup-guests.ps1"           # Direct one-shot run
+& ".\scripts\cleanup-guests.ps1" -Install  # Optional 30-minute Scheduled Task
+& ".\scripts\cleanup-guests.ps1" -Uninstall
 ```
 
 ## 3. Backend Tests (Pytest)
@@ -88,14 +95,12 @@ Projects in `frontend/playwright.config.js`: `desktop-dark`, `desktop-light`, `m
 
 > Note: When recording full-motion animation videos (`DayNightToggle`, `EyeFollow`, `DynamicIslandNav`, `NewtonCradleLoader`, `TaffyUploadButton`), create a temporary spec overriding `reducedMotion: "no-preference"`, save outputs outside Git (e.g., Windows Downloads), and remove the temporary spec before committing.
 
-## 7. Latest Verified Results (`feature/academic-content-grounding` — Phase 8I.9 & 8I.10)
+## 7. Latest Verified Results (`feature/guest-demo-experience` — Phase 8J.3)
 
 | Suite | Result |
 |---|---|
-| Full Backend pytest (`pytest -q`, Phase 8I.9) | `263 passed, 9 skipped in 46.10s` (`STUDY_PAL_TEST_POSTGRES_URL` unset) |
-| Targeted Backend Mock Exam & OR (`pytest -q`, Phase 8I.10) | `7 passed in 4.18s` |
-| Disposable PG17 (`scripts/run-pg17-tests.ps1`) | `9 passed in 6.60s` |
-| Frontend ESLint / Vitest / Build (Phase 8I.10) | `0` errors / `21` files (`88 passed`, `11.52s`) / `990ms` |
-| Playwright E2E (Phase 8I.9 full / Phase 8I.10 `mock-exams.spec.js`) | `80/80` across 4 projects / `4/4` (`desktop-dark`, `mobile-light`, `48.8s`) |
-| Redacted Gitleaks Scan | `0` leaks found |
-| Phase 8I.5 20-Profile Adaptive Benchmark | `20/20 (100.0%)` (up from `10/20` `50.0%`) |
+| Full Backend pytest (`pytest -q`, Phase 8J.3) | `272 passed, 10 skipped, 3 warnings in 111.88s` (`STUDY_PAL_TEST_POSTGRES_URL` unset) |
+| Disposable PG17 (`scripts/run-pg17-tests.ps1`) | `10 passed in 11.97s` (includes `a4d8f2c1b9e7` reversible migration) |
+| Frontend ESLint / Vitest / Build (Phase 8J.3) | `0` errors / `22` files (`90 passed`, `16.86s`) / `1.55s` |
+| Full Playwright E2E (`npx playwright test`, 4 projects, 17 specs) | `89 passed, 3 skipped (12.6m)` (`3` intentional skips on non-`desktop-dark` copies of `320px–1920px` sweep) |
+| Redacted Gitleaks Scan | `backend/app` & `backend/migrations`: `0` leaks found |

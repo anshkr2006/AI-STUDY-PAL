@@ -68,7 +68,7 @@ AI-Study-Pal-V2-glass-v4/
 
 ## 4. Database Schema & Migrations
 
-20 non-destructive Alembic revisions in `backend/migrations/versions/` (head: `9c5e2b7f31a8`, including `6f9a2d4c81e3` email OTP/reset, `7a3c9e5d10f2` Google auth identities, avatar fields in `8b4d1f6a20c9`, and `auth_sessions` in `9c5e2b7f31a8`):
+21 non-destructive Alembic revisions in `backend/migrations/versions/` (head: `a4d8f2c1b9e7`, including `6f9a2d4c81e3` email OTP/reset, `7a3c9e5d10f2` Google auth identities, avatar fields in `8b4d1f6a20c9`, `auth_sessions` in `9c5e2b7f31a8`, and guest demo fields `is_guest`/`guest_expires_at` in `a4d8f2c1b9e7`):
 
 | Revision | Table(s) / Change |
 |---|---|
@@ -86,12 +86,14 @@ AI-Study-Pal-V2-glass-v4/
 | `15a7c9e2b401` | Allow unscheduled `study_plan_tasks` (nullable date) |
 | `2b8e4c7a9103` | `mentor_conversations`, `mentor_messages`, `mentor_usage` |
 | `9c5e2b7f31a8` | `auth_sessions` (active session tracking, remember-me revocation & cleanup) |
+| `a4d8f2c1b9e7` | `users.is_guest`, `users.guest_expires_at` (ephemeral 60-minute Guest Demo sessions) |
 
 All user-owned entities enforce `user_id == current_user.id` ownership checks and return `404` on cross-user access.
 
 ## 5. Backend API Endpoints (`/api/*`)
 
 - **Health (`health.py`):** `GET /api/health`, `GET /api/health/db`
+- **Guest Demo (`guest.py`):** `POST /api/guest/start`, `GET /api/guest/status`, `POST /api/guest/consent`, `POST /api/guest/exit`
 - **Auth (`auth.py`):** `GET /api/auth/csrf-token`, `POST /api/auth/register` (OTP challenge), `POST /api/auth/verify-email`, `POST /api/auth/resend-otp`, `POST /api/auth/forgot-password`, `POST /api/auth/reset-password/validate`, `POST /api/auth/reset-password`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`, `GET|PATCH /api/auth/preferences`, `GET /api/auth/sessions`, `POST /api/auth/sessions/<session_id>/revoke`, `POST /api/auth/sessions/revoke-others`, `POST /api/auth/account/export-otp`, `POST /api/auth/account/export`, `GET /api/auth/account/deletion-summary`, `POST /api/auth/account/delete-otp`, `POST /api/auth/account/delete`
 - **Subjects (`subjects.py`):** `GET|POST /api/subjects`, `GET|PATCH|DELETE /api/subjects/<id>`
 - **Documents (`documents.py`):** `GET|POST /api/documents`, `GET|DELETE /api/documents/<id>`, `GET /api/documents/<id>/download`, `GET /api/documents/<id>/preview`

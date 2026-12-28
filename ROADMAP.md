@@ -27,10 +27,7 @@
 - **Phase 8H.6–8H.6B — Account Deletion, Data Export & Privacy Controls:** Implemented `account_privacy_service.py` (fresh-verified ZIP data export excluding credentials, explicit leaf-to-root DB deletion before file cleanup, durable `.pending-account-cleanup` crash-recovery journal, `retry_pending_privacy_deletions()` in `flask cleanup-sessions`), `DataPrivacyCard.jsx`, `DangerZoneCard.jsx`, and public `/privacy` & `/terms` draft pages.
 
 - **Phase 8I.1–8I.10 — Academic Intelligence, Question Quality, Evaluation, Mastery, Syllabus/PYQ, Mentor/Viva, Interactive Mock Exam `OR` & Final Verification (`feature/academic-content-grounding`):** Completed offline content cleaning (`content_cleaner.py`), Question Generation V2 (`academic_fact_extractor.py`, `distractor_engine.py`, `numerical_question_engine.py`), Unified Answer Evaluation + deterministic math (`academic_answer_evaluator.py`, `math_answer_evaluator.py`), Independent Mastery & Trajectory Detection (`weakness_engine.py`, `adaptive_learning.py`), Syllabus/PYQ precision & deduplication, Multi-turn Mentor & Adaptive Viva, Interactive Mock Exam `OR` alternatives (`MockExamsSection.jsx` + `mock_exam_engine.py`) & Readiness alignment, and full verification.
-
-## Planned Next Phase
-
-- **Phase 8J — Guest Demo Implementation:** Isolated non-persistent/sandboxed guest preview.
+- **Phase 8J — Guest Demo Experience & Animated Entry Selection (`feature/guest-demo-experience`, `a4d8f2c1b9e7`):** Implemented GSAP `EntrySelectionModal`, landing `Try Demo` entry point, server-backed 60-minute isolated guest sessions with 3 seeded courses (**Operating Systems**, **DBMS**, **Computer Networks**), server-enforced quotas + separate `guest_global` Gemini budget, restricted auth/settings guards, `GuestModeBanner`, and clean workspace purge on expiry/exit/signup/login.
 
 ## Near-Term & Optional Future Polish
 

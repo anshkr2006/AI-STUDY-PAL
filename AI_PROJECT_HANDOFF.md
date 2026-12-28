@@ -1,11 +1,11 @@
 # AI Study Pal V2 — Consolidated Project Handoff
 
 > **Purpose:** Portable, self-contained technical handoff so any new AI coding assistant or developer can understand and continue **AI Study Pal V2** immediately without prior chat history.  
-> **Last Updated:** 2026-12-27  
+> **Last Updated:** 2026-12-28  
 > **Repository:** `https://github.com/anshkr2006/AI-STUDY-PAL`  
-> **Active Local Branch:** `feature/academic-content-grounding` (checkpointed from `main` @ `58413a8`)  
-> **Latest Pushed Branch:** `feature/academic-content-grounding`  
-> **Current Alembic Head:** `9c5e2b7f31a8` (20 migrations total, 37 tables; verified on SQLite, disposable PostgreSQL 17.12, and personal `ai_study_pal_v2`)
+> **Active Local Branch:** `feature/guest-demo-experience` (synchronized with `main`)  
+> **Latest Pushed Branch:** `main` & `feature/guest-demo-experience`  
+> **Current Alembic Head:** `a4d8f2c1b9e7` (21 migrations total, 37 tables; verified on SQLite, disposable PostgreSQL 17, and personal `ai_study_pal_v2`)
 
 ---
 
@@ -150,13 +150,13 @@ AI-Study-Pal-V2-glass-v4/
 - Only **wrong objective MCQs** from submitted/expired mock exams sync idempotently into Mistake Notebook; uncertain offline descriptive grades are **never** auto-logged as confirmed mistakes, and abandoned exams never affect mastery.
 - Never read, print, or commit `backend/.env`, `backend/instance/uploads/`, or database dumps.
 
-## 10. Verified Test Results (Phase 8I.9 & 8I.10 Academic & Security Verification)
+## 10. Verified Test Results (Phase 8J.3 Final Release Verification)
 
-- **Backend pytest (`pytest -q`):** Phase 8I.9 full suite: **`263 passed, 9 skipped`** in `46.10s` (`9` skipped are opt-in PostgreSQL integration tests when `STUDY_PAL_TEST_POSTGRES_URL` is unset). Phase 8I.10 targeted Mock Exam & OR suite: **`7 passed`** in `4.18s`.
-- **Disposable PostgreSQL 17 (`scripts/run-pg17-tests.ps1`):** **`9 passed` in `6.60s`**.
-- **Frontend ESLint / Vitest / Build (Phase 8I.10):** `0` errors / `21/21` files (`88/88` tests, `11.52s`) / `990ms`.
-- **Playwright E2E:** Phase 8I.9 full suite: `76/80` initial + `4/4` targeted rerun (`80/80` across 4 projects). Phase 8I.10 `mock-exams.spec.js` (`desktop-dark` + `mobile-light`): **`4/4` passed** (`48.8s`).
-- **Redacted Gitleaks Scan:** `0` leaks found.
+- **Backend pytest (`pytest -q`):** **`272 passed, 10 skipped, 3 warnings`** in `111.88s` (`10` skipped are opt-in PostgreSQL integration tests when `STUDY_PAL_TEST_POSTGRES_URL` is unset).
+- **Disposable PostgreSQL 17 (`scripts/run-pg17-tests.ps1`):** **`10 passed` in `11.97s`** (includes reversible `a4d8f2c1b9e7` migration).
+- **Frontend ESLint / Vitest / Build:** `0` errors / `22/22` files (`90/90` tests, `16.86s`) / `1.55s`.
+- **Playwright E2E (`npx playwright test`, 4 projects × 17 specs):** **`89 passed, 3 skipped` (`12.6m`)** (`3` intentional skips on non-`desktop-dark` copies of the `320px–1920px` responsive sweep).
+- **Redacted Gitleaks Scan:** `backend/app` and `backend/migrations`: `0` leaks found.
 
 ## 11. Windows Development & Testing Commands
 
@@ -179,4 +179,5 @@ Push-Location frontend; npx playwright test; Pop-Location
 - **Offline heuristics:** `academic_answer_evaluator.py` is deterministic and conservative; it is not a substitute for human or consented LLM grading on complex multi-step proofs.
 - **No background scheduler:** Expired mock exam attempts finalize lazily and idempotently on subsequent read/write access using server UTC timestamps.
 - **Internal choices (`OR`):** Supported end-to-end in `MockExamsSection.jsx` and `mock_exam_engine.py` for `university_pattern` descriptive pairs (draft-preserving switching, refresh resume, and single-option grading); multi-choice (>2) OR groups remain a future enhancement.
-- **Next planned step:** **Phase 8J — Guest Demo implementation** (isolated non-persistent guest preview).
+- **Completed in Phase 8J–8J.3:** Ephemeral Guest Demo (`a4d8f2c1b9e7`), GSAP `EntrySelectionModal`, 3 seeded courses, server-enforced quotas + separate `100`/day `guest_global` Gemini budget, `cleanup-guests` CLI + `scripts/cleanup-guests.ps1` scheduling helper, and verified personal `ai_study_pal_v2` migration.
+- **Next planned step:** Configure real operator contact details on `/privacy` and `/terms` before public deployment, and schedule `.\scripts\cleanup-guests.ps1` every 30 minutes in production.

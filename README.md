@@ -101,7 +101,16 @@ University students routinely juggle scattered lecture PDFs, multi-unit syllabi,
 - **Learning Insights:** Deterministic topic-level trend detection (`learning_insights.py`), preparation summary, and prioritized recommendations.
 - **Study Planner:** Prerequisite-ordered daily schedules, capacity-aware task assignment, exam-day exclusion by default, and persistent task completion checkboxes.
 - **Dark and Light Themes:** Blueprint V2 drafting-paper theme system (`DayNightToggle`), Concept 03 `ASP` negative-space monogram with standalone mouse-following `EyeFollow` eyes (and password-focus eye closure), `prefers-reduced-motion` support, and scoped `CornerSwingTransition` dashboard navigation.
-- **GSAP Cinematic Introduction:** Feature-flagged (`VITE_LANDING_V2_ENABLED`), lazy-loaded 7-scene GSAP introduction playing seamlessly after the unchanged `0–100%` `BlueprintIntro` loader, with `Pause`/`Resume`, `Skip intro →`, `Escape` support, session replay prevention, and automatic fallback.
+- **GSAP Cinematic Introduction & Animated Entry Selection:** Feature-flagged (`VITE_LANDING_V2_ENABLED`), lazy-loaded 7-scene GSAP introduction playing seamlessly after the unchanged `0–100%` `BlueprintIntro` loader, followed by the GSAP-animated `EntrySelectionModal` (`How would you like to start?`) with interactive owl eyes and a permanent `Try Demo` entry point.
+- **Ephemeral Guest Demo Mode (`a4d8f2c1b9e7`):** Server-backed 60-minute isolated guest sessions (`POST /api/guest/start`, `GET /api/guest/status`, `POST /api/guest/consent`, `POST /api/guest/exit`) preloaded with 3 synthetic courses (**Operating Systems**, **DBMS**, **Computer Networks**), PyMuPDF PDFs, syllabus/PYQ analyses, quizzes, flashcards, mistakes, and a study plan. Enforces server-side quotas (`3` subjects, `1` extra PDF `<= 5 MB`, `3` quizzes, `1` mock exam, `1` Viva, `3` opt-in Gemini calls under a separate `100`/day `guest_global` budget), blocks auth/profile/export/deletion endpoints (`403 GUEST_RESTRICTED`), discards guest data on signup/login/exit/expiry, and supports scheduled cleanup via `flask --app run.py cleanup-guests` (or `.\scripts\cleanup-guests.ps1`).
+
+| Guest Entry Selection (Desktop) | Guest Demo Dashboard |
+|---|---|
+| ![Guest Entry Selection](docs/images/guest-entry-popup.png) | ![Guest Demo Dashboard](docs/images/guest-dashboard.png) |
+
+| Guest Settings Restriction | Guest Entry Selection (Mobile) |
+|---|---|
+| ![Guest Settings Restriction](docs/images/guest-settings-restricted.png) | ![Guest Entry Selection Mobile](docs/images/guest-entry-mobile.png) |
 
 ---
 
@@ -113,10 +122,10 @@ flowchart LR
     Proxy --> API["Flask 3.1 REST API<br/>Blueprints, Flask-Login, CSRF, Limiter"]
     API --> Engines["Academic & NLP Engines<br/>PyMuPDF, TF-IDF, ONNX MiniLM, SM-2, Evaluator"]
     API --> Readiness["Readiness & Priority Engines<br/>readiness_engine, learning_insights, exam_priority"]
-    API --> DB[("PostgreSQL 17<br/>37 Relational Tables / 20 Migrations")]
+    API --> DB[("PostgreSQL 17<br/>37 Relational Tables / 21 Migrations")]
     API --> Mail["Email Service<br/>Mailpit Dev / Production TLS SMTP"]
     API --> Uploads["Private Storage<br/>uploads/ & avatars/"]
-    Engines -.->|"Opt-in Only + Quota (50/450)"| Gemini["Gemini API<br/>google-genai"]
+    Engines -.->|"Opt-in Only + Quota (50/450; Guest 3/100)"| Gemini["Gemini API<br/>google-genai"]
 ```
 
 ---
@@ -239,14 +248,14 @@ $env:E2E_PYTHON = "..\backend\venv\Scripts\python.exe"
 npx playwright test
 ```
 
-### Verified Test Summary (`feature/academic-content-grounding` — Phase 8I.9 & 8I.10)
-- **Backend Pytest (`pytest -q`):** Phase 8I.9 full suite: `263 passed, 9 skipped in 46.10s` (the `9` skipped are opt-in PostgreSQL tests when `STUDY_PAL_TEST_POSTGRES_URL` is unset); Phase 8I.10 Mock Exam & OR targeted suite: `7 passed in 4.18s`
-- **Isolated PostgreSQL 17.12 Integration (`scripts/run-pg17-tests.ps1`):** `9 passed in 6.60s` (`test_postgres_integration.py` + `test_mock_exam_postgres_concurrency.py`)
+### Verified Test Summary (`feature/guest-demo-experience` — Phase 8J.3)
+- **Backend Pytest (`pytest -q`):** **`272 passed, 10 skipped, 3 warnings in 111.88s`** (the `10` skipped are opt-in PostgreSQL tests when `STUDY_PAL_TEST_POSTGRES_URL` is unset)
+- **Isolated PostgreSQL 17 Integration (`scripts/run-pg17-tests.ps1`):** **`10 passed in 11.97s`** (`test_postgres_integration.py` + `test_mock_exam_postgres_concurrency.py`, including reversible `a4d8f2c1b9e7` migration)
 - **Frontend ESLint (`npm run lint`):** `0` errors
-- **Full Vitest (`npm test`):** `21` files, `88 passed` (`11.52s`)
-- **Production Vite Build (`npm run build`):** `990ms`
-- **Playwright E2E:** Phase 8I.9 full suite `76/80 initial + 4/4 targeted rerun` (`80/80` passing across 4 projects); Phase 8I.10 `mock-exams.spec.js` (`desktop-dark` + `mobile-light`): `4/4` passed (`48.8s`)
-- **Redacted Gitleaks Scan (`gitleaks protect --staged --redact`):** `0` leaks found
+- **Full Vitest (`npm test`):** **`22` files, `90 passed`** (`16.86s`)
+- **Production Vite Build (`npm run build`):** `1.55s`
+- **Playwright E2E (`npx playwright test`, 4 projects × 17 specs):** **`89 passed, 3 skipped (12.6m)`** (`3` intentional skips on non-`desktop-dark` copies of the `320px–1920px` responsive sweep)
+- **Redacted Gitleaks Scan:** `backend/app` and `backend/migrations`: `0` leaks found (`gitleaks git --redact` across 279 commits found only `8` pre-existing synthetic test-fixture strings)
 
 ---
 
@@ -268,10 +277,11 @@ npx playwright test
 - Streaming RAG AI Mentor, Exam Priority Engine, Mock Exam Simulator, Exam Readiness & Learning Insights
 - Blueprint V2 Design System, Micro-Interactions, Real-Time Password Strength Meter, Official ASP Brand Identity & GSAP Cinematic Landing V2
 - Phase 8H Email OTP Verification, Single-Use Password Recovery, Continue with Google (`6f9a2d4c81e3`, `7a3c9e5d10f2`), Profile & Account Settings (`8b4d1f6a20c9`), Active Sessions & Device Management (`9c5e2b7f31a8`), and Account Deletion, Data Export & Privacy Controls (`/privacy`, `/terms`)
+- Phase 8I Academic Intelligence, Question Quality, Unified Answer Evaluation, Adaptive Mastery, Syllabus/PYQ Precision, Mentor/Viva, and Interactive Mock Exam `OR` Alternatives
+- Phase 8J Ephemeral Guest Demo Experience & Animated Entry Selection (`a4d8f2c1b9e7`)
 
 ### Planned
-- **Academic Intelligence, Question Quality, Learning Accuracy & AI Evaluation**
-- **Mock Exam `OR` Branching:** Interactive optional-choice execution in `MockExamsSection`.
+- **Multi-choice (>2) OR alternative groups** in `MockExamsSection` and `mock_exam_engine.py`.
 
 ---
 

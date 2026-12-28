@@ -4,11 +4,11 @@ Use this card to orient any new AI coding assistant in under 60 seconds without 
 
 ## Where You Are
 - **Repository:** `AI-Study-Pal-V2-glass-v4` (`https://github.com/anshkr2006/AI-STUDY-PAL.git`)
-- **Active Branch:** `main` synchronized with `feature/academic-content-grounding`
-- **Latest Completed Phase:** **Phase 8I.10 — Final OR Verification & GitHub Backup**
-- **Next Planned Step:** **Phase 8J — Guest Demo implementation** (before public hosting, configure real operator contact info and review draft `/privacy` and `/terms`).
-- **Alembic Head:** `9c5e2b7f31a8` (20 migrations, 37 tables; personal `ai_study_pal_v2` at `9c5e2b7f31a8`, untouched in Phase 8I.1–8I.10)
-- **Verified Results:** Phase 8I.10 targeted: backend `pytest` (`test_phase8i9_final_verification.py` + `test_mock_exams.py`): **`7 passed (4.18s)`**; ESLint: **`0` errors**; Vitest: **`21/21` (`88/88`, `11.52s`)**; Build: **`990ms`**; Playwright `mock-exams.spec.js` (`desktop-dark` + `mobile-light`): **`4/4` (`48.8s`)**. Phase 8I.9 full suite: backend `263 passed, 9 skipped`, PG17 `9 passed`, Playwright `80/80`.
+- **Active Branch:** `main` & `feature/guest-demo-experience` (synchronized)
+- **Latest Completed Phase:** **Phase 8J.3 — Authorized Database Migration, Final Release Verification, Documentation & GitHub Sync**
+- **Next Planned Step:** Configure real operator contact info and review draft `/privacy` and `/terms` before public hosting, and optionally install `.\scripts\cleanup-guests.ps1 -Install` for 30-minute background guest cleanup.
+- **Alembic Head:** `a4d8f2c1b9e7` (21 migrations, 37 tables; personal `ai_study_pal_v2` migrated to `a4d8f2c1b9e7`)
+- **Verified Results:** Backend `pytest -q`: **`272 passed, 10 skipped (111.88s)`**; PG17: **`10 passed (11.97s)`**; ESLint: **`0` errors**; Vitest: **`22/22` (`90/90`, `16.86s`)**; Build: **`1.55s`**; Full Playwright E2E (17 specs × 4 projects): **`89 passed, 3 skipped (12.6m)`**.
 
 ## Must Preserve
 - Personal `ai_study_pal_v2` PostgreSQL database, private PDFs, and `.env` (never read/print/commit secrets).

@@ -1,12 +1,45 @@
 # AI Study Pal V2 — Current Status
 
 > **Last Updated:** 2026-12-28
-> **Active Branch:** `main` synchronized with `feature/academic-content-grounding`
-> **Latest Completed Phase:** **Phase 8I.10 — Final OR Verification & GitHub Backup**
-> **Alembic Head:** `9c5e2b7f31a8` (20 migrations; no schema changes in Phase 8I.1–8I.10; personal `ai_study_pal_v2` untouched at `9c5e2b7f31a8`)
-> **Backup & Migration Note:** Personal `ai_study_pal_v2` was backed up (`Downloads\AI_Study_Pal_Database_Backup_20261226_125519`) and migrated to `9c5e2b7f31a8` in Phase 8H.5B. All Phase 8I.1–8I.10 work used isolated synthetic documents and temporary SQLite/PG17 storage.
+> **Active Branch:** `main` & `feature/guest-demo-experience` (synchronized)
+> **Latest Completed Phase:** **Phase 8J.3 — Authorized Database Migration, Final Release Verification, Documentation & GitHub Sync**
+> **Alembic Head:** `a4d8f2c1b9e7` (21 migrations; adds `users.is_guest` and `users.guest_expires_at`; personal `ai_study_pal_v2` migrated cleanly to `a4d8f2c1b9e7`)
+> **Backup & Migration Note:** Personal `ai_study_pal_v2` was backed up with ACL restrictions & SHA-256 checksums (`Downloads\AI_Study_Pal_Database_Backup_20261228_183207`, `83` files, `37` tables, `17` users), rehearsed on disposable PG17, and upgraded from `9c5e2b7f31a8` to `a4d8f2c1b9e7` (`17/17` users `is_guest=False`, `4/4` study documents & `7` avatars intact).
 
-## 0. Latest Completed Work (Phase 8I.10 — Final OR Verification & GitHub Backup)
+## 0. Latest Completed Work (Phase 8J–8J.3 — Guest Demo Experience, Migration & Release Sync)
+
+- **Animated Entry Selection & Landing Integration (`EntrySelectionModal.jsx`, `EntrySelectionModal.css`, `LandingPage.jsx`):**
+  - Implemented native React + GSAP `EntrySelectionModal` matching the approved `Guest-Demo.html` / `Desktop.png` layout (`How would you like to start?`, Guest demo + My account cards, owl eyes hover tracking & blink, focus trap, Escape/backdrop close, `prefers-reduced-motion` support, dark/light themes, responsive `320px–1920px`).
+  - Wired automatic opening after `BlueprintIntro` / `CinematicIntro` completion when unauthenticated and not dismissed, plus a permanent `Try Demo` button in desktop & mobile landing navbars.
+- **Server-Backed Ephemeral Guest Demo (`guest_seed_service.py`, `guest_service.py`, `guest_cleanup_service.py`, `routes/guest.py`, `ai_quota.py`, `auth.py`, `app/__init__.py`):**
+  - Added `is_guest` + `guest_expires_at` (60-minute TTL) in migration `a4d8f2c1b9e7`, idempotent rate-limited `POST /api/guest/start`, `GET /api/guest/status`, `POST /api/guest/consent`, `POST /api/guest/exit`, and `seed_guest_workspace()` (3 synthetic courses: **Operating Systems**, **DBMS**, **Computer Networks** with PyMuPDF PDFs, syllabus/PYQ analyses, quizzes, flashcards, mistakes, and study plan).
+  - Enforced server-side quotas via `check_guest_quota()` (`with_for_update()` + transaction write lock) across subjects, documents (`<= 5 MB`), quizzes (`3`), mock exams (`1`), Viva (`1`), syllabus, PYQs, planner, mentor, and revision, plus isolated `scope="guest_global"` Gemini budget (`3`/guest, `100`/day global).
+  - Blocked restricted auth/profile/export/deletion/session endpoints (`403 GUEST_RESTRICTED`), auto-purged expired guests in `load_user()` (`guest_expired: true`), and ensured zero data transfer on signup/login (`GuestModeBanner.jsx`, `DashboardPage.jsx`, `Sidebar.jsx`, `App.jsx`).
+- **Phase 8J.1 Verification & CLI Cleanup Hardening:**
+  - Confirmed `CinematicIntro.jsx` / `IntroComparison.jsx` ("What makes us different?" + "Connected Academic Workflow") is intact and unregressed; recorded uninterrupted `loader-to-popup-uninterrupted.webm`.
+  - Added idempotent `flask --app run.py cleanup-guests` CLI (and included `cleanup_expired_guests(limit=200)` in `cleanup-sessions`) for scheduled background cleanup of browser-closed expired guests without touching registered users.
+  - Targeted Guest Regression (`pytest -q tests/test_phase8j_guest_demo.py`): **`8 passed in 31.09s`**.
+  - Full Backend `pytest -q`: **`271 passed, 10 skipped, 3 warnings in 91.50s`**.
+  - Disposable PG17 (`.\scripts\run-pg17-tests.ps1`): **`10 passed in 25.12s`** (includes `a4d8f2c1b9e7` reversible migration).
+  - Frontend ESLint: **`0` errors**; Vitest (`npm test`): **`22` files (`90 passed`, `16.30s`)**; Vite build (`npm run build`): **`1.85s`**.
+  - Complete Playwright E2E (`npx playwright test`, 4 projects, 17 specs): **`89 passed, 3 skipped (12.1m)`** (`3` intentional skips on non-`desktop-dark` copies of the `320px–1920px` responsive sweep).
+  - Redacted Gitleaks Scan: `backend/app` **`0` leaks**; `gitleaks git --redact` (279 commits): `8` pre-existing synthetic test-fixture strings only (`0` in Phase 8J / 8J.1).
+  - Evidence & security report saved in `Downloads\AI_Study_Pal_Phase8J1_Final_Verification\` (`PHASE_8J1_VERIFICATION_REPORT.md`, `loader-to-popup-uninterrupted.webm`, `screenshots/`).
+- **Phase 8J.2 Backup, Rehearsal & Live Preview:**
+  - Created ACL-restricted backup of `ai_study_pal_v2` (`Downloads\AI_Study_Pal_Database_Backup_20261228_183207\`, `37` tables, `17` users, `83` files, SHA-256 checksums) and verified full restore + reversible `9c5e2b7f31a8` ↔ `a4d8f2c1b9e7` migration in a disposable PG17 cluster (`17/17` users `is_guest=False`, `4/4` PDFs verified).
+  - Fixed `purge_user_workspace()` in `backend/app/services/account_privacy_service.py` (`MockExamQuestion.exam_id` / `MockExamSection.exam_id` instead of `mock_exam_id`, verified `14 passed in 44.11s` across `test_phase8j_guest_demo.py` + `test_account_privacy.py`) and verified an isolated synthetic preview (`http://127.0.0.1:5175`).
+- **Phase 8J.3 Final Release Verification & Migration:**
+  - Upgraded personal `ai_study_pal_v2` cleanly from `9c5e2b7f31a8` to `a4d8f2c1b9e7` (`37` tables, `17/17` users `is_guest=False`, `75` PDFs, `7` avatars intact).
+  - Added `scripts/cleanup-guests.ps1` (supports direct execution, `-Install`, `-Uninstall`; no scheduled task installed).
+  - Added `test_registered_account_deletion_after_mock_exam_creation` in `backend/tests/test_account_privacy.py`.
+  - Full Backend `pytest -q`: **`272 passed, 10 skipped, 3 warnings in 111.88s`**.
+  - Disposable PG17 (`.\scripts\run-pg17-tests.ps1`): **`10 passed in 11.97s`**.
+  - Frontend ESLint: **`0` errors**; Vitest (`npm test`): **`22` files (`90 passed`, `16.86s`)**; Vite build (`npm run build`): **`1.55s`**.
+  - Complete Playwright E2E (`npx playwright test`, 4 projects × 17 specs): **`89 passed, 3 skipped (12.6m)`**.
+  - Redacted Gitleaks Scan: `backend/app` & `backend/migrations`: **`0` leaks**.
+  - **Remaining Limitations / Next Step:** Schedule `.\scripts\cleanup-guests.ps1` every 15–30 minutes in production, and configure real operator contact info on `/privacy` and `/terms` before public hosting.
+
+## 0A. Previous Completed Work (Phase 8I.10 — Final OR Verification & GitHub Backup)
 
 - **Interactive `OR` Alternative UI & Non-Double-Counting Fix (`MockExamsSection.jsx`, `mock_exam.py`, `mock_exam_engine.py`):** Added `or_selected` / `or_standby` active response flags, `OR · Option A/B` badges, interactive `Internal Choice (OR)` banner & palette indicators with draft preservation and refresh resume, `university_pattern` OR pairing in `create_and_start_mock_exam()`, and exact included-question `max_marks` calculation in `finalize_attempt()` (preventing double subtraction of OR marks).
 - **Phase 8I.10 Targeted Verification & Phase 8I.9 Full Regression:**
