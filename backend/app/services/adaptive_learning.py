@@ -211,32 +211,116 @@ def _match_canonical_topic(raw_topic: str, canon_names: list[str]) -> str:
     return best_name if best_score >= 0.72 else cleaned
 
 
+def _question_template_key(q_text: str) -> str:
+    """Normalize a question stem, collapsing cosmetic rewordings and numerical calculation variants."""
+    s = (q_text or "").lower().strip()
+    if not s:
+        return ""
+    num_matches = re.findall(r"\b\d+(?:\.\d+)?\b", s)
+    is_numerical_variant = bool(
+        len(num_matches) >= 2
+        or re.search(r"\b(?:calculate|compute|solve|find|determine|how many|what is the value)\b", s)
+        or re.search(r"\d\s*(?:%|ms|hz|kb|mb|gb|bits?|bytes?)\b", s)
+    )
+    if is_numerical_variant:
+        s = re.sub(r"\b\d+(?:\.\d+)?\b", "<num>", s)
+    s = re.sub(r"[^a-z0-9<> ]+", " ", s)
+    s = re.sub(r"\s+", " ", s).strip()
+    return s
+
+
+def _learning_objective_key(q_text: str, difficulty: str) -> tuple[str, str, str]:
+    intent = _question_intent(q_text or "")
+    anchors = ",".join(sorted(_concept_anchors(q_text or ""))[:3])
+    return (intent, (difficulty or "medium").lower(), anchors)
+
+
+def detect_learning_trajectory(outcomes: list[tuple[datetime, bool]]) -> dict[str, Any]:
+    """Detect deterministic trend from chronologically ordered independent outcomes."""
+    ordered = sorted(outcomes, key=lambda pair: pair[0])
+    n = len(ordered)
+    if n < 3:
+        return {
+            "status": "insufficient_evidence",
+            "earlier_accuracy": None,
+            "recent_accuracy": None,
+            "delta": None,
+            "alternation_rate": 0.0,
+            "sample_count": n,
+            "explanation": f"More independent questions needed ({n}/3) to determine a reliable learning trend.",
+        }
+
+    bools = [bool(ok) for _, ok in ordered]
+    mid = n // 2
+    earlier = bools[:mid]
+    recent = bools[mid:]
+    e_acc = round((sum(1 for x in earlier if x) / len(earlier)) * 100.0, 1)
+    r_acc = round((sum(1 for x in recent if x) / len(recent)) * 100.0, 1)
+    delta = round(r_acc - e_acc, 1)
+    flips = sum(1 for i in range(1, n) if bools[i] != bools[i - 1])
+    alt_rate = round(flips / max(1, n - 1), 3)
+    recent_misses = sum(1 for x in recent if not x)
+
+    if n >= 4 and alt_rate >= 0.75 and abs(delta) < 25.0:
+        status = "inconsistent"
+        explanation = "Your recent answers alternate between correct and incorrect across attempts."
+    elif delta >= 25.0:
+        status = "improving"
+        explanation = f"Your recent performance is improving ({e_acc}% earlier to {r_acc}% recently)."
+    elif delta <= -25.0 and not (n >= 4 and recent_misses <= 1 and sum(1 for x in bools if x) / n >= 0.75):
+        status = "declining"
+        explanation = f"Your recent performance declined ({e_acc}% earlier to {r_acc}% recently)."
+    else:
+        status = "stable"
+        explanation = f"Performance is stable at {r_acc}% in recent independent attempts."
+
+    return {
+        "status": status,
+        "earlier_accuracy": e_acc,
+        "recent_accuracy": r_acc,
+        "delta": delta,
+        "alternation_rate": alt_rate,
+        "sample_count": n,
+        "explanation": explanation,
+    }
+
+
 def _recommend_difficulty(
     *,
     mastery_status: str,
     evidence_status: str,
     total_independent: int,
+    independent_questions: int,
+    repeated_exposures: int,
     unresolved_repeated: int,
     unresolved_mistakes: int,
     improving_mistakes: int,
     accuracy: float | None,
+    trajectory_status: str = "insufficient_evidence",
+    by_difficulty: dict[str, list[int]] | None = None,
 ) -> tuple[str, str]:
-    """Return (difficulty_level, difficulty_mode_label) with anti-oscillation stability rules."""
-    if total_independent == 0:
+    """Return (difficulty_level, difficulty_mode_label) with anti-oscillation and anti-farming rules."""
+    if total_independent == 0 or independent_questions == 0:
         return "easy", "diagnostic"
-    if unresolved_repeated >= 1 or (mastery_status == "weak" and total_independent >= 2):
+    if unresolved_repeated >= 1 or (mastery_status == "weak" and independent_questions >= 2):
         return "easy", "foundational"
     if mastery_status == "strong" and evidence_status == "stale_evidence":
         return "medium", "retention"
-    if mastery_status == "strong" and total_independent >= MIN_QUESTIONS_FOR_STRONG:
-        # Stability: a single unresolved mistake does not drop a strong topic straight to easy
-        if unresolved_mistakes >= 2:
+    if mastery_status == "strong" and independent_questions >= MIN_QUESTIONS_FOR_STRONG:
+        # Prevent repeated easy-question farming from staying on easy or jumping straight to hard
+        if by_difficulty:
+            med_tot = by_difficulty.get("medium", [0, 0])[1]
+            hard_tot = by_difficulty.get("hard", [0, 0])[1]
+            if med_tot == 0 and hard_tot == 0:
+                return "medium", "conceptual"
+        if unresolved_mistakes >= 2 or trajectory_status == "declining":
             return "medium", "conceptual"
         return "hard", "application"
     if improving_mistakes >= 1:
         return "medium", "concept_transfer"
-    if accuracy is not None and accuracy < 60.0 and total_independent == 1:
-        # Small-sample dampening: 1 wrong question starts conceptual/foundational rather than penalizing harshly
+    if independent_questions < 2 and repeated_exposures >= 2:
+        return "easy", "diagnostic"
+    if accuracy is not None and accuracy < 60.0 and independent_questions == 1:
         return "easy", "foundational"
     return "medium", "conceptual"
 
@@ -298,10 +382,13 @@ def build_topic_learning_profiles(
                 "quiz_incorrect": 0,
                 "quiz_skipped": 0,
                 "distinct_question_ids": set(),
+                "independent_outcomes": {},  # template_key -> (dt, is_correct) first chronological exposure
+                "learning_objectives": set(),
                 "attempt_scores": [],  # list[(dt, pct)]
                 "by_difficulty": {"easy": [0, 0], "medium": [0, 0], "hard": [0, 0]},
                 "adaptive_independent_total": 0,
                 "adaptive_independent_correct": 0,
+                "adaptive_retry_total": 0,
                 "unresolved_mistakes": 0,
                 "improving_mistakes": 0,
                 "resolved_mistakes": 0,
@@ -313,6 +400,7 @@ def build_topic_learning_profiles(
                 "last_revision_at": None,
                 "revision_cards_total": 0,
                 "revision_cards_due": 0,
+                "revision_success_count": 0,
                 "available_bank_questions": 0,
                 "syllabus_coverage": coverage_by_key.get(key),
             }
@@ -339,12 +427,14 @@ def build_topic_learning_profiles(
     ):
         doc_page_counts[sid] = int(cnt or 0)
 
-    # Seed question bank availability
+    # Seed question bank availability & map by id for template/objective tracking
     bank_rows = QuizQuestionBank.query.filter(
         QuizQuestionBank.user_id == user_id,
         QuizQuestionBank.subject_id.in_(subj_ids),
     ).all()
+    bank_by_id: dict[int, QuizQuestionBank] = {}
     for q in bank_rows:
+        bank_by_id[q.id] = q
         b = ensure_bucket(q.subject_id, q.topic_name)
         b["available_bank_questions"] += 1
 
@@ -361,9 +451,9 @@ def build_topic_learning_profiles(
     )
     for att in attempts:
         b = ensure_bucket(att.subject_id, att.topic_name)
-        att_dt = _as_utc(att.submitted_at or att.created_at)
+        att_dt = _as_utc(att.submitted_at or att.created_at) or _now_utc()
         b["attempt_scores"].append((att_dt, float(att.score_percent or 0.0)))
-        if att_dt and (b["last_independent_at"] is None or att_dt > b["last_independent_at"]):
+        if b["last_independent_at"] is None or att_dt > b["last_independent_at"]:
             b["last_independent_at"] = att_dt
         diff_key = (att.difficulty or "medium").lower()
         if diff_key not in b["by_difficulty"]:
@@ -374,37 +464,55 @@ def build_topic_learning_profiles(
                 b["quiz_total"] += 1
                 b["distinct_question_ids"].add(r.question_id)
                 b["by_difficulty"][diff_key][1] += 1
+                q_row = bank_by_id.get(r.question_id)
+                q_txt = q_row.question_text if q_row else f"qid:{r.question_id}"
+                q_diff = (q_row.difficulty if q_row else diff_key) or diff_key
+                tmpl = _question_template_key(q_txt) or f"qid:{r.question_id}"
+                b["learning_objectives"].add(_learning_objective_key(q_txt, q_diff))
                 if r.is_correct is True:
                     b["quiz_correct"] += 1
                     b["by_difficulty"][diff_key][0] += 1
+                    if tmpl not in b["independent_outcomes"]:
+                        b["independent_outcomes"][tmpl] = (att_dt, True)
                 elif r.selected_index is None:
                     b["quiz_skipped"] += 1
                 else:
                     b["quiz_incorrect"] += 1
+                    if tmpl not in b["independent_outcomes"]:
+                        b["independent_outcomes"][tmpl] = (att_dt, False)
         else:
             b["quiz_total"] += int(att.total_questions or 0)
             b["quiz_correct"] += int(att.correct_count or 0)
             b["quiz_incorrect"] += max(0, int(att.total_questions or 0) - int(att.correct_count or 0))
 
-    # Independent adaptive items (exclude identical retries so retries never inflate mastery)
+    # Adaptive items (exclude identical retries from independent evidence; track retry count separately)
     adaptive_items = (
         AdaptiveSessionItem.query.join(AdaptiveSession, AdaptiveSessionItem.session_id == AdaptiveSession.id)
         .filter(
             AdaptiveSession.user_id == user_id,
             AdaptiveSessionItem.subject_id.in_(subj_ids),
             AdaptiveSessionItem.submitted_at.isnot(None),
-            AdaptiveSessionItem.is_identical_retry.is_(False),
         )
+        .order_by(AdaptiveSessionItem.submitted_at.asc(), AdaptiveSessionItem.id.asc())
         .all()
     )
     for item in adaptive_items:
         b = ensure_bucket(item.subject_id, item.canonical_topic)
+        if item.is_identical_retry:
+            b["adaptive_retry_total"] += 1
+            continue
         b["adaptive_independent_total"] += 1
         if item.is_correct:
             b["adaptive_independent_correct"] += 1
-        dt = _as_utc(item.submitted_at)
-        if dt and (b["last_independent_at"] is None or dt > b["last_independent_at"]):
+        dt = _as_utc(item.submitted_at) or _now_utc()
+        if b["last_independent_at"] is None or dt > b["last_independent_at"]:
             b["last_independent_at"] = dt
+        tmpl = _question_template_key(item.question_text) or f"adp:{item.fingerprint}"
+        b["learning_objectives"].add(_learning_objective_key(item.question_text, item.difficulty))
+        if item.source_question_id:
+            b["distinct_question_ids"].add(item.source_question_id)
+        if tmpl not in b["independent_outcomes"] and item.is_correct is not None:
+            b["independent_outcomes"][tmpl] = (dt, bool(item.is_correct))
 
     # Mistake Notebook signals (kept separate from ordinary quiz counts)
     mistakes = MistakeRecord.query.filter(
@@ -441,6 +549,8 @@ def build_topic_learning_profiles(
         rev_dt = _as_utc(c.last_reviewed_at)
         if rev_dt and (b["last_revision_at"] is None or rev_dt > b["last_revision_at"]):
             b["last_revision_at"] = rev_dt
+        if int(c.repetitions or 0) >= 1 and rev_dt is not None:
+            b["revision_success_count"] += 1
 
     profiles: list[dict[str, Any]] = []
     for b in buckets.values():
@@ -459,27 +569,54 @@ def build_topic_learning_profiles(
             else None
         )
 
+        indep_outcomes = list(b["independent_outcomes"].values())
+        indep_count = len(indep_outcomes)
+        indep_correct = sum(1 for _, ok in indep_outcomes if ok)
+        indep_acc = round((indep_correct / indep_count) * 100.0, 1) if indep_count > 0 else effective_acc
+        repeated_exposures = max(0, total_independent - indep_count)
+        total_attempts = total_independent + b["adaptive_retry_total"] + b["retry_total"]
+        trajectory = detect_learning_trajectory(indep_outcomes)
+
         # Single authoritative mastery status from weakness_engine.py
-        mastery = classify_mastery_status(effective_acc or 0.0, total_independent)
+        mastery_acc = indep_acc if indep_count > 0 else (effective_acc or 0.0)
+        mastery = classify_mastery_status(
+            mastery_acc,
+            total_independent,
+            distinct_questions=indep_count if indep_count > 0 else (0 if quiz_total > 0 and len(b["distinct_question_ids"]) == 0 else None),
+        )
+        # Cap mastery at developing if student succeeds on theory (easy/medium) but fails hard application
+        hard_ok, hard_tot = b["by_difficulty"]["hard"]
+        if mastery == "strong" and hard_tot >= 2 and (hard_ok / hard_tot) * 100.0 < 50.0:
+            mastery = "developing"
 
         days_since = (
             max(0, (now - b["last_independent_at"]).days)
             if b["last_independent_at"] is not None
             else None
         )
+        days_since_rev = (
+            max(0, (now - b["last_revision_at"]).days)
+            if b["last_revision_at"] is not None
+            else None
+        )
+        has_recent_retention = bool(
+            b["revision_success_count"] > 0
+            and days_since_rev is not None
+            and days_since_rev <= STALE_DAYS_THRESHOLD
+        )
         if total_independent == 0:
             evidence_status = "no_evidence"
-        elif days_since is not None and days_since > STALE_DAYS_THRESHOLD:
+        elif days_since is not None and days_since > STALE_DAYS_THRESHOLD and not has_recent_retention:
             evidence_status = "stale_evidence"
-        elif total_independent < MIN_QUESTIONS_FOR_STRONG:
+        elif indep_count < MIN_QUESTIONS_FOR_STRONG:
             evidence_status = "insufficient_evidence"
         else:
             evidence_status = "reliable_evidence"
 
         # Normalized [0, 1] heuristic priority components
-        confidence_scale = min(1.0, total_independent / float(MIN_QUESTIONS_FOR_STRONG))
+        confidence_scale = min(1.0, max(indep_count, 1) / float(MIN_QUESTIONS_FOR_STRONG)) if total_independent > 0 else 0.0
         weakness_comp = (
-            ((100.0 - (effective_acc or 0.0)) / 100.0) * confidence_scale
+            ((100.0 - (mastery_acc or 0.0)) / 100.0) * confidence_scale
             if total_independent > 0
             else 0.0
         )
@@ -492,14 +629,16 @@ def build_topic_learning_profiles(
             if (quiz_acc is not None and recent_acc is not None and len(b["attempt_scores"]) >= 2)
             else 0.0
         )
+        if trajectory["status"] == "declining" and trajectory["delta"] is not None:
+            trend_drop = max(trend_drop, min(1.0, abs(trajectory["delta"]) / 100.0))
         staleness_comp = (
             min(1.0, days_since / 21.0)
-            if (days_since is not None and total_independent > 0)
+            if (days_since is not None and total_independent > 0 and not has_recent_retention)
             else 0.0
         )
         revision_comp = min(1.0, b["revision_cards_due"] / 2.0)
         exposure_comp = (
-            0.85 if total_independent == 0 else (0.45 if total_independent < MIN_QUESTIONS_FOR_STRONG else 0.0)
+            0.85 if total_independent == 0 else (0.45 if indep_count < MIN_QUESTIONS_FOR_STRONG else 0.0)
         )
 
         priority_score = round(
@@ -519,10 +658,14 @@ def build_topic_learning_profiles(
             mastery_status=mastery,
             evidence_status=evidence_status,
             total_independent=total_independent,
+            independent_questions=indep_count,
+            repeated_exposures=repeated_exposures,
             unresolved_repeated=b["unresolved_repeated_mistakes"],
             unresolved_mistakes=b["unresolved_mistakes"],
             improving_mistakes=b["improving_mistakes"],
-            accuracy=effective_acc,
+            accuracy=mastery_acc if total_independent > 0 else effective_acc,
+            trajectory_status=trajectory["status"],
+            by_difficulty=b["by_difficulty"],
         )
 
         # Data-grounded human-readable reasons (proper pluralization, never fabricate stats)
@@ -530,23 +673,29 @@ def build_topic_learning_profiles(
         if b["unresolved_repeated_mistakes"] > 0:
             n = b["unresolved_repeated_mistakes"]
             reasons.append(
-                f"You have {_plural(n, 'repeated unresolved mistake')} on this topic."
+                f"Recent mistakes suggest revisiting this topic ({_plural(n, 'repeated unresolved mistake')})."
             )
         elif b["unresolved_mistakes"] > 0:
             n = b["unresolved_mistakes"]
-            reasons.append(f"You have {_plural(n, 'unresolved mistake')} awaiting practice.")
-        if trend_drop >= 0.10:
+            reasons.append(f"Recent mistakes suggest revisiting this topic ({_plural(n, 'unresolved mistake')}).")
+        if repeated_exposures >= 2 and indep_count < MIN_QUESTIONS_FOR_STRONG:
             reasons.append(
-                f"Your recent accuracy ({recent_acc}%) declined compared to overall accuracy ({quiz_acc}%)."
+                "Repeated practice does not establish full mastery; more independent questions needed."
             )
+        elif 0 < indep_count < MIN_QUESTIONS_FOR_STRONG and b["unresolved_mistakes"] == 0:
+            reasons.append(
+                f"More independent questions needed ({indep_count}/{MIN_QUESTIONS_FOR_STRONG} distinct questions attempted)."
+            )
+        if trajectory["status"] in ("improving", "declining", "inconsistent"):
+            reasons.append(trajectory["explanation"])
         if mastery == "weak" and total_independent > 0:
             reasons.append(
-                f"Current independent accuracy is {effective_acc}% across {_plural(total_independent, 'question')}."
+                f"Current independent accuracy is {mastery_acc}% across {_plural(indep_count, 'independent question')}."
             )
         elif total_independent == 0:
             reasons.append("This topic has not been attempted yet.")
         elif evidence_status == "stale_evidence" and days_since is not None:
-            reasons.append(f"You have not practised this topic independently for {_plural(days_since, 'day')}.")
+            reasons.append(f"Previously strong topic due for revision ({_plural(days_since, 'day')} since last independent practice).")
         elif b["improving_mistakes"] > 0:
             reasons.append("Recently improved via Mistake Notebook retry. Try a new question on this concept.")
         elif b["resolved_mistakes"] > 0 and mastery == "strong":
@@ -555,7 +704,7 @@ def build_topic_learning_profiles(
             reasons.append(f"{_plural(b['revision_cards_due'], 'Smart Revision card')} due today.")
         if not reasons:
             reasons.append(
-                f"Strong independent accuracy ({effective_acc}% across {_plural(total_independent, 'question')})."
+                f"Strong independent accuracy ({mastery_acc}% across {_plural(indep_count, 'independent question')})."
             )
 
         diff_acc = {
@@ -583,6 +732,14 @@ def build_topic_learning_profiles(
                 "recent_accuracy": recent_acc,
                 "accuracy_by_difficulty": diff_acc,
                 "distinct_questions": len(b["distinct_question_ids"]),
+                "total_attempts": total_attempts,
+                "independent_questions": indep_count,
+                "repeated_exposures": repeated_exposures,
+                "independent_accuracy": indep_acc if indep_count > 0 else None,
+                "learning_objectives_count": len(b["learning_objectives"]),
+                "learning_trajectory": trajectory["status"],
+                "trajectory_detail": trajectory,
+                "has_recent_retention": has_recent_retention,
                 "adaptive_independent_total": b["adaptive_independent_total"],
                 "adaptive_independent_correct": b["adaptive_independent_correct"],
                 "unresolved_mistakes": b["unresolved_mistakes"],

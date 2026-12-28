@@ -13,19 +13,27 @@ WEAK_THRESHOLD = 60.0
 STRONG_THRESHOLD = 80.0
 
 
-def classify_mastery_status(accuracy_percent: float, total_questions: int) -> str:
+def classify_mastery_status(
+    accuracy_percent: float,
+    total_questions: int,
+    *,
+    distinct_questions: int | None = None,
+) -> str:
     """Single authoritative mastery classification shared by Dashboard and Weakness Detection.
 
-    - total_questions <= 0: "untested"
+    - total_questions <= 0 (or distinct_questions <= 0): "untested"
     - accuracy < 60.0: "weak"
-    - accuracy < 80.0 OR total_questions < 3: "developing"
-    - accuracy >= 80.0 AND total_questions >= 3: "strong"
+    - accuracy < 80.0 OR independent/distinct questions < 3: "developing"
+    - accuracy >= 80.0 AND independent/distinct questions >= 3: "strong"
     """
     if total_questions <= 0:
         return "untested"
+    effective_distinct = total_questions if distinct_questions is None else distinct_questions
+    if effective_distinct <= 0:
+        return "untested"
     if accuracy_percent < WEAK_THRESHOLD:
         return "weak"
-    if accuracy_percent < STRONG_THRESHOLD or total_questions < MIN_QUESTIONS_FOR_STRONG:
+    if accuracy_percent < STRONG_THRESHOLD or effective_distinct < MIN_QUESTIONS_FOR_STRONG:
         return "developing"
     return "strong"
 
