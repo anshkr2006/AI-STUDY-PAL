@@ -59,9 +59,59 @@ from app.services.session_service import (
 
 auth_bp = Blueprint("auth", __name__)
 
+_GUEST_RESTRICTED_ENDPOINTS = {
+    "auth.verify_email",
+    "auth.resend_otp",
+    "auth.update_preferences",
+    "auth.google_link",
+    "auth.get_profile",
+    "auth.update_profile",
+    "auth.upload_avatar",
+    "auth.remove_avatar",
+    "auth.send_existing_email_otp",
+    "auth.confirm_existing_email_otp",
+    "auth.set_password_send_otp",
+    "auth.change_password",
+    "auth.google_disconnect",
+    "auth.list_sessions",
+    "auth.revoke_session",
+    "auth.revoke_other_sessions",
+    "auth.request_export_otp",
+    "auth.export_account_data",
+    "auth.account_deletion_summary",
+    "auth.request_delete_otp",
+    "auth.delete_account",
+}
+
+
+@auth_bp.before_request
+def _block_restricted_guest_endpoints():
+    if (
+        current_user.is_authenticated
+        and getattr(current_user, "is_guest", False)
+        and request.endpoint in _GUEST_RESTRICTED_ENDPOINTS
+    ):
+        from app.services.guest_service import guest_restricted_response
+
+        return guest_restricted_response("Account settings and security actions")
+
 
 def _establish_user_session(user: User, *, auth_method: str, remember: bool = False):
     """Create a server-backed AuthSession and bind Flask-Login to it."""
+    if (
+        current_user.is_authenticated
+        and getattr(current_user, "is_guest", False)
+        and current_user.id != user.id
+    ):
+        old_guest_id = current_user.id
+        logout_user()
+        try:
+            from app.services.guest_cleanup_service import cleanup_guest_user
+
+            cleanup_guest_user(old_guest_id)
+        except Exception:
+            db.session.rollback()
+
     auth_session, raw_secret = create_auth_session(
         user.id,
         user_agent=request.headers.get("User-Agent"),
@@ -94,6 +144,12 @@ def _serialize_user(user: User) -> dict[str, object]:
         "id": user.id,
         "name": user.name,
         "email": user.email,
+        "is_guest": bool(getattr(user, "is_guest", False)),
+        "guest_expires_at": (
+            user.guest_expires_at.isoformat()
+            if getattr(user, "guest_expires_at", None) is not None
+            else None
+        ),
         "email_verified": bool(user.email_verified),
         "has_password": bool(user.password_hash),
         "google_connected": google_identity is not None,
@@ -397,6 +453,8 @@ def login():
 @login_required
 def logout():
     """Clear the authenticated user session and revoke its server-side record."""
+    was_guest = bool(getattr(current_user, "is_guest", False))
+    old_id = current_user.id
     auth_sid = session.get("auth_sid")
     if auth_sid:
         try:
@@ -413,6 +471,13 @@ def logout():
     session.clear()
     if csrf_token:
         session["csrf_token"] = csrf_token
+    if was_guest:
+        try:
+            from app.services.guest_cleanup_service import cleanup_guest_user
+
+            cleanup_guest_user(old_id)
+        except Exception:
+            db.session.rollback()
     return jsonify({"message": "Logged out successfully."}), 200
 
 
@@ -420,7 +485,12 @@ def logout():
 @login_required
 def get_current_user():
     """Return the currently authenticated user's profile details."""
-    return jsonify({"user": _serialize_user(current_user)}), 200
+    payload = {"user": _serialize_user(current_user)}
+    if getattr(current_user, "is_guest", False):
+        from app.services.guest_service import get_guest_status
+
+        payload["guest"] = get_guest_status(current_user)
+    return jsonify(payload), 200
 
 
 @auth_bp.route("/preferences", methods=["GET"])

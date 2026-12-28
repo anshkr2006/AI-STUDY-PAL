@@ -37,6 +37,8 @@ class User(UserMixin, db.Model):
     session_version = db.Column(db.Integer, nullable=False, default=1)
     avatar_filename = db.Column(db.String(255), nullable=True)
     avatar_updated_at = db.Column(db.DateTime(timezone=True), nullable=True)
+    is_guest = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false(), index=True)
+    guest_expires_at = db.Column(db.DateTime(timezone=True), nullable=True, index=True)
 
     subjects = db.relationship(
         "Subject",
@@ -61,6 +63,8 @@ class User(UserMixin, db.Model):
         email_verified_at: datetime | None = None,
         verification_required: bool = False,
         session_version: int = 1,
+        is_guest: bool = False,
+        guest_expires_at: datetime | None = None,
     ) -> None:
         """Initialize a User instance and optionally hash an initial password."""
         self.name = name.strip() if isinstance(name, str) else name
@@ -69,6 +73,8 @@ class User(UserMixin, db.Model):
         self.email_verified_at = email_verified_at
         self.verification_required = verification_required
         self.session_version = session_version
+        self.is_guest = is_guest
+        self.guest_expires_at = guest_expires_at
         if password is not None:
             self.set_password(password)
 

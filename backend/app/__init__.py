@@ -21,6 +21,7 @@ from app.routes.planner import planner_bp
 from app.routes.pyq import pyq_bp
 from app.routes.quizzes import quizzes_bp
 from app.routes.readiness import readiness_bp
+from app.routes.guest import guest_bp
 from app.routes.revision import revision_bp
 from app.routes.subjects import subjects_bp
 from app.routes.weakness import weakness_bp
@@ -129,7 +130,12 @@ def create_app(config_class: type[Config] = Config) -> Flask:
 
     @login_manager.unauthorized_handler
     def handle_unauthorized():
-        return jsonify({"error": "Authentication required."}), 401
+        from flask import g
+
+        payload = {"error": "Authentication required."}
+        if getattr(g, "guest_session_expired", False):
+            payload["guest_expired"] = True
+        return jsonify(payload), 401
 
     @app.errorhandler(CSRFError)
     def handle_csrf_error(_error):
@@ -152,6 +158,7 @@ def create_app(config_class: type[Config] = Config) -> Flask:
 
         @login_manager.user_loader
         def load_user(user_token: str) -> User | None:
+            from datetime import datetime, timezone
             from flask import g, session
             from app.services.session_service import validate_active_session
 
@@ -165,6 +172,22 @@ def create_app(config_class: type[Config] = Config) -> Flask:
                 user = db.session.get(User, uid)
                 if user is None or (user.session_version or 1) != expected_version:
                     return None
+
+                if getattr(user, "is_guest", False):
+                    exp = getattr(user, "guest_expires_at", None)
+                    if exp is not None and exp.tzinfo is None:
+                        exp = exp.replace(tzinfo=timezone.utc)
+                    if exp is None or exp <= datetime.now(timezone.utc):
+                        session.pop("auth_sid", None)
+                        session.pop("auth_secret", None)
+                        g.guest_session_expired = True
+                        try:
+                            from app.services.guest_cleanup_service import cleanup_guest_user
+
+                            cleanup_guest_user(uid)
+                        except Exception:
+                            app.logger.exception("Deferred cleanup failed for expired guest %s", uid)
+                        return None
 
                 auth_sid = session.get("auth_sid") or token_sid
                 auth_secret = session.get("auth_secret") or token_secret
@@ -210,15 +233,29 @@ def create_app(config_class: type[Config] = Config) -> Flask:
     app.register_blueprint(exam_priority_bp, url_prefix="/api/exam-priority")
     app.register_blueprint(mock_exams_bp, url_prefix="/api/mock-exams")
     app.register_blueprint(readiness_bp, url_prefix="/api/readiness")
+    app.register_blueprint(guest_bp, url_prefix="/api/guest")
 
     @app.cli.command("cleanup-sessions")
     def cleanup_sessions_command():
-        """Remove long-expired (>7d) and long-revoked (>30d) auth sessions and pending privacy files."""
+        """Remove long-expired (>7d) and long-revoked (>30d) auth sessions, expired guests, and pending privacy files."""
         from app.services.account_privacy_service import retry_pending_privacy_deletions
+        from app.services.guest_cleanup_service import cleanup_expired_guests
         from app.services.session_service import cleanup_stale_auth_sessions
 
         deleted = cleanup_stale_auth_sessions(batch_size=500)
+        guests_cleaned = cleanup_expired_guests(limit=200)
         files_removed = retry_pending_privacy_deletions()
-        print(f"Cleaned up {deleted} stale auth session(s) and {files_removed} pending file(s).")
+        print(
+            f"Cleaned up {deleted} stale auth session(s), {guests_cleaned} expired guest(s), "
+            f"and {files_removed} pending file(s)."
+        )
+
+    @app.cli.command("cleanup-guests")
+    def cleanup_guests_command():
+        """Idempotently remove expired guest demo users, their DB records, and temporary files."""
+        from app.services.guest_cleanup_service import cleanup_expired_guests
+
+        cleaned = cleanup_expired_guests(limit=200)
+        print(f"Cleaned up {cleaned} expired guest demo session(s).")
 
     return app

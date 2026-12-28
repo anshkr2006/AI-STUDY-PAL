@@ -95,6 +95,13 @@ class Config:
     )
     MAX_AVATAR_BYTES = int(os.getenv("MAX_AVATAR_BYTES", str(5 * 1024 * 1024)))
 
+    # Guest demo session settings (Phase 8J)
+    GUEST_SESSION_TTL_MINUTES = int(os.getenv("GUEST_SESSION_TTL_MINUTES", "60"))
+    GUEST_MAX_UPLOAD_BYTES = int(os.getenv("GUEST_MAX_UPLOAD_BYTES", str(5 * 1024 * 1024)))
+    GUEST_GEMINI_LIMIT = int(os.getenv("GUEST_GEMINI_LIMIT", "3"))
+    GUEST_DAILY_GLOBAL_GEMINI_LIMIT = int(os.getenv("GUEST_DAILY_GLOBAL_GEMINI_LIMIT", "100"))
+    GUEST_START_RATE_LIMIT = os.getenv("GUEST_START_RATE_LIMIT", "10 per hour; 4 per minute")
+
     # Comma-separated list of trusted CORS origins
     CORS_ORIGINS = parse_cors_origins(
         os.getenv("CORS_ORIGINS", "http://localhost:5173")
