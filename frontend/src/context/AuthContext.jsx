@@ -8,6 +8,12 @@ import {
   useState,
 } from "react";
 import { apiDownloadBlob, apiRequest } from "../api/client";
+import {
+  exitGuestDemoApi,
+  getGuestStatusApi,
+  setGuestConsentApi,
+  startGuestDemoApi,
+} from "../api/guest";
 
 const AuthContext = createContext(null);
 const GOOGLE_CHALLENGE_CACHE_MS = 60_000;
@@ -41,10 +47,12 @@ function consumeHadSession() {
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
+  const [guestStatus, setGuestStatus] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [sessionNotice, setSessionNotice] = useState("");
   const userIdRef = useRef(null);
   const isLoggingOutRef = useRef(false);
+  const guestStartInFlightRef = useRef(null);
   const lastRevalidatedAtRef = useRef(0);
   const refreshInFlightRef = useRef(null);
   const googleChallengeInFlightRef = useRef(null);
@@ -97,10 +105,18 @@ export function AuthProvider({ children }) {
         userIdRef.current = nextId;
         lastRevalidatedAtRef.current = Date.now();
         setUser(nextUser);
+        setGuestStatus(nextUser?.is_guest ? data?.guest ?? null : null);
         return nextUser;
       } catch (err) {
-        if (err?.status === 401 && !isLoggingOutRef.current && (userIdRef.current !== null || consumeHadSession())) {
+        if (err?.status === 401 && err?.data?.guest_expired) {
+          markHadSession(false);
+          userIdRef.current = null;
+          setUser(null);
+          setGuestStatus(null);
+          setSessionNotice("Your 60-minute guest demo session has expired. Start a new demo or create a free account.");
+        } else if (err?.status === 401 && !isLoggingOutRef.current && (userIdRef.current !== null || consumeHadSession())) {
           userIdRef.current = userIdRef.current ?? -1;
+          setGuestStatus(null);
           handleRemoteSignOut();
         } else {
           if (userIdRef.current !== null) {
@@ -109,6 +125,7 @@ export function AuthProvider({ children }) {
           markHadSession(false);
           userIdRef.current = null;
           setUser(null);
+          setGuestStatus(null);
         }
         return null;
       } finally {
@@ -488,9 +505,68 @@ export function AuthProvider({ children }) {
     [invalidateGoogleChallengeCache]
   );
 
+  const startGuestDemo = useCallback(async () => {
+    if (guestStartInFlightRef.current) {
+      return guestStartInFlightRef.current;
+    }
+    const promise = (async () => {
+      const data = await startGuestDemoApi();
+      const nextUser = data?.user ?? null;
+      if (nextUser?.id) {
+        markHadSession(true);
+        userIdRef.current = nextUser.id;
+      }
+      setSessionNotice("");
+      setUser(nextUser);
+      setGuestStatus(data?.guest ?? null);
+      return data;
+    })();
+    guestStartInFlightRef.current = promise;
+    try {
+      return await promise;
+    } finally {
+      if (guestStartInFlightRef.current === promise) {
+        guestStartInFlightRef.current = null;
+      }
+    }
+  }, []);
+
+  const refreshGuestStatus = useCallback(async () => {
+    const data = await getGuestStatusApi();
+    if (data?.is_guest) {
+      setGuestStatus(data);
+    } else {
+      setGuestStatus(null);
+    }
+    return data;
+  }, []);
+
+  const setGuestConsent = useCallback(async (externalAiConsent) => {
+    const data = await setGuestConsentApi(externalAiConsent);
+    if (data?.user) setUser(data.user);
+    if (data?.guest) setGuestStatus(data.guest);
+    return data;
+  }, []);
+
+  const exitGuestDemo = useCallback(async () => {
+    isLoggingOutRef.current = true;
+    try {
+      await exitGuestDemoApi();
+    } finally {
+      invalidateGoogleChallengeCache();
+      markHadSession(false);
+      userIdRef.current = null;
+      setUser(null);
+      setGuestStatus(null);
+      setSessionNotice("");
+      isLoggingOutRef.current = false;
+    }
+  }, [invalidateGoogleChallengeCache]);
+
   const value = useMemo(
     () => ({
       user,
+      guestStatus,
       isLoading,
       sessionNotice,
       clearSessionNotice,
@@ -506,6 +582,10 @@ export function AuthProvider({ children }) {
       linkGoogleAccount,
       logout,
       refreshUser,
+      startGuestDemo,
+      refreshGuestStatus,
+      setGuestConsent,
+      exitGuestDemo,
       updatePreferences,
       updateProfile,
       uploadAvatar,
@@ -526,6 +606,7 @@ export function AuthProvider({ children }) {
     }),
     [
       user,
+      guestStatus,
       isLoading,
       sessionNotice,
       clearSessionNotice,
@@ -541,6 +622,10 @@ export function AuthProvider({ children }) {
       linkGoogleAccount,
       logout,
       refreshUser,
+      startGuestDemo,
+      refreshGuestStatus,
+      setGuestConsent,
+      exitGuestDemo,
       updatePreferences,
       updateProfile,
       uploadAvatar,

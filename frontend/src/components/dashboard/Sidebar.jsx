@@ -103,28 +103,44 @@ export function Sidebar({
   const renderFooter = (isCollapsed) => (
     <div className="border-t border-border-token p-3">
       <div className={`flex items-center gap-2.5 ${isCollapsed ? "flex-col" : "justify-between"}`}>
-        <button
-          type="button"
-          onClick={() => {
-            onOpenSettings?.();
-            onCloseMobile?.();
-          }}
-          title="Profile & Settings"
-          aria-label="Open Profile & Settings"
-          className="flex items-center gap-2.5 min-w-0 rounded-lg p-1 text-left hover:bg-[var(--glass-bg-subtle)] transition cursor-pointer"
-        >
-          <Avatar user={user} size="sm" roundedClass="rounded-lg" />
-          {!isCollapsed && (
-            <div className="min-w-0">
-              <p className="truncate text-xs font-semibold text-text-primary">
-                {user?.name || "Student"}
-              </p>
-              <p className="truncate text-[11px] text-text-muted">
-                {user?.email || ""}
-              </p>
-            </div>
-          )}
-        </button>
+        {onOpenSettings ? (
+          <button
+            type="button"
+            onClick={() => {
+              onOpenSettings?.();
+              onCloseMobile?.();
+            }}
+            title="Profile & Settings"
+            aria-label="Open Profile & Settings"
+            className="flex items-center gap-2.5 min-w-0 rounded-lg p-1 text-left hover:bg-[var(--glass-bg-subtle)] transition cursor-pointer"
+          >
+            <Avatar user={user} size="sm" roundedClass="rounded-lg" />
+            {!isCollapsed && (
+              <div className="min-w-0">
+                <p className="truncate text-xs font-semibold text-text-primary">
+                  {user?.name || "Student"}
+                </p>
+                <p className="truncate text-[11px] text-text-muted">
+                  {user?.email || ""}
+                </p>
+              </div>
+            )}
+          </button>
+        ) : (
+          <div className="flex items-center gap-2.5 min-w-0 rounded-lg p-1 text-left">
+            <Avatar user={user} size="sm" roundedClass="rounded-lg" />
+            {!isCollapsed && (
+              <div className="min-w-0">
+                <p className="truncate text-xs font-semibold text-text-primary">
+                  {user?.name || "Guest Explorer"}
+                </p>
+                <p className="truncate text-[11px] text-text-muted">
+                  {user?.is_guest ? "Temporary Guest Demo" : user?.email || ""}
+                </p>
+              </div>
+            )}
+          </div>
+        )}
         {onLogout && (
           <button
             type="button"

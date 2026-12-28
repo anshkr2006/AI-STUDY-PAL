@@ -14,13 +14,17 @@ import {
   X,
 } from "lucide-react";
 import { Component, Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { BlueprintFlashcardStack } from "../components/blueprint/BlueprintFlashcardStack";
 import {
   BlueprintIntro,
   shouldShowBlueprintIntro,
 } from "../components/blueprint/BlueprintIntro";
 import { BrandLogo } from "../components/branding/BrandLogo";
+import {
+  EntrySelectionModal,
+  hasDismissedEntryModal,
+} from "../components/landing/EntrySelectionModal";
 import { shouldShowCinematicIntro } from "../components/landing/intro/introConfig";
 import { DayNightToggle } from "../components/ui/DayNightToggle";
 import { DynamicIslandNav } from "../components/ui/DynamicIslandNav";
@@ -125,7 +129,8 @@ const FAQ_ITEMS = [
 ];
 
 export function LandingPage() {
-  const { user, isLoading: authLoading } = useAuth();
+  const { user, isLoading: authLoading, startGuestDemo } = useAuth();
+  const navigate = useNavigate();
   const rootRef = useRef(null);
   const scrollBarRef = useRef(null);
 
@@ -134,6 +139,7 @@ export function LandingPage() {
     if (shouldShowCinematicIntro({ isAuthenticated: false })) return "cinematic";
     return "landing";
   });
+  const [entryModalOpen, setEntryModalOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [selectedOption, setSelectedOption] = useState(1);
@@ -146,12 +152,13 @@ export function LandingPage() {
     }
   }, [introPhase, user]);
 
-  // Never block returning authenticated users with the opening intro
+  // Never block returning authenticated users with the opening intro or entry popup
   useEffect(() => {
-    if (!authLoading && user && introPhase !== "landing") {
-      setIntroPhase("landing");
+    if (!authLoading && user) {
+      if (introPhase !== "landing") setIntroPhase("landing");
+      if (entryModalOpen) setEntryModalOpen(false);
     }
-  }, [authLoading, user, introPhase]);
+  }, [authLoading, user, introPhase, entryModalOpen]);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -165,16 +172,23 @@ export function LandingPage() {
       setIntroPhase("cinematic");
     } else {
       setIntroPhase("landing");
+      if (!user && !hasDismissedEntryModal()) {
+        setEntryModalOpen(true);
+      }
     }
   }, [user]);
 
   const handleCinematicComplete = useCallback(() => {
     setIntroPhase("landing");
+    if (!user && !hasDismissedEntryModal()) {
+      setEntryModalOpen(true);
+      return;
+    }
     const main = document.getElementById("main-content");
     if (main && typeof main.focus === "function") {
       main.focus({ preventScroll: true });
     }
-  }, []);
+  }, [user]);
 
   // Scoped GSAP ScrollTrigger storytelling (native scrolling, smooth reverse, zero hijacking)
   useGSAP(
@@ -341,6 +355,22 @@ export function LandingPage() {
         />
       </div>
 
+      {!user && (
+        <EntrySelectionModal
+          isOpen={entryModalOpen}
+          onClose={() => setEntryModalOpen(false)}
+          onSelectGuest={async () => {
+            await startGuestDemo();
+            setEntryModalOpen(false);
+            navigate("/dashboard");
+          }}
+          onSelectAccount={() => {
+            setEntryModalOpen(false);
+            navigate("/login");
+          }}
+        />
+      )}
+
       {/* Navigation Header */}
       <header
         aria-hidden={overlayActive ? "true" : undefined}
@@ -383,6 +413,13 @@ export function LandingPage() {
               </Link>
             ) : (
               <>
+                <button
+                  type="button"
+                  onClick={() => setEntryModalOpen(true)}
+                  className="bp-outline-capsule rounded-full px-3.5 py-2 text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  Try Demo
+                </button>
                 <Link
                   to="/login"
                   className="bp-outline-capsule rounded-full px-4 py-2 text-sm font-semibold whitespace-nowrap shrink-0"
@@ -433,6 +470,16 @@ export function LandingPage() {
                 </Link>
               ) : (
                 <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileOpen(false);
+                      setEntryModalOpen(true);
+                    }}
+                    className="bp-outline-capsule rounded-full px-3 py-2 text-sm font-semibold cursor-pointer"
+                  >
+                    Try Demo
+                  </button>
                   <Link to="/login" className="bp-outline-capsule rounded-full px-4 py-2 text-sm font-semibold">
                     Login
                   </Link>

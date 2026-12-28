@@ -92,7 +92,7 @@ function GuestRoute({ children }) {
     );
   }
 
-  if (user) {
+  if (user && !user.is_guest) {
     return <Navigate to="/dashboard" replace />;
   }
 

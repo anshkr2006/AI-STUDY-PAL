@@ -5,7 +5,9 @@ import { CornerSwingTransition } from "../components/blueprint/CornerSwingTransi
 import { AnalyticsOverview } from "../components/dashboard/AnalyticsOverview";
 import { ComingSoonPanel } from "../components/dashboard/ComingSoonPanel";
 import { DashboardHeader } from "../components/dashboard/DashboardHeader";
+import { GuestModeBanner } from "../components/dashboard/GuestModeBanner";
 import { Sidebar } from "../components/dashboard/Sidebar";
+import { BlueprintButton, BlueprintPanel } from "../components/blueprint/BlueprintPrimitives";
 import { Skeleton } from "../components/ui";
 import { DASHBOARD_NAV_ITEMS } from "../config/navigation";
 import { useAuth } from "../context/AuthContext";
@@ -99,7 +101,7 @@ function SectionFallback() {
 }
 
 export function DashboardPage() {
-  const { user, logout } = useAuth();
+  const { user, guestStatus, refreshGuestStatus, refreshUser, exitGuestDemo, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const { subjectId } = useParams();
@@ -255,6 +257,12 @@ export function DashboardPage() {
     fetchOverviewAnalytics();
   }, [fetchOverviewAnalytics]);
 
+  useEffect(() => {
+    if (user?.is_guest) {
+      refreshGuestStatus().catch(() => {});
+    }
+  }, [user?.is_guest, activeNavId, refreshGuestStatus]);
+
   const activeItem =
     DASHBOARD_NAV_ITEMS.find((item) => item.id === activeNavId) ||
     DASHBOARD_NAV_ITEMS[0];
@@ -330,8 +338,13 @@ export function DashboardPage() {
   const handleLogout = async () => {
     setIsLoggingOut(true);
     try {
-      await logout();
-      navigate("/login", { replace: true });
+      if (user?.is_guest) {
+        await exitGuestDemo();
+        navigate("/", { replace: true });
+      } else {
+        await logout();
+        navigate("/login", { replace: true });
+      }
     } finally {
       setIsLoggingOut(false);
     }
@@ -347,7 +360,7 @@ export function DashboardPage() {
         mobileOpen={mobileMenuOpen}
         onCloseMobile={() => setMobileMenuOpen(false)}
         user={user}
-        onOpenSettings={() => handleSelectNav("settings")}
+        onOpenSettings={user?.is_guest ? undefined : () => handleSelectNav("settings")}
         onLogout={handleLogout}
         isLoggingOut={isLoggingOut}
       />
@@ -357,12 +370,32 @@ export function DashboardPage() {
           title={activeItem.label}
           user={user}
           onOpenMobileMenu={() => setMobileMenuOpen(true)}
-          onOpenSettings={() => handleSelectNav("settings")}
+          onOpenSettings={user?.is_guest ? undefined : () => handleSelectNav("settings")}
           onLogout={handleLogout}
           isLoggingOut={isLoggingOut}
         />
 
         <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8 overflow-x-clip">
+          {user?.is_guest && (
+            <GuestModeBanner
+              guestStatus={guestStatus}
+              onCreateAccount={async () => {
+                navigate("/signup", { replace: true });
+                await exitGuestDemo();
+              }}
+              onLogIn={async () => {
+                navigate("/login", { replace: true });
+                await exitGuestDemo();
+              }}
+              onExitDemo={async () => {
+                navigate("/", { replace: true });
+                await exitGuestDemo();
+              }}
+              onExpired={() => {
+                refreshUser();
+              }}
+            />
+          )}
           <CornerSwingTransition routeKey={activeItem.id}>
             {(displayedNavId) => {
               const displayedItem =
@@ -407,7 +440,38 @@ export function DashboardPage() {
                   ) : displayedNavId === "revision" ? (
                     <RevisionSection />
                   ) : displayedNavId === "settings" ? (
-                    <SettingsSection onUnsavedChangesChange={setHasUnsavedSettings} />
+                    user?.is_guest ? (
+                      <BlueprintPanel className="max-w-xl p-6 space-y-4">
+                        <h2 className="font-display text-xl font-bold text-text-primary">
+                          Account Settings Unavailable in Guest Demo
+                        </h2>
+                        <p className="text-sm text-text-muted leading-relaxed">
+                          Password changes, Google account linking, email verification, data export,
+                          and active device management are reserved for registered accounts.
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                          <BlueprintButton
+                            variant="primary"
+                            size="sm"
+                            onClick={async () => {
+                              await exitGuestDemo();
+                              navigate("/signup", { replace: true });
+                            }}
+                          >
+                            Create Free Account
+                          </BlueprintButton>
+                          <BlueprintButton
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => handleSelectNav("overview")}
+                          >
+                            Back to Demo Dashboard
+                          </BlueprintButton>
+                        </div>
+                      </BlueprintPanel>
+                    ) : (
+                      <SettingsSection onUnsavedChangesChange={setHasUnsavedSettings} />
+                    )
                   ) : displayedItem.comingSoon ? (
                     <ComingSoonPanel
                       item={displayedItem}
