@@ -520,3 +520,49 @@ def test_durable_crash_recovery_journal_and_zero_external_ai_provider_calls(app,
         assert not crash_journal.exists()
         # Idempotent second pass
         assert retry_pending_privacy_deletions() == 0
+
+
+def test_registered_account_deletion_after_mock_exam_creation(app):
+    """Verify registered user deletion cascades cleanly after creating a Mock Exam (sections/questions/attempts/responses)."""
+    from app.models.mock_exam import MockExam, MockExamAttempt, MockExamQuestion, MockExamResponse, MockExamSection
+    from app.models.quiz import QuizQuestionBank
+
+    uid, sid, client = _seed_user_with_data(app, "mock_del@example.test", "MockDel", "Mock Exam Course")
+    with app.app_context():
+        db.session.add(
+            QuizQuestionBank(
+                user_id=uid,
+                subject_id=sid,
+                topic_name="Virtual Memory",
+                difficulty="medium",
+                question_text="What causes a page fault?",
+                options=["Page not in physical memory", "Cache hit", "Disk spin-up", "TLB hit"],
+                correct_index=0,
+                explanation="Accessing a non-resident page triggers a page fault.",
+            )
+        )
+        db.session.commit()
+
+    start_res = client.post(
+        "/api/mock-exams/start",
+        json={"subject_id": sid, "mcq_count": 1, "short_count": 0, "long_count": 0},
+        headers=_csrf(client),
+    )
+    assert start_res.status_code == 201
+    exam_id = start_res.get_json()["exam"]["id"]
+
+    del_res = client.post(
+        "/api/auth/account/delete",
+        json={"acknowledge": True, "confirmation": "DELETE", "password": "StrongPass123!"},
+        headers=_csrf(client),
+    )
+    assert del_res.status_code == 200
+    assert client.get("/api/auth/me").status_code == 401
+
+    with app.app_context():
+        assert db.session.get(User, uid) is None
+        assert MockExam.query.filter_by(user_id=uid).count() == 0
+        assert MockExamSection.query.filter_by(exam_id=exam_id).count() == 0
+        assert MockExamQuestion.query.filter_by(exam_id=exam_id).count() == 0
+        assert MockExamAttempt.query.filter_by(user_id=uid).count() == 0
+        assert MockExamResponse.query.count() == 0

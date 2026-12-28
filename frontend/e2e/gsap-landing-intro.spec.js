@@ -76,9 +76,13 @@ test.describe("Landing Experience V2 — GSAP Cinematic Intro", () => {
     await pauseBtn.click();
     await expect(pauseBtn).toHaveAttribute("aria-pressed", "false");
 
-    // 4. Skip intro -> transitions immediately to original interactive homepage
+    // 4. Skip intro -> opens EntrySelectionModal, closing it reveals interactive homepage
     await page.getByTestId("cinematic-skip-btn").click();
     await expect(cinematic).toHaveCount(0);
+    const entryDialog = page.getByRole("dialog");
+    await expect(entryDialog).toBeVisible();
+    await entryDialog.getByRole("button", { name: /Close/i }).click();
+    await expect(entryDialog).toBeHidden();
     await expect(page.getByRole("heading", { name: /study with/i })).toBeVisible();
 
     // 5. Original homepage FAQ and navigation work

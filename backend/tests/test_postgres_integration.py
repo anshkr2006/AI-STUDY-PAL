@@ -86,7 +86,7 @@ def postgres_app(tmp_path_factory):
 def test_migration_preserves_records_and_planner_api(postgres_app):
     user_id, subject_id, plan_id = postgres_app.test_ids
     with postgres_app.app_context():
-        assert db.session.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "9c5e2b7f31a8"
+        assert db.session.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "a4d8f2c1b9e7"
         migrated_user = db.session.get(User, user_id)
         assert migrated_user is not None
         assert migrated_user.email_verified is False
@@ -226,10 +226,10 @@ def test_mistake_notebook_postgres_schema_and_reversible_migration(postgres_app)
         )
         assert db.session.get(StudyPlan, plan_id).tasks[0].status == "completed"
 
-        # Upgrade back to head (includes Phase 8C adaptive + Phase 8H auth + avatar columns)
+        # Upgrade back to head (includes Phase 8C adaptive + Phase 8H auth + Phase 8J guest columns)
         db.session.remove()
         upgrade(directory=MIGRATIONS)
-        assert db.session.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "9c5e2b7f31a8"
+        assert db.session.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "a4d8f2c1b9e7"
         tables_after_up = set(inspect(db.engine).get_table_names())
         assert "mistake_records" in tables_after_up
         assert "adaptive_sessions" in tables_after_up
@@ -594,6 +594,8 @@ def test_postgres_session_concurrency_and_migration(postgres_app):
         upgrade(directory=MIGRATIONS, revision="9c5e2b7f31a8")
         assert db.session.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "9c5e2b7f31a8"
         assert "auth_sessions" in set(inspect(db.engine).get_table_names())
+        upgrade(directory=MIGRATIONS)
+        assert db.session.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "a4d8f2c1b9e7"
 
 
 def test_postgres_account_export_and_deletion_isolation(postgres_app):
@@ -656,5 +658,45 @@ def test_postgres_account_export_and_deletion_isolation(postgres_app):
         assert db.session.get(User, b_id) is not None
         assert Subject.query.filter_by(user_id=b_id).count() == 1
         assert StudyDocument.query.filter_by(user_id=b_id).count() == 1
+
+
+def test_postgres_guest_demo_migration_and_isolation(postgres_app):
+    """Verify Phase 8J guest schema, reversible migration, seeding, and cleanup on PostgreSQL 17."""
+    from app.models.document import StudyDocument
+    from app.services.guest_cleanup_service import cleanup_guest_user
+
+    user_id, _, _ = postgres_app.test_ids
+
+    with postgres_app.app_context():
+        insp = inspect(db.engine)
+        cols = {c["name"] for c in insp.get_columns("users")}
+        assert {"is_guest", "guest_expires_at"}.issubset(cols)
+        idx_names = {idx["name"] for idx in insp.get_indexes("users")}
+        assert "ix_users_is_guest" in idx_names
+        assert "ix_users_guest_expires_at" in idx_names
+
+        db.session.remove()
+        downgrade(directory=MIGRATIONS, revision="9c5e2b7f31a8")
+        assert db.session.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "9c5e2b7f31a8"
+        cols_down = {c["name"] for c in inspect(db.engine).get_columns("users")}
+        assert "is_guest" not in cols_down
+        assert "guest_expires_at" not in cols_down
+
+        upgrade(directory=MIGRATIONS)
+        assert db.session.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "a4d8f2c1b9e7"
+
+    c_guest = postgres_app.test_client()
+    csrf = c_guest.get("/api/auth/csrf-token").get_json()["csrf_token"]
+    start_res = c_guest.post("/api/guest/start", headers={"X-CSRFToken": csrf})
+    assert start_res.status_code == 201
+    guest_id = start_res.get_json()["user"]["id"]
+    assert guest_id != user_id
+    assert len(c_guest.get("/api/subjects").get_json()["subjects"]) == 3
+
+    with postgres_app.app_context():
+        assert cleanup_guest_user(guest_id) is True
+        assert db.session.get(User, guest_id) is None
+        assert db.session.get(User, user_id) is not None
+        assert StudyDocument.query.filter_by(user_id=guest_id).count() == 0
 
 

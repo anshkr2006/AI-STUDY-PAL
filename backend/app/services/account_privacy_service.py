@@ -759,6 +759,12 @@ def delete_user_account_permanently(
         google_nonce=google_nonce,
     )
 
+    return purge_user_workspace(locked_user)
+
+
+def purge_user_workspace(locked_user: User) -> dict[str, bool]:
+    """Delete all DB rows, private uploads, and avatars for a locked User row."""
+    user_id = locked_user.id
     upload_root = Path(current_app.config["UPLOAD_FOLDER"]).resolve()
     avatar_root = Path(current_app.config["AVATAR_UPLOAD_FOLDER"]).resolve()
 
@@ -786,8 +792,8 @@ def delete_user_account_permanently(
         MockExamResponse.query.filter(MockExamResponse.attempt_id.in_(ma_ids)).delete(synchronize_session=False)
     MockExamAttempt.query.filter_by(user_id=user_id).delete(synchronize_session=False)
     if me_ids:
-        MockExamQuestion.query.filter(MockExamQuestion.mock_exam_id.in_(me_ids)).delete(synchronize_session=False)
-        MockExamSection.query.filter(MockExamSection.mock_exam_id.in_(me_ids)).delete(synchronize_session=False)
+        MockExamQuestion.query.filter(MockExamQuestion.exam_id.in_(me_ids)).delete(synchronize_session=False)
+        MockExamSection.query.filter(MockExamSection.exam_id.in_(me_ids)).delete(synchronize_session=False)
     MockExam.query.filter_by(user_id=user_id).delete(synchronize_session=False)
 
     if as_ids:
