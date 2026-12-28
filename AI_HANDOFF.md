@@ -4,12 +4,11 @@ Use this card to orient any new AI coding assistant in under 60 seconds without 
 
 ## Where You Are
 - **Repository:** `AI-Study-Pal-V2-glass-v4` (`https://github.com/anshkr2006/AI-STUDY-PAL.git`)
-- **Active Branch:** `feature/academic-content-grounding` (checkpointed from `main` @ `58413a8`)
-- **Latest Completed Phase:** **Phase 8I.4A — Answer Evaluation Accuracy Corrections** (Phase 8I.2–8I.4A mid-development checkpoint)
-- **Next Planned Step:** **Phase 8I.5 — Adaptive Learning and Genuine Mastery** (`distinct_question_ids` guard, trajectory-aware difficulty) & PYQ/Syllabus precision (before public hosting, configure real operator contact info and review draft `/privacy` and `/terms`).
-- **Alembic Head:** `9c5e2b7f31a8` (20 migrations, 37 tables; personal `ai_study_pal_v2` at `9c5e2b7f31a8`, untouched in Phase 8I.1–8I.4A)
-- **Verified Results:** Full backend `pytest -q`: **`244 passed, 9 skipped (87.31s)`**; Phase 8I.4A 102-case benchmark: **`96.1%` (`98/102`, `0` FP, `0` FN)** ONNX / **`95.1%` (`97/102`, `0` FP, `0` FN)** TF-IDF; 32-case holdout: **`93.8%` (`30/32`)** ONNX / **`87.5%` (`28/32`)** TF-IDF; exact-reference feedback check: **`24/24`**.
-- **Remaining Limitations:** Brief partial definitions (`[20]`, `[36]`, `[76]`), TF-IDF lexical-gap paraphrases (`[84]`, `[86]`, `[97]`, `[H09]`, `[H21]`), and holdout `[H02]`/`[H06]` acronym/swap edge cases remain out-of-band.
+- **Active Branch:** `main` synchronized with `feature/academic-content-grounding`
+- **Latest Completed Phase:** **Phase 8I.10 — Final OR Verification & GitHub Backup**
+- **Next Planned Step:** **Phase 8J — Guest Demo implementation** (before public hosting, configure real operator contact info and review draft `/privacy` and `/terms`).
+- **Alembic Head:** `9c5e2b7f31a8` (20 migrations, 37 tables; personal `ai_study_pal_v2` at `9c5e2b7f31a8`, untouched in Phase 8I.1–8I.10)
+- **Verified Results:** Phase 8I.10 targeted: backend `pytest` (`test_phase8i9_final_verification.py` + `test_mock_exams.py`): **`7 passed (4.18s)`**; ESLint: **`0` errors**; Vitest: **`21/21` (`88/88`, `11.52s`)**; Build: **`990ms`**; Playwright `mock-exams.spec.js` (`desktop-dark` + `mobile-light`): **`4/4` (`48.8s`)**. Phase 8I.9 full suite: backend `263 passed, 9 skipped`, PG17 `9 passed`, Playwright `80/80`.
 
 ## Must Preserve
 - Personal `ai_study_pal_v2` PostgreSQL database, private PDFs, and `.env` (never read/print/commit secrets).

@@ -150,13 +150,13 @@ AI-Study-Pal-V2-glass-v4/
 - Only **wrong objective MCQs** from submitted/expired mock exams sync idempotently into Mistake Notebook; uncertain offline descriptive grades are **never** auto-logged as confirmed mistakes, and abandoned exams never affect mastery.
 - Never read, print, or commit `backend/.env`, `backend/instance/uploads/`, or database dumps.
 
-## 10. Verified Test Results (Phase 8I.4A Mid-Development Checkpoint)
+## 10. Verified Test Results (Phase 8I.9 & 8I.10 Academic & Security Verification)
 
-- **Backend pytest (`pytest -q`):** **`244 passed, 9 skipped`** in `87.31s` (`9` skipped are opt-in PostgreSQL integration tests when `STUDY_PAL_TEST_POSTGRES_URL` is unset).
-- **Phase 8I.4A 102-Case Answer Evaluation Benchmark:**
-  - **ONNX MiniLM-L6-v2:** **`98/102` (`96.1%`)** in expected band (`MAE = 0.038`, **`0` FP**, **`0` FN**, `18/18` math, `0/102` Viva/Mock divergences).
-  - **Forced TF-IDF fallback:** **`97/102` (`95.1%`)** in expected band (`MAE = 0.072`, **`0` FP**, **`0` FN**, `18/18` math, `0/102` Viva/Mock divergences).
-- **Phase 8I.4A Fresh 32-Case Holdout:** ONNX **`30/32` (`93.8%`, `4/4` partial, `6/6` math)**; Forced TF-IDF **`28/32` (`87.5%`, `4/4` partial, `6/6` math)**; exact-reference `missing_concepts == []` validation: **`24/24` (`100%`)**.
+- **Backend pytest (`pytest -q`):** Phase 8I.9 full suite: **`263 passed, 9 skipped`** in `46.10s` (`9` skipped are opt-in PostgreSQL integration tests when `STUDY_PAL_TEST_POSTGRES_URL` is unset). Phase 8I.10 targeted Mock Exam & OR suite: **`7 passed`** in `4.18s`.
+- **Disposable PostgreSQL 17 (`scripts/run-pg17-tests.ps1`):** **`9 passed` in `6.60s`**.
+- **Frontend ESLint / Vitest / Build (Phase 8I.10):** `0` errors / `21/21` files (`88/88` tests, `11.52s`) / `990ms`.
+- **Playwright E2E:** Phase 8I.9 full suite: `76/80` initial + `4/4` targeted rerun (`80/80` across 4 projects). Phase 8I.10 `mock-exams.spec.js` (`desktop-dark` + `mobile-light`): **`4/4` passed** (`48.8s`).
+- **Redacted Gitleaks Scan:** `0` leaks found.
 
 ## 11. Windows Development & Testing Commands
 
@@ -178,5 +178,5 @@ Push-Location frontend; npx playwright test; Pop-Location
 - **Evaluation Edge Cases (`REMAINING_FAILURES.csv`):** Brief partial definitions can still score slightly above narrow partial bands (`[20]` BCNF `8.1`, `[36]` Binary Search `8.8`, `[76]` ARP `7.2`); TF-IDF fallback under-scores lexical-gap paraphrases (`[84]` `6.6`, `[86]` `2.1`, `[97]` `5.8`, `[H09]` `5.7`, `[H21]` `2.4`); holdout `[H02]` (`RISC vs CISC` acronym-expanded paraphrase) and `[H06]` (`LL(1) vs LR(1)` swap with few exclusive tokens) remain out-of-band.
 - **Offline heuristics:** `academic_answer_evaluator.py` is deterministic and conservative; it is not a substitute for human or consented LLM grading on complex multi-step proofs.
 - **No background scheduler:** Expired mock exam attempts finalize lazily and idempotently on subsequent read/write access using server UTC timestamps.
-- **Internal choices (`OR`):** Detected and reported in `analyze_university_pattern()`; automatic optional-choice branching during exam execution is not yet simulated.
-- **Next planned step:** **Phase 8I.5 — Adaptive Learning and Genuine Mastery** (`distinct_question_ids` guard, trajectory-aware difficulty progression, and PYQ/Syllabus precision).
+- **Internal choices (`OR`):** Supported end-to-end in `MockExamsSection.jsx` and `mock_exam_engine.py` for `university_pattern` descriptive pairs (draft-preserving switching, refresh resume, and single-option grading); multi-choice (>2) OR groups remain a future enhancement.
+- **Next planned step:** **Phase 8J — Guest Demo implementation** (isolated non-persistent guest preview).

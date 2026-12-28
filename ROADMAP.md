@@ -26,13 +26,14 @@
 - **Phase 8H.5–8H.5B — Active Sessions & Device Management (`9c5e2b7f31a8`):** Implemented server-backed `AuthSession` model & migration, strict `load_user` validation (preserving remember-me restoration across ordinary session cookie removal while enforcing server-side revocation/expiry), `GET /api/auth/sessions`, `POST /api/auth/sessions/<id>/revoke`, `POST /api/auth/sessions/revoke-others`, `DevicesSessionsCard.jsx` (`createPortal` confirmation dialogs, localized date+time, `320px+` layout), code-aware HTTP 401 remote logout detection, bounded `flask cleanup-sessions` CLI, and `scripts/run-pg17-tests.ps1`. Verified `pg_dump` backup and authorized `ai_study_pal_v2` upgrade to `9c5e2b7f31a8` (`37` tables).
 - **Phase 8H.6–8H.6B — Account Deletion, Data Export & Privacy Controls:** Implemented `account_privacy_service.py` (fresh-verified ZIP data export excluding credentials, explicit leaf-to-root DB deletion before file cleanup, durable `.pending-account-cleanup` crash-recovery journal, `retry_pending_privacy_deletions()` in `flask cleanup-sessions`), `DataPrivacyCard.jsx`, `DangerZoneCard.jsx`, and public `/privacy` & `/terms` draft pages.
 
+- **Phase 8I.1–8I.10 — Academic Intelligence, Question Quality, Evaluation, Mastery, Syllabus/PYQ, Mentor/Viva, Interactive Mock Exam `OR` & Final Verification (`feature/academic-content-grounding`):** Completed offline content cleaning (`content_cleaner.py`), Question Generation V2 (`academic_fact_extractor.py`, `distractor_engine.py`, `numerical_question_engine.py`), Unified Answer Evaluation + deterministic math (`academic_answer_evaluator.py`, `math_answer_evaluator.py`), Independent Mastery & Trajectory Detection (`weakness_engine.py`, `adaptive_learning.py`), Syllabus/PYQ precision & deduplication, Multi-turn Mentor & Adaptive Viva, Interactive Mock Exam `OR` alternatives (`MockExamsSection.jsx` + `mock_exam_engine.py`) & Readiness alignment, and full verification.
+
 ## Planned Next Phase
 
-- **Academic Intelligence, Question Quality, Learning Accuracy & AI Evaluation:** Improve offline/AI question quality, evaluation accuracy, and adaptive/syllabus grounding.
-- **Optional Future Polish:** Mock Exam `OR` branching execution.
+- **Phase 8J — Guest Demo Implementation:** Isolated non-persistent/sandboxed guest preview.
 
 ## Near-Term & Optional Future Polish
 
-1. **Apply pending personal DB migrations (`3c9f1a8d42e7`, `4d7e2b9a15c8`, `5e8f3c1b29d4`)** to `ai_study_pal_v2` only after a verified backup and explicit user confirmation.
-2. **Optional-choice (`OR`) branching execution** inside `MockExamsSection` (currently detected and reported in `analyze_university_pattern()`).
+1. **Multi-choice (>2) OR alternative groups** in `MockExamsSection` and `mock_exam_engine.py`.
+2. **Offline semantic paraphrase expansion** for descriptive grading when Gemini opt-in is disabled.
 3. **GitHub branch consolidation (user-approved):** Merge verified feature branches when explicitly requested.

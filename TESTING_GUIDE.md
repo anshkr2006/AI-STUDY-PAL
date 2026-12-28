@@ -40,7 +40,7 @@ Set-Location backend
 
 ## 3. Backend Tests (Pytest)
 
-Full suite (uses isolated in-memory SQLite; PostgreSQL integration tests skip unless isolated Postgres env var is set; includes Phase 8I.2 `test_phase8i2_content_grounding.py` and Phase 8I.3 `test_phase8i3_question_generation.py`):
+Full suite (uses isolated in-memory SQLite; PostgreSQL integration tests skip unless isolated Postgres env var is set; includes Phase 8I.2–8I.6 tests `test_phase8i2_content_grounding.py`, `test_phase8i3_question_generation.py`, `test_phase8i4_answer_evaluation.py`, `test_phase8i5_adaptive_mastery.py`, `test_phase8i6_syllabus_pyq.py`):
 ```powershell
 Push-Location backend
 & "..\..\AI-Study-Pal-V2\backend\venv\Scripts\pytest.exe" -q
@@ -88,11 +88,14 @@ Projects in `frontend/playwright.config.js`: `desktop-dark`, `desktop-light`, `m
 
 > Note: When recording full-motion animation videos (`DayNightToggle`, `EyeFollow`, `DynamicIslandNav`, `NewtonCradleLoader`, `TaffyUploadButton`), create a temporary spec overriding `reducedMotion: "no-preference"`, save outputs outside Git (e.g., Windows Downloads), and remove the temporary spec before committing.
 
-## 7. Latest Verified Results (`feature/profile-account-settings` — Phase 8H.4D)
+## 7. Latest Verified Results (`feature/academic-content-grounding` — Phase 8I.9 & 8I.10)
 
 | Suite | Result |
 |---|---|
-| Full Backend pytest (`pytest -q`) | `209 passed, 7 skipped in 142.75s` (`STUDY_PAL_TEST_POSTGRES_URL` unset) |
-| Disposable PostgreSQL 17 (`initdb`/`pg_ctl`: `test_postgres_integration.py` + `test_mock_exam_postgres_concurrency.py`) | `7 passed in 9.09s` + `7a3c9e5d10f2` ↔ `8b4d1f6a20c9` rehearsal & avatar/Google concurrency |
-| Frontend ESLint / Vitest / Build | `0` errors / `19` files (`78 passed`, `12.31s`) / `1.55s` |
-| Complete Playwright E2E (all specs × 4 projects = 72 tests) | `72 passed (16.1m)` (`desktop-dark`, `desktop-light`, `mobile-dark`, `mobile-light`) |
+| Full Backend pytest (`pytest -q`, Phase 8I.9) | `263 passed, 9 skipped in 46.10s` (`STUDY_PAL_TEST_POSTGRES_URL` unset) |
+| Targeted Backend Mock Exam & OR (`pytest -q`, Phase 8I.10) | `7 passed in 4.18s` |
+| Disposable PG17 (`scripts/run-pg17-tests.ps1`) | `9 passed in 6.60s` |
+| Frontend ESLint / Vitest / Build (Phase 8I.10) | `0` errors / `21` files (`88 passed`, `11.52s`) / `990ms` |
+| Playwright E2E (Phase 8I.9 full / Phase 8I.10 `mock-exams.spec.js`) | `80/80` across 4 projects / `4/4` (`desktop-dark`, `mobile-light`, `48.8s`) |
+| Redacted Gitleaks Scan | `0` leaks found |
+| Phase 8I.5 20-Profile Adaptive Benchmark | `20/20 (100.0%)` (up from `10/20` `50.0%`) |

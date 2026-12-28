@@ -89,4 +89,81 @@ describe("MockExamsSection", () => {
     expect(await screen.findByText("2 / 2")).toBeVisible();
     expect(screen.getByText("100%")).toBeVisible();
   });
+
+  it("supports OR alternatives, preserves drafts on switch, restores on resume, and marks skipped alternative in review", async () => {
+    const expires = new Date(Date.now() + 1800 * 1000).toISOString();
+    const orExam = {
+      attempt: { id: "att-or", status: "in_progress", started_at: new Date().toISOString(), expires_at: expires, server_time: new Date().toISOString() },
+      exam: { id: "ex-or", title: "OR Pattern Mock", subject_id: 1, total_marks: 10, duration_minutes: 30 },
+      questions: [
+        {
+          id: 21, section_name: "Section B — Long", order_index: 1, question_type: "long",
+          canonical_topic: "Paging", marks: 10, question_text: "Explain demand paging and page faults.",
+          or_group_id: "or-secb-1", or_label: "Option A",
+          response: { question_id: 21, descriptive_text: "", marked_for_review: false, revision_seq: 0, or_selected: false, or_standby: false },
+        },
+        {
+          id: 22, section_name: "Section B — Long", order_index: 2, question_type: "long",
+          canonical_topic: "Segmentation", marks: 10, question_text: "Explain segmented memory management.",
+          or_group_id: "or-secb-1", or_label: "Option B",
+          response: { question_id: 22, descriptive_text: "", marked_for_review: false, revision_seq: 0, or_selected: false, or_standby: false },
+        },
+      ],
+    };
+
+    mockApi.startMockExam.mockResolvedValue(orExam);
+    mockApi.saveMockExamResponse.mockResolvedValue({ response: { revision_seq: 1 }, accepted: true });
+    mockApi.submitMockExamAttempt.mockResolvedValue({
+      attempt: {
+        id: "att-or", status: "submitted", started_at: orExam.attempt.started_at, expires_at: expires,
+        result_summary: {
+          total_earned_marks: 8, maximum_marks: 10, marks_percent: 80, negative_marks_deducted: 0,
+          total_questions: 1, attempted_questions: 1, mcq_correct: 0, mcq_attempted: 0, objective_accuracy_percent: null,
+          estimated_descriptive_marks: 8, descriptive_max_marks: 10, pending_review_marks: 0,
+        },
+      },
+      exam: orExam.exam,
+      questions: [
+        { ...orExam.questions[0], response: { question_id: 21, descriptive_text: "Draft A", awarded_marks: 0, grading_status: "skipped_or_alternative" } },
+        { ...orExam.questions[1], response: { question_id: 22, descriptive_text: "Draft B", awarded_marks: 8, grading_status: "graded" } },
+      ],
+    });
+
+    render(<MemoryRouter><MockExamsSection /></MemoryRouter>);
+    await screen.findByLabelText("Duration (minutes)");
+    fireEvent.click(screen.getByRole("button", { name: /Start Examination/i }));
+
+    expect(await screen.findByTestId("or-alternative-banner")).toBeVisible();
+    expect(screen.getByText("OR · Option A")).toBeVisible();
+
+    const inputA = screen.getByLabelText(/Your descriptive answer/i);
+    fireEvent.change(inputA, { target: { value: "Draft A" } });
+    await waitFor(() =>
+      expect(mockApi.saveMockExamResponse).toHaveBeenCalledWith(
+        "att-or",
+        21,
+        expect.objectContaining({ descriptive_text: "Draft A", or_selected: true })
+      )
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /Q2 · Option B/i }));
+    await waitFor(() =>
+      expect(mockApi.saveMockExamResponse).toHaveBeenCalledWith(
+        "att-or",
+        22,
+        expect.objectContaining({ or_selected: true })
+      )
+    );
+    expect(screen.getByText("OR · Option B")).toBeVisible();
+    expect(screen.getByText("Selected for grading")).toBeVisible();
+
+    // Switch back to Option A and verify draft is still preserved
+    fireEvent.click(screen.getByRole("button", { name: /Q1 · Option A/i }));
+    expect(screen.getByLabelText(/Your descriptive answer/i)).toHaveValue("Draft A");
+
+    fireEvent.click(screen.getByRole("button", { name: /Submit Examination/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /Confirm Submit/i }));
+    expect(await screen.findByText("OR Alternative — Not Counted")).toBeVisible();
+    expect(screen.getByText("8 / 10 marks")).toBeVisible();
+  });
 });

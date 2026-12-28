@@ -117,8 +117,9 @@ All user-owned entities enforce `user_id == current_user.id` ownership checks an
 | `syllabus_analyzer.py` | Unit/topic extraction (preserves terms like `8085`, `Excess-3`, `3NF`) and weighted coverage analysis |
 | `pyq_analyzer.py` | Multi-line question parsing, marks/year extraction, repeated concept clustering, topic disambiguation |
 | `weakness_engine.py` | Authoritative `classify_mastery_status` (`MIN_QUESTIONS_FOR_STRONG = 3`) shared with `analytics.py`, plus NetworkX prerequisite DAG |
-| `quiz_generator.py` | Quality-controlled offline and optional Gemini MCQ generation |
-| `viva_engine.py` | Grounded non-repetitive Viva question generation, offline heuristic grading (negation/paraphrase/contradiction), optional Gemini rubric grading |
+| `quiz_generator.py`, `academic_fact_extractor.py`, `distractor_engine.py`, `numerical_question_engine.py` | Grounded MCQ generation (Phase 8I.3/8I.3A: balanced positions, factual distractors, numerical questions) |
+| `academic_answer_evaluator.py`, `math_answer_evaluator.py`, `viva_engine.py` | Unified Viva & Mock evaluation (Phase 8I.4/8I.4A), deterministic math/symbolic grading, adaptive Viva follow-ups (Phase 8I.7) |
+| `mock_exam_engine.py`, `readiness_engine.py`, `learning_insights.py` | Mock Exam Simulator with interactive `OR` alternatives & gradable-max scoring, read-only Exam Readiness & Learning Insights (Phase 8I.8/8I.9) |
 | `sm2.py` | SM-2 spaced repetition intervals + evidence-filtered offline & Gemini flashcard generation |
 | `planner_engine.py` | Prerequisite-ordered scheduling, exam-day exclusion, Survival Mode, priority labels (`High`/`Medium`/`Low`), missed-task rescheduling |
 | `mentor_context.py`, `mentor_service.py` | Per-user/subject RAG context builder (notes, syllabus gaps, PYQs, quizzes, plan, revision) with categorized source labels & streaming fallback |

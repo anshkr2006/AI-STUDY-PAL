@@ -7,8 +7,22 @@ import { openDashboardSection } from "./helpers/nav";
 function makePdfBuffer(lines) {
   const esc = (s) =>
     s.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
-  let content = "BT /F1 11 Tf 42 740 Td 15 TL ";
-  for (const line of lines) content += `(${esc(line)}) Tj T* `;
+  const wrapped = [];
+  for (const rawLine of lines) {
+    const words = String(rawLine).split(/\s+/);
+    let cur = "";
+    for (const w of words) {
+      if (cur && cur.length + 1 + w.length > 82) {
+        wrapped.push(cur);
+        cur = w;
+      } else {
+        cur = cur ? `${cur} ${w}` : w;
+      }
+    }
+    if (cur) wrapped.push(cur);
+  }
+  let content = "BT /F1 11 Tf 42 740 Td 14 TL ";
+  for (const line of wrapped) content += `(${esc(line)}) Tj T* `;
   content += "ET";
   const objs = [
     "1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj",
@@ -73,7 +87,8 @@ test("strict connected DECA academic workflow with zero empty-form false positiv
     "DECA Lecture Notes - Unit 1, Unit 2 and Unit 3",
     "SRAM (Static RAM) stores each bit using a bistable flip-flop latch made of transistors. SRAM retains data while power is supplied without periodic refreshing. SRAM offers very fast access speed, higher cost per bit, and is used for CPU cache memory.",
     "DRAM (Dynamic RAM) stores each bit as electrical charge inside a tiny capacitor. Because capacitors leak charge over time, DRAM requires periodic refresh cycles. DRAM is slower than SRAM, lower cost per bit, higher density, and is used for main system RAM.",
-    "Gray Code Conversion is a reflected binary code where consecutive numbers differ by only one bit, minimizing transient glitches in rotary encoders.",
+    "Gray Code Conversion is an unweighted reflected binary code where consecutive numbers differ by only one bit, whereas standard binary is a weighted code where multiple bits can change simultaneously.",
+    "Because Gray code prevents multi-bit transitions, it eliminates transient glitches without requiring extra synchronization latches in rotary encoders.",
     "A 4-variable K-Map groups adjacent minterms in powers of two to obtain minimal sum-of-products boolean expressions.",
     "A Full Adder adds three input bits A, B, and Cin to produce Sum = A xor B xor Cin and Carry = AB + Cin(A xor B).",
     "Flip-Flops are bistable sequential elements that store one bit of state synchronized by a clock edge.",

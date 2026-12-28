@@ -1,21 +1,20 @@
 # AI Study Pal V2 — Current Status
 
-> **Last Updated:** 2026-12-27  
-> **Active Branch:** `feature/academic-content-grounding` (checkpointed from `main` @ `58413a8`)  
-> **Latest Completed Phase:** **Phase 8I.4A — Answer Evaluation Accuracy Corrections** (Phase 8I.2–8I.4A checkpoint)  
-> **Alembic Head:** `9c5e2b7f31a8` (20 migrations; no schema changes in Phase 8I.1–8I.4A; personal `ai_study_pal_v2` untouched at `9c5e2b7f31a8`)  
-> **Backup & Migration Note:** Personal `ai_study_pal_v2` was backed up (`Downloads\AI_Study_Pal_Database_Backup_20261226_125519`) and migrated to `9c5e2b7f31a8` in Phase 8H.5B. All Phase 8I.1–8I.4A work used isolated synthetic documents and temporary SQLite storage.
+> **Last Updated:** 2026-12-28
+> **Active Branch:** `main` synchronized with `feature/academic-content-grounding`
+> **Latest Completed Phase:** **Phase 8I.10 — Final OR Verification & GitHub Backup**
+> **Alembic Head:** `9c5e2b7f31a8` (20 migrations; no schema changes in Phase 8I.1–8I.10; personal `ai_study_pal_v2` untouched at `9c5e2b7f31a8`)
+> **Backup & Migration Note:** Personal `ai_study_pal_v2` was backed up (`Downloads\AI_Study_Pal_Database_Backup_20261226_125519`) and migrated to `9c5e2b7f31a8` in Phase 8H.5B. All Phase 8I.1–8I.10 work used isolated synthetic documents and temporary SQLite/PG17 storage.
 
-## 0. Latest Completed Work (Phase 8I.4A — Answer Evaluation Accuracy Corrections)
+## 0. Latest Completed Work (Phase 8I.10 — Final OR Verification & GitHub Backup)
 
-- **Contradiction & Entity-Relationship Verification (`academic_answer_evaluator.py`):** Added `_extract_known_entities` for non-uppercase/multi-word compared entities (`Compare X and Y` / `X vs Y`) and non-word boundary matching (`LL(1)`, `LR(1)`); fixed earliest-entity clause attribution (`TCP` vs `SYN-ACK`); expanded `_ANTONYM_PAIRS` (`at least`/`at most`, `fixed`/`variable`, `minimum`/`maximum`, `greater than`/`less than`, `required`/`prohibited`, `ignores`/`ensures`, `never zero`/`equals zero`, `release`/`absorb`, `even`/`odd`); added self-contradiction & dual-antonym order guards; expanded `_NEG_RE` (`\bno\s+[a-z]{3,}`) and `_REAL_VERB_RE`.
-- **Fair Paraphrase, Rubric, Math & Feedback Fixes (`academic_answer_evaluator.py`, `math_answer_evaluator.py`):** Preserved multi-word list items (`"hold and wait"`); tuned neural paraphrase floor (`vec_sim >= 0.52 and concept_recall >= 0.18`); reduced unordered set extra-wrong penalty (`0.15`), generalized unordered set handling to `roots`/`solutions`, and added symbolic polynomial/expression comparison (`3x^2 + 4` vs `x^2 + 4`); cleared `missing_concepts = []` when `score_10 >= 9.5`.
-- **Verification Results:**
-  - Full backend `pytest -q`: **`244 passed, 9 skipped in 87.31s`** (`test_evidence_intelligence.py` `17/17`, `test_phase8i4_answer_evaluation.py` `6/6`, `test_academic_evaluator.py`, `test_viva.py`, `test_mock_exams.py`).
-  - Phase 8I.4A Unchanged 102-Case Benchmark (`Downloads\AI_Study_Pal_Phase8I4A_Final_Evaluation\FINAL_EVALUATION_REPORT.md`): ONNX **`98/102` (`96.1%`, MAE `0.038`, `0` FP, `0` FN, `18/18` math, `0` Viva/Mock divergences)**; TF-IDF **`97/102` (`95.1%`, MAE `0.072`, `0` FP, `0` FN, `18/18` math)**.
-  - Fresh 32-Case Holdout: ONNX **`30/32` (`93.8%`, `4/4` partial, `6/6` math)**; TF-IDF **`28/32` (`87.5%`, `4/4` partial, `6/6` math)**; Exact-reference `missing_concepts == []` validation: **`24/24` (`100%`)**.
-  - **Remaining Limitations:** Brief partial definitions (`[20]` `8.1`, `[36]` `8.8`, `[76]` `7.2`), TF-IDF lexical-gap paraphrases (`[84]` `6.6`, `[86]` `2.1`, `[97]` `5.8`, `[H09]` `5.7`, `[H21]` `2.4`), and holdout `[H02]`/`[H06]` acronym/swap edge cases remain out-of-band.
-  - **Next Planned Step:** **Phase 8I.5 — Adaptive Learning and Genuine Mastery** (`distinct_question_ids` guard, trajectory-aware difficulty) & PYQ/Syllabus precision.
+- **Interactive `OR` Alternative UI & Non-Double-Counting Fix (`MockExamsSection.jsx`, `mock_exam.py`, `mock_exam_engine.py`):** Added `or_selected` / `or_standby` active response flags, `OR · Option A/B` badges, interactive `Internal Choice (OR)` banner & palette indicators with draft preservation and refresh resume, `university_pattern` OR pairing in `create_and_start_mock_exam()`, and exact included-question `max_marks` calculation in `finalize_attempt()` (preventing double subtraction of OR marks).
+- **Phase 8I.10 Targeted Verification & Phase 8I.9 Full Regression:**
+  - Targeted backend `pytest -q tests/test_phase8i9_final_verification.py tests/test_mock_exams.py`: **`7 passed in 4.18s`** (Phase 8I.9 full suite: **`263 passed, 9 skipped in 46.10s`**; PG17: **`9 passed in 6.60s`**).
+  - Frontend ESLint: **`0` errors**; Vitest (`npm test`): **`21/21` files (`88/88` tests, `11.52s`)**; Vite build: **`990ms`**.
+  - Playwright `e2e/mock-exams.spec.js` (`desktop-dark` & `mobile-light`): **`4/4` passed (`48.8s`)**, verifying OR identification, draft-preserving switching, refresh resume, `0.8 / 4` non-double-counted scoring, and sanitized screenshots (`Downloads\AI_Study_Pal_Phase8I10_Final_Backup\screenshots\`).
+  - **Remaining Limitations:** Offline descriptive grading uses deterministic evidence alignment (not full semantic reasoning without opt-in Gemini); `university_pattern` pairs the first two descriptive items per section when internal choices are detected rather than arbitrary multi-choice groups.
+  - **Next Planned Step:** **Phase 8J — Guest Demo implementation** (isolated non-persistent guest preview).
 
 ## 1. Latest Completed Work (Phase 8H.6 — Account Deletion, Data Export & Privacy Controls)
 

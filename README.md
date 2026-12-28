@@ -239,13 +239,14 @@ $env:E2E_PYTHON = "..\backend\venv\Scripts\python.exe"
 npx playwright test
 ```
 
-### Verified Test Summary (`feature/account-privacy-management` — Phase 8H.6A)
-- **Backend Pytest (`pytest -q`):** `222 passed, 9 skipped in 47.97s` (the `9` skipped are opt-in PostgreSQL tests when `STUDY_PAL_TEST_POSTGRES_URL` is unset)
-- **Isolated PostgreSQL 17.12 Integration (`scripts/run-pg17-tests.ps1`):** `9 passed in 11.65s` (`test_postgres_integration.py` + `test_mock_exam_postgres_concurrency.py`, including account export/deletion isolation, `8b4d1f6a20c9` ↔ `9c5e2b7f31a8` roundtrip, and concurrent revocation)
+### Verified Test Summary (`feature/academic-content-grounding` — Phase 8I.9 & 8I.10)
+- **Backend Pytest (`pytest -q`):** Phase 8I.9 full suite: `263 passed, 9 skipped in 46.10s` (the `9` skipped are opt-in PostgreSQL tests when `STUDY_PAL_TEST_POSTGRES_URL` is unset); Phase 8I.10 Mock Exam & OR targeted suite: `7 passed in 4.18s`
+- **Isolated PostgreSQL 17.12 Integration (`scripts/run-pg17-tests.ps1`):** `9 passed in 6.60s` (`test_postgres_integration.py` + `test_mock_exam_postgres_concurrency.py`)
 - **Frontend ESLint (`npm run lint`):** `0` errors
-- **Full Vitest (`npm test`):** `21` files, `87 passed` (`14.20s`)
-- **Production Vite Build (`npm run build`):** `1.85s`
-- **Playwright E2E (`npx playwright test`):** `76 initial passes + 4 successful reruns after selector correction` (`80/80` passing across `desktop-dark`, `desktop-light`, `mobile-dark`, `mobile-light`)
+- **Full Vitest (`npm test`):** `21` files, `88 passed` (`11.52s`)
+- **Production Vite Build (`npm run build`):** `990ms`
+- **Playwright E2E:** Phase 8I.9 full suite `76/80 initial + 4/4 targeted rerun` (`80/80` passing across 4 projects); Phase 8I.10 `mock-exams.spec.js` (`desktop-dark` + `mobile-light`): `4/4` passed (`48.8s`)
+- **Redacted Gitleaks Scan (`gitleaks protect --staged --redact`):** `0` leaks found
 
 ---
 
