@@ -85,6 +85,12 @@ def preview_exam():
 @mock_exams_bp.route("/start", methods=["POST"])
 @login_required
 def start_exam():
+    from app.services.guest_service import check_guest_quota
+
+    blocked = check_guest_quota(current_user, "mock_exam_attempts")
+    if blocked is not None:
+        return blocked
+
     payload = request.get_json(silent=True) or {}
     subj = _owned_subject(payload.get("subject_id"))
     if subj is None:

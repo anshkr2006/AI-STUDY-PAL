@@ -139,6 +139,13 @@ def upload_document():
             400,
         )
 
+    from flask import current_app
+    from app.services.guest_service import check_guest_quota
+
+    blocked = check_guest_quota(current_user, "uploads")
+    if blocked is not None:
+        return blocked
+
     stored_filename = f"{uuid.uuid4().hex}.pdf"
     try:
         disk_path = str(document_path(current_user.id, stored_filename))
@@ -152,6 +159,11 @@ def upload_document():
         if file_size == 0:
             os.remove(disk_path)
             return jsonify({"error": "Uploaded PDF file is empty."}), 400
+        if getattr(current_user, "is_guest", False):
+            max_guest_bytes = int(current_app.config.get("GUEST_MAX_UPLOAD_BYTES", 5 * 1024 * 1024))
+            if file_size > max_guest_bytes:
+                os.remove(disk_path)
+                return jsonify({"error": "Guest demo PDF uploads are limited to 5 MB."}), 413
 
         extraction = extract_pdf_pages(disk_path)
 

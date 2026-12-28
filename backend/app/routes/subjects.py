@@ -92,6 +92,12 @@ def list_subjects():
 @login_required
 def create_subject():
     """Create a new subject owned by the authenticated user."""
+    from app.services.guest_service import check_guest_quota
+
+    blocked = check_guest_quota(current_user, "subjects")
+    if blocked is not None:
+        return blocked
+
     payload = request.get_json(silent=True)
     if not isinstance(payload, dict):
         return jsonify({"error": "Request body must be valid JSON."}), 400

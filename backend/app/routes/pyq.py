@@ -21,6 +21,12 @@ pyq_bp = Blueprint("pyq", __name__)
 @login_required
 def analyze_pyqs():
     """Analyze one or more PYQ PDFs for a subject and persist results."""
+    from app.services.guest_service import check_guest_quota
+
+    blocked = check_guest_quota(current_user, "pyq_analyses")
+    if blocked is not None:
+        return blocked
+
     payload = request.get_json(silent=True)
     if not isinstance(payload, dict):
         return jsonify({"error": "Request body must be valid JSON."}), 400

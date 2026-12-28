@@ -45,14 +45,30 @@ def _next_utc_reset_iso() -> str:
     return datetime(tomorrow.year, tomorrow.month, tomorrow.day, tzinfo=timezone.utc).isoformat()
 
 
+def _is_guest(user_id: int) -> bool:
+    from app.models.user import User
+
+    user = db.session.get(User, user_id)
+    return bool(user and getattr(user, "is_guest", False))
+
+
 def get_quota_status(user_id: int) -> dict[str, object]:
     """Return shared daily quota status across Mentor, Viva, Quiz, and Revision."""
-    today = _utc_today()
-    user_row = MentorUsage.query.filter_by(scope="user", user_id=user_id, usage_date=today).first()
-    global_row = MentorUsage.query.filter_by(scope="global", user_id=None, usage_date=today).first()
+    from flask import current_app
 
-    daily_limit = get_daily_user_limit()
-    global_limit = get_daily_global_limit()
+    today = _utc_today()
+    is_guest = _is_guest(user_id)
+    global_scope = "guest_global" if is_guest else "global"
+    user_row = MentorUsage.query.filter_by(scope="user", user_id=user_id, usage_date=today).first()
+    global_row = MentorUsage.query.filter_by(scope=global_scope, user_id=None, usage_date=today).first()
+
+    if is_guest:
+        daily_limit = int(current_app.config.get("GUEST_GEMINI_LIMIT", 3))
+        global_limit = int(current_app.config.get("GUEST_DAILY_GLOBAL_GEMINI_LIMIT", 100))
+    else:
+        daily_limit = get_daily_user_limit()
+        global_limit = get_daily_global_limit()
+
     used_today = int(user_row.request_count) if user_row else 0
     global_used = int(global_row.request_count) if global_row else 0
 
@@ -64,13 +80,20 @@ def get_quota_status(user_id: int) -> dict[str, object]:
         "global_used_today": global_used,
         "global_remaining_today": max(0, global_limit - global_used),
         "reset_at_utc": _next_utc_reset_iso(),
+        "is_guest": is_guest,
     }
 
 
 def record_usage(user_id: int, input_tokens_est: int = 0, output_tokens_est: int = 0) -> None:
     """Increment both per-user and project-wide daily Gemini request counters."""
+    from app.models.user import User
+
     today = _utc_today()
-    for scope, uid in (("user", user_id), ("global", None)):
+    locked = db.session.query(User).filter(User.id == user_id).with_for_update().first()
+    is_guest = bool(locked and getattr(locked, "is_guest", False))
+    global_scope = "guest_global" if is_guest else "global"
+
+    for scope, uid in (("user", user_id), (global_scope, None)):
         row = MentorUsage.query.filter_by(scope=scope, user_id=uid, usage_date=today).first()
         if row is None:
             row = MentorUsage(
@@ -104,9 +127,11 @@ def can_call_gemini(
         return False, "Gemini API key is not configured on the server."
     quota = get_quota_status(user_id)
     if int(quota["remaining_today"]) <= 0:
+        if quota.get("is_guest"):
+            return False, f"Guest demo Gemini limit reached ({quota['daily_limit']} requests per demo)."
         return False, f"Daily personal limit reached ({quota['daily_limit']} requests/day)."
     if int(quota["global_remaining_today"]) <= 0:
-        return False, "Project-wide daily free-tier request budget reached."
+        return False, "Guest demo global Gemini budget reached." if quota.get("is_guest") else "Project-wide daily free-tier request budget reached."
     return True, None
 
 

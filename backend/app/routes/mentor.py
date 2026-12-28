@@ -377,6 +377,12 @@ def _stream_turn_response(
 @limiter.limit("20 per minute")
 def send_message(conv_id: int):
     """Send a student message and stream the AI Mentor reply via SSE."""
+    from app.services.guest_service import check_guest_quota
+
+    blocked = check_guest_quota(current_user, "mentor_messages")
+    if blocked is not None:
+        return blocked
+
     conv = _owned_conversation(conv_id)
     if conv is None:
         return jsonify({"error": "Conversation not found."}), 404

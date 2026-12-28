@@ -95,6 +95,12 @@ def create_manual_question():
 @login_required
 def start_quiz():
     """Start a topic-specific quiz (using question bank and/or source-grounded generation)."""
+    from app.services.guest_service import check_guest_quota
+
+    blocked = check_guest_quota(current_user, "quiz_attempts")
+    if blocked is not None:
+        return blocked
+
     payload = request.get_json(silent=True)
     if not isinstance(payload, dict):
         return jsonify({"error": "Request body must be valid JSON."}), 400

@@ -56,6 +56,12 @@ def list_viva_sessions():
 @login_required
 def start_viva_session():
     """Start a new one-question-at-a-time viva session."""
+    from app.services.guest_service import check_guest_quota
+
+    blocked = check_guest_quota(current_user, "viva_sessions")
+    if blocked is not None:
+        return blocked
+
     payload = request.get_json(silent=True)
     if not isinstance(payload, dict):
         return jsonify({"error": "Request body must be valid JSON."}), 400

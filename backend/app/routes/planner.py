@@ -33,6 +33,12 @@ def list_plans():
 @login_required
 def create_plan():
     """Generate and persist a new adaptive study plan."""
+    from app.services.guest_service import check_guest_quota
+
+    blocked = check_guest_quota(current_user, "study_plans")
+    if blocked is not None:
+        return blocked
+
     payload = request.get_json(silent=True)
     if not isinstance(payload, dict):
         return jsonify({"error": "Request body must be valid JSON."}), 400
