@@ -57,8 +57,9 @@ def generate_viva_question(
     document_pages: Sequence[dict[str, object]],
     is_prerequisite_check: bool = False,
     previous_questions: Sequence[str] | None = None,
+    last_eval: dict[str, object] | None = None,
 ) -> dict[str, object]:
-    """Generate a single grounded, non-repetitive viva question and reference answer."""
+    """Generate a single grounded, adaptive, non-repetitive viva question and reference answer."""
     reference_answer = None
     source_ref = None
 
@@ -90,6 +91,75 @@ def generate_viva_question(
         }
 
     prefix = "[Prerequisite Check] " if is_prerequisite_check else ""
+    seen = {" ".join((q or "").lower().split()) for q in (previous_questions or [])}
+    has_formula = bool(re.search(r"(?:=|O\(|det\(|XOR|->)", reference_answer))
+
+    def _pick_unseen(options: list[str]) -> str:
+        return next(
+            (c for c in options if " ".join(c.lower().split()) not in seen),
+            options[(turn_number - 1) % len(options)],
+        )
+
+    # Adaptive follow-up selection based on last_eval
+    if last_eval is not None:
+        sc = float(last_eval.get("score") or 0.0)
+        missing = list(last_eval.get("missing_concepts") or [])
+        if last_eval.get("contradiction_detected"):
+            reasons = list(last_eval.get("contradictions") or [])
+            hint = f" ({reasons[0]})" if reasons else ""
+            q_text = _pick_unseen([
+                f"{prefix}There appears to be a contradiction regarding '{topic_name}'{hint}. Clarify the actual relationship from your notes.",
+                f"{prefix}Correct the conflicting claim about '{topic_name}' by stating the accurate mechanism.",
+            ])
+            return {
+                "question_text": q_text,
+                "reference_answer": reference_answer,
+                "source_reference": source_ref,
+                "is_prerequisite_check": is_prerequisite_check,
+                "question_style": "contradiction_correction",
+            }
+        if sc < 5.0:
+            q_text = _pick_unseen([
+                f"{prefix}Let's clarify the foundational mechanism: define the core principle of '{topic_name}' and how it works.",
+                f"{prefix}State the basic definition of '{topic_name}' and its primary purpose.",
+            ])
+            return {
+                "question_text": q_text,
+                "reference_answer": reference_answer,
+                "source_reference": source_ref,
+                "is_prerequisite_check": is_prerequisite_check,
+                "question_style": "foundational_clarification",
+            }
+        if sc < 7.5 and missing:
+            miss_term = str(missing[0])
+            q_text = _pick_unseen([
+                f"{prefix}You missed '{miss_term}' in your previous answer. How does '{miss_term}' fit into '{topic_name}'?",
+                f"{prefix}Explain the role of '{miss_term}' in '{topic_name}' and why it is required.",
+            ])
+            return {
+                "question_text": q_text,
+                "reference_answer": reference_answer,
+                "source_reference": source_ref,
+                "is_prerequisite_check": is_prerequisite_check,
+                "question_style": "probe_missing_concept",
+            }
+        # Strong previous answer -> deeper reasoning, application, or numerical scenario
+        strong_pool = [
+            f"{prefix}Apply '{topic_name}' to a concrete scenario and explain why each step holds.",
+            f"{prefix}If a key assumption behind '{topic_name}' fails, what happens and why?",
+            f"{prefix}Compare '{topic_name}' with a related alternative, highlighting trade-offs and edge cases.",
+        ]
+        if has_formula:
+            strong_pool.insert(0, f"{prefix}Using the formula or condition in '{topic_name}', reason through what happens when a parameter changes.")
+        q_text = _pick_unseen(strong_pool)
+        return {
+            "question_text": q_text,
+            "reference_answer": reference_answer,
+            "source_reference": source_ref,
+            "is_prerequisite_check": is_prerequisite_check,
+            "question_style": "application_reasoning",
+        }
+
     candidates = [
         f"{prefix}Explain the core concept of '{topic_name}' and why it matters.",
         f"{prefix}Walk through a concrete example or application of '{topic_name}'.",
@@ -102,11 +172,7 @@ def generate_viva_question(
     elif difficulty == "hard":
         candidates.insert(0, candidates.pop(2))
 
-    seen = {" ".join((q or "").lower().split()) for q in (previous_questions or [])}
-    q_text = next(
-        (c for c in candidates if " ".join(c.lower().split()) not in seen),
-        candidates[(turn_number - 1) % len(candidates)],
-    )
+    q_text = _pick_unseen(candidates)
 
     return {
         "question_text": q_text,

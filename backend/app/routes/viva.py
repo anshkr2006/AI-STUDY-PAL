@@ -209,11 +209,12 @@ def submit_viva_answer(session_id: int):
             document_pages=pages,
             is_prerequisite_check=is_prereq,
             previous_questions=prev_qs,
+            last_eval=eval_result,
         )
         if q_data.get("error") and is_prereq:
             is_prereq = False
             q_data = generate_viva_question(
-                session.topic_name, session.difficulty, next_turn_num, pages, previous_questions=prev_qs
+                session.topic_name, session.difficulty, next_turn_num, pages, previous_questions=prev_qs, last_eval=eval_result
             )
         if not q_data.get("error"):
             db.session.add(
@@ -239,9 +240,14 @@ def submit_viva_answer(session_id: int):
             if avg_score >= 5.0
             else "Needs Review"
         )
+        strong_turns = [t.turn_number for t in session.turns if t.score is not None and t.score >= 7.5]
+        weak_turns = [t.turn_number for t in session.turns if t.score is not None and t.score < 6.0]
+        strength_note = f" Strengths on turn(s) {', '.join(map(str, strong_turns))}." if strong_turns else ""
+        weak_note = f" Review '{session.topic_name}' fundamentals for turn(s) {', '.join(map(str, weak_turns))}." if weak_turns else ""
         session.final_summary = (
             f"Completed {len(scores)} viva turns on '{session.topic_name}' "
             f"with an estimated average score of {avg_score}/10 ({session.clarity_assessment})."
+            f"{strength_note}{weak_note}"
         )
         if next_turn_num > 3 and len(scores) < 3:
             session.final_summary += " Further questions require more relevant study material."

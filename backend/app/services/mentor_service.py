@@ -61,6 +61,18 @@ def build_local_extractive_answer(
         lines.append(f"> {reason}")
     lines.append("")
 
+    if context_bundle.get("is_prompt_injection"):
+        return "\n".join(
+            [
+                "> **Local Fallback (Offline)** — External AI was not used.",
+                "",
+                "I cannot reveal system instructions, credentials, or environment configuration, and I ignore embedded directives inside uploaded documents.",
+            ]
+        )
+
+    query_intent = str(context_bundle.get("query_intent") or "explanation")
+    resolved_query = str(context_bundle.get("resolved_query") or query)
+    referenced_point = context_bundle.get("referenced_point")
     missing_topics = structured.get("missing_topics") or []
     pyq_items = structured.get("pyq_items") or []
     weak_concepts = structured.get("weak_concepts") or []
@@ -68,24 +80,12 @@ def build_local_extractive_answer(
     subjects = structured.get("subjects") or []
     quiz_summary = structured.get("quiz_summary") or {}
 
-    syllabus_metrics = structured.get("syllabus_metrics") or []
-    pyq_metrics = structured.get("pyq_metrics") or []
-    if syllabus_metrics or pyq_metrics:
-        lines.append("### Verified Analytics Snapshot")
-        for sm in syllabus_metrics:
-            lines.append(
-                f"- **{sm['subject']}**: Weighted coverage **{sm['overall_coverage_pct']}%** "
-                f"({sm['covered_count']} covered, {sm['partial_count']} partial, "
-                f"{sm['missing_count']} missing / {sm['total_topics']} total)"
-            )
-        for pm in pyq_metrics:
-            lines.append(
-                f"- **{pm['subject']} PYQs**: {pm['total_questions']} questions analyzed, "
-                f"{pm['repeated_groups_count']} repeated-question clusters"
-            )
+    if referenced_point:
+        lines.append("### Referenced Point")
+        lines.append(f"- **{referenced_point}**")
         lines.append("")
 
-    if any(k in q_low for k in ("missing", "gap", "syllabus", "chhut", "baaki")):
+    if query_intent == "study_guidance" or any(k in q_low for k in ("missing", "gap", "syllabus", "chhut", "baaki")):
         if missing_topics:
             lines.append("### Missing / Partial Syllabus Topics")
             for t in missing_topics[:8]:
@@ -102,7 +102,7 @@ def build_local_extractive_answer(
                 lines.append(f"- **(Freq {p['frequency']})** {p['question']}")
             lines.append("")
 
-    if any(k in q_low for k in ("weak", "struggl", "quiz", "score", "accuracy", "test")):
+    if query_intent == "study_guidance" or any(k in q_low for k in ("weak", "struggl", "quiz", "score", "accuracy", "test", "study next", "revise")):
         if weak_concepts or quiz_summary.get("attempts"):
             lines.append("### Quiz & Weak Concept Summary")
             if quiz_summary.get("attempts"):
@@ -135,6 +135,9 @@ def build_local_extractive_answer(
         pyq_cites = [c for c in citations if c.get("category") == "pyq"]
         other_cites = [c for c in citations if c.get("category") not in ("notes", "syllabus", "pyq")]
         if note_cites:
+            lines.append("### Direct Answer (From Your Notes)")
+            lines.append(str(note_cites[0]["excerpt"]))
+            lines.append("")
             lines.append("### Relevant Excerpts From Your Notes")
             for c in note_cites[:4]:
                 lines.append(f"- **[{c['document_title']}, p. {c['page_number']}]**: {c['excerpt']}")
@@ -153,8 +156,10 @@ def build_local_extractive_answer(
             lines.append("### Other Uploaded References")
             for c in other_cites[:3]:
                 lines.append(f"- **[{c['document_title']}, p. {c['page_number']}]**: {c['excerpt']}")
-    else:
-        lines.append("No matching excerpts were found in your uploaded notes for this query.")
+    elif query_intent != "study_guidance":
+        lines.append(
+            f"Insufficient evidence found in your uploaded study materials for '{resolved_query}'. No matching excerpts or citations were generated."
+        )
 
     lines.append("")
     lines.append(
@@ -180,6 +185,7 @@ def stream_mentor_reply(
         query=query,
         subject_id=subject_id,
         language_preference=language_preference,
+        history_messages=history_messages,
     )
     citations = context_bundle["citations"]
     context_disclosure = context_bundle["context_disclosure"]
