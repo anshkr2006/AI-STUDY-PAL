@@ -566,3 +566,271 @@ def test_registered_account_deletion_after_mock_exam_creation(app):
         assert MockExamQuestion.query.filter_by(exam_id=exam_id).count() == 0
         assert MockExamAttempt.query.filter_by(user_id=uid).count() == 0
         assert MockExamResponse.query.count() == 0
+
+
+def test_export_all_academic_models_and_cross_user_isolation(app):
+    """Regression test: export ZIP succeeds with all academic models populated and excludes other users/secrets."""
+    from datetime import date
+    from app.models.adaptive import AdaptiveSession, AdaptiveSessionItem
+    from app.models.mentor import MentorConversation, MentorMessage, MentorUsage
+    from app.models.mistake import MistakeOccurrence, MistakeRetrySession
+    from app.models.mock_exam import (
+        MockExam,
+        MockExamAttempt,
+        MockExamQuestion,
+        MockExamResponse,
+        MockExamSection,
+    )
+    from app.models.planner import StudyPlanTask
+    from app.models.pyq import PyqAnalysis, PyqQuestion
+    from app.models.quiz import QuizQuestionBank, QuizResponse
+    from app.models.revision import RevisionLog
+    from app.models.prerequisite import TopicPrerequisite
+    from app.models.syllabus_analysis import SyllabusAnalysis, SyllabusTopic
+    from app.models.viva import VivaSession, VivaTurn
+
+    uid_a, sid_a, client_a = _seed_user_with_data(app, "export_full@example.test", "ExportFull", "Full Course A")
+    uid_b, sid_b, _client_b = _seed_user_with_data(app, "export_other@example.test", "ExportOther", "Secret Course B")
+
+    with app.app_context():
+        doc_a = StudyDocument.query.filter_by(user_id=uid_a).first()
+        doc_b = StudyDocument.query.filter_by(user_id=uid_b).first()
+
+        # Syllabus & PYQ for User A + User B
+        sa_a = SyllabusAnalysis(
+            user_id=uid_a,
+            subject_id=sid_a,
+            syllabus_document_id=doc_a.id,
+            note_document_ids=[doc_a.id],
+            overall_coverage=85.0,
+            covered_count=1,
+            partial_count=0,
+            missing_count=0,
+            total_topics=1,
+            method_used="tfidf+keyword",
+        )
+        sa_b = SyllabusAnalysis(
+            user_id=uid_b,
+            subject_id=sid_b,
+            syllabus_document_id=doc_b.id,
+            note_document_ids=[doc_b.id],
+        )
+        db.session.add_all([sa_a, sa_b])
+        db.session.flush()
+        db.session.add(
+            SyllabusTopic(
+                analysis_id=sa_a.id,
+                unit_name="Unit 1",
+                topic_name="Paging A",
+                status="covered",
+                coverage_score=0.92,
+            )
+        )
+        db.session.add(
+            TopicPrerequisite(subject_id=sid_a, user_id=uid_a, topic_name="Paging A", prerequisite_topic="Memory A")
+        )
+
+        pa_a = PyqAnalysis(user_id=uid_a, subject_id=sid_a, document_ids=[doc_a.id], total_questions=1)
+        pa_b = PyqAnalysis(user_id=uid_b, subject_id=sid_b, document_ids=[doc_b.id], total_questions=1)
+        db.session.add_all([pa_a, pa_b])
+        db.session.flush()
+        db.session.add(
+            PyqQuestion(
+                analysis_id=pa_a.id,
+                document_id=doc_a.id,
+                document_title="Notes A",
+                page_number=1,
+                exam_year=2025,
+                marks=10.0,
+                question_text="Explain Paging A.",
+                topic_name="Paging A",
+            )
+        )
+        db.session.add(
+            PyqQuestion(
+                analysis_id=pa_b.id,
+                document_id=doc_b.id,
+                document_title="Notes B",
+                page_number=1,
+                exam_year=2024,
+                marks=5.0,
+                question_text="SECRET_USER_B_PYQ",
+                topic_name="Secret B",
+            )
+        )
+
+        # Quizzes & Adaptive
+        qb_a = QuizQuestionBank(
+            user_id=uid_a,
+            subject_id=sid_a,
+            topic_name="Paging A",
+            difficulty="medium",
+            question_text="What is a page frame?",
+            options=["Fixed physical block", "Disk block", "CPU register", "Cache line"],
+            correct_index=0,
+            explanation="Frames hold pages in RAM.",
+        )
+        db.session.add(qb_a)
+        db.session.flush()
+        qa_a = QuizAttempt.query.filter_by(user_id=uid_a).first()
+        db.session.add(QuizResponse(attempt_id=qa_a.id, question_id=qb_a.id, selected_index=0, is_correct=True))
+
+        as_a = AdaptiveSession(user_id=uid_a, subject_id=sid_a, status="completed", actual_count=1, answered_count=1)
+        db.session.add(as_a)
+        db.session.flush()
+        db.session.add(
+            AdaptiveSessionItem(
+                session_id=as_a.id,
+                order_index=1,
+                subject_id=sid_a,
+                canonical_topic="Paging A",
+                question_text="Adaptive Paging Q",
+                options=["A", "B", "C", "D"],
+                correct_index=0,
+                fingerprint="fp-a-1",
+                selected_index=0,
+                is_correct=True,
+                submitted_at=datetime.now(timezone.utc),
+            )
+        )
+
+        # Mistakes & Revision
+        m_a = MistakeRecord.query.filter_by(user_id=uid_a).first()
+        db.session.add(
+            MistakeOccurrence(
+                mistake_id=m_a.id,
+                user_id=uid_a,
+                selected_index=1,
+                selected_text="Wrong",
+                is_correct=False,
+                occurrence_type="quiz",
+            )
+        )
+        db.session.add(
+            MistakeRetrySession(
+                user_id=uid_a,
+                mistake_id=m_a.id,
+                shuffled_options=["A", "B", "C", "D"],
+                status="completed",
+            )
+        )
+        rc_a = RevisionCard.query.filter_by(user_id=uid_a).first()
+        db.session.add(RevisionLog(card_id=rc_a.id, user_id=uid_a, quality=4, new_interval_days=3))
+
+        # Mock Exams
+        me_a = MockExam(user_id=uid_a, subject_id=sid_a, title="OS Mock A", total_marks=10.0, duration_minutes=30)
+        db.session.add(me_a)
+        db.session.flush()
+        ms_a = MockExamSection(
+            exam_id=me_a.id,
+            order_index=1,
+            name="Section A",
+            question_type="mcq",
+            marks_per_question=10.0,
+            total_marks=10.0,
+        )
+        db.session.add(ms_a)
+        db.session.flush()
+        mq_a = MockExamQuestion(
+            exam_id=me_a.id,
+            section_id=ms_a.id,
+            order_index=1,
+            question_type="mcq",
+            canonical_topic="Paging A",
+            marks=10.0,
+            question_text="Mock Q1",
+            options=["A", "B", "C", "D"],
+            correct_index=0,
+            fingerprint="mq-fp-a-1",
+        )
+        db.session.add(mq_a)
+        db.session.flush()
+        ma_a = MockExamAttempt(
+            exam_id=me_a.id,
+            user_id=uid_a,
+            status="submitted",
+            expires_at=datetime.now(timezone.utc) + timedelta(minutes=30),
+            result_summary={"score": 10.0, "total_marks": 10.0},
+        )
+        db.session.add(ma_a)
+        db.session.flush()
+        db.session.add(
+            MockExamResponse(
+                attempt_id=ma_a.id,
+                question_id=mq_a.id,
+                selected_index=0,
+                awarded_marks=10.0,
+                is_correct=True,
+                grading_status="graded",
+            )
+        )
+
+        # Study Planner Task, Viva & Mentor
+        sp_a = StudyPlan.query.filter_by(user_id=uid_a).first()
+        db.session.add(
+            StudyPlanTask(
+                plan_id=sp_a.id,
+                subject_id=sid_a,
+                topic_name="Paging A",
+                scheduled_date=date.today(),
+                priority_reason="High yield",
+            )
+        )
+        vs_a = VivaSession(user_id=uid_a, subject_id=sid_a, topic_name="Paging A", status="completed")
+        db.session.add(vs_a)
+        db.session.flush()
+        db.session.add(
+            VivaTurn(
+                session_id=vs_a.id,
+                turn_number=1,
+                question_text="Explain page table.",
+                reference_answer="Maps virtual to physical.",
+                student_answer="Maps virtual pages to frames.",
+                score=9.0,
+            )
+        )
+        mc_a = MentorConversation(user_id=uid_a, subject_id=sid_a, title="OS Help")
+        db.session.add(mc_a)
+        db.session.flush()
+        db.session.add(MentorMessage(conversation_id=mc_a.id, user_id=uid_a, role="user", content="Explain paging"))
+        db.session.add(MentorUsage(scope="user", user_id=uid_a, usage_date=date.today(), request_count=2))
+        db.session.commit()
+
+    res = client_a.post(
+        "/api/auth/account/export",
+        json={"password": "StrongPass123!"},
+        headers=_csrf(client_a),
+    )
+    assert res.status_code == 200
+
+    with zipfile.ZipFile(io.BytesIO(res.data)) as zf:
+        raw_all = ""
+        for name in zf.namelist():
+            if name.endswith(".json") and name != "manifest.json":
+                raw_all += zf.read(name).decode("utf-8")
+
+        assert "SECRET_USER_B_PYQ" not in raw_all
+        assert "Secret Course B" not in raw_all
+        assert "password_hash" not in raw_all
+        assert "otp_hmac" not in raw_all
+        assert "token_hash" not in raw_all
+        assert "secret_hash" not in raw_all
+
+        syl_pyq = json.loads(zf.read("syllabus_and_pyq.json"))
+        assert len(syl_pyq["syllabus_analyses"]) == 1
+        assert syl_pyq["syllabus_analyses"][0]["syllabus_document_id"] is not None
+        assert syl_pyq["syllabus_topics"][0]["status"] == "covered"
+        assert syl_pyq["pyq_questions"][0]["exam_year"] == 2025
+
+        qa = json.loads(zf.read("quizzes_and_adaptive.json"))
+        assert qa["question_bank"][0]["options"] == ["Fixed physical block", "Disk block", "CPU register", "Cache line"]
+        assert qa["adaptive_session_items"][0]["canonical_topic"] == "Paging A"
+
+        mr = json.loads(zf.read("mistakes_and_revision.json"))
+        assert mr["mistake_occurrences"][0]["occurrence_type"] == "quiz"
+
+        me = json.loads(zf.read("mock_exams.json"))
+        assert me["mock_exam_sections"][0]["name"] == "Section A"
+        assert me["mock_exam_questions"][0]["canonical_topic"] == "Paging A"
+        assert me["mock_exam_attempts"][0]["result_summary"]["score"] == 10.0
+        assert me["mock_exam_responses"][0]["awarded_marks"] == 10.0

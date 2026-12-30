@@ -256,12 +256,12 @@ def build_user_data_export_zip(user: User) -> tuple[Path, str]:
     mock_exams = MockExam.query.filter_by(user_id=uid).order_by(MockExam.id.asc()).all()
     me_ids = [m.id for m in mock_exams]
     mock_sections = (
-        MockExamSection.query.filter(MockExamSection.mock_exam_id.in_(me_ids)).order_by(MockExamSection.id.asc()).all()
+        MockExamSection.query.filter(MockExamSection.exam_id.in_(me_ids)).order_by(MockExamSection.id.asc()).all()
         if me_ids
         else []
     )
     mock_questions = (
-        MockExamQuestion.query.filter(MockExamQuestion.mock_exam_id.in_(me_ids)).order_by(MockExamQuestion.id.asc()).all()
+        MockExamQuestion.query.filter(MockExamQuestion.exam_id.in_(me_ids)).order_by(MockExamQuestion.id.asc()).all()
         if me_ids
         else []
     )
@@ -367,7 +367,10 @@ def build_user_data_export_zip(user: User) -> tuple[Path, str]:
                 {
                     "id": s.id,
                     "subject_id": s.subject_id,
-                    "document_id": s.document_id,
+                    "syllabus_document_id": s.syllabus_document_id,
+                    "note_document_ids": s.note_document_ids,
+                    "overall_coverage": s.overall_coverage,
+                    "method_used": s.method_used,
                     "created_at": _iso(s.created_at),
                 }
                 for s in syllabus_analyses
@@ -378,8 +381,8 @@ def build_user_data_export_zip(user: User) -> tuple[Path, str]:
                     "analysis_id": t.analysis_id,
                     "unit_name": t.unit_name,
                     "topic_name": t.topic_name,
-                    "coverage_status": getattr(t, "coverage_status", None),
-                    "coverage_score": getattr(t, "coverage_score", None),
+                    "status": t.status,
+                    "coverage_score": t.coverage_score,
                 }
                 for t in syllabus_topics
             ],
@@ -393,7 +396,13 @@ def build_user_data_export_zip(user: User) -> tuple[Path, str]:
                 for pr in prerequisites
             ],
             "pyq_analyses": [
-                {"id": p.id, "subject_id": p.subject_id, "created_at": _iso(p.created_at)}
+                {
+                    "id": p.id,
+                    "subject_id": p.subject_id,
+                    "document_ids": p.document_ids,
+                    "total_questions": p.total_questions,
+                    "created_at": _iso(p.created_at),
+                }
                 for p in pyq_analyses
             ],
             "pyq_questions": [
@@ -404,7 +413,7 @@ def build_user_data_export_zip(user: User) -> tuple[Path, str]:
                     "question_text": q.question_text,
                     "topic_name": q.topic_name,
                     "marks": q.marks,
-                    "year_label": getattr(q, "year_label", None),
+                    "exam_year": q.exam_year,
                 }
                 for q in pyq_questions
             ],
@@ -417,7 +426,7 @@ def build_user_data_export_zip(user: User) -> tuple[Path, str]:
                     "topic_name": q.topic_name,
                     "difficulty": q.difficulty,
                     "question_text": q.question_text,
-                    "options_json": q.options_json,
+                    "options": q.options,
                     "correct_index": q.correct_index,
                     "explanation": q.explanation,
                 }
@@ -461,9 +470,9 @@ def build_user_data_export_zip(user: User) -> tuple[Path, str]:
                 {
                     "id": it.id,
                     "session_id": it.session_id,
-                    "topic_name": it.topic_name,
+                    "canonical_topic": it.canonical_topic,
                     "is_correct": it.is_correct,
-                    "answered_at": _iso(it.answered_at),
+                    "submitted_at": _iso(it.submitted_at),
                 }
                 for it in adaptive_items
             ],
@@ -482,7 +491,7 @@ def build_user_data_export_zip(user: User) -> tuple[Path, str]:
                 for m in mistakes
             ],
             "mistake_occurrences": [
-                {"id": o.id, "mistake_id": o.mistake_id, "source_type": o.source_type, "created_at": _iso(o.created_at)}
+                {"id": o.id, "mistake_id": o.mistake_id, "occurrence_type": o.occurrence_type, "created_at": _iso(o.created_at)}
                 for o in mistake_occurrences
             ],
             "mistake_retry_sessions": [
@@ -522,19 +531,50 @@ def build_user_data_export_zip(user: User) -> tuple[Path, str]:
                 for e in mock_exams
             ],
             "mock_exam_sections": [
-                {"id": s.id, "mock_exam_id": s.mock_exam_id, "title": s.title}
+                {
+                    "id": s.id,
+                    "exam_id": s.exam_id,
+                    "name": s.name,
+                    "question_type": s.question_type,
+                    "marks_per_question": s.marks_per_question,
+                    "total_marks": s.total_marks,
+                }
                 for s in mock_sections
             ],
             "mock_exam_questions": [
-                {"id": q.id, "mock_exam_id": q.mock_exam_id, "topic_name": q.topic_name, "question_text": q.question_text, "marks": q.marks}
+                {
+                    "id": q.id,
+                    "exam_id": q.exam_id,
+                    "section_id": q.section_id,
+                    "canonical_topic": q.canonical_topic,
+                    "question_type": q.question_type,
+                    "question_text": q.question_text,
+                    "marks": q.marks,
+                }
                 for q in mock_questions
             ],
             "mock_exam_attempts": [
-                {"id": a.id, "mock_exam_id": a.mock_exam_id, "status": a.status, "score": a.score, "started_at": _iso(a.started_at), "submitted_at": _iso(a.submitted_at)}
+                {
+                    "id": a.id,
+                    "exam_id": a.exam_id,
+                    "status": a.status,
+                    "result_summary": a.result_summary,
+                    "started_at": _iso(a.started_at),
+                    "submitted_at": _iso(a.submitted_at),
+                }
                 for a in mock_attempts
             ],
             "mock_exam_responses": [
-                {"id": r.id, "attempt_id": r.attempt_id, "question_id": r.question_id, "answer_text": r.answer_text, "marks_awarded": r.marks_awarded}
+                {
+                    "id": r.id,
+                    "attempt_id": r.attempt_id,
+                    "question_id": r.question_id,
+                    "selected_index": r.selected_index,
+                    "descriptive_text": r.descriptive_text,
+                    "awarded_marks": r.awarded_marks,
+                    "is_correct": r.is_correct,
+                    "grading_status": r.grading_status,
+                }
                 for r in mock_responses
             ],
         },
