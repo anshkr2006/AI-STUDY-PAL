@@ -1,0 +1,169 @@
+name: Linux Docker 512 MiB Memory Verification
+
+on:
+  push:
+    branches:
+      - feature/hosting-optimization
+    paths:
+      - "backend/Dockerfile"
+      - "backend/requirements.txt"
+      - "backend/app/services/embedding_service.py"
+      - "backend/app/services/nlp_service.py"
+      - "backend/app/services/guest_seed_service.py"
+      - "backend/app/services/google_auth_service.py"
+      - "scripts/linux_docker_stress.py"
+      - ".github/workflows/linux-docker-memory-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  docker-512mb-verification:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.14 on runner for stress harness
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - name: Install stress harness dependencies on runner
+        run: python -m pip install --no-cache-dir requests pymupdf==2.2 huggingface_hub==2.8.0
+
+      - name: Download all-MiniLM-L6-v2 ONNX weights to ephemeral runner cache
+        run: |
+          python -c "
+          from pathlib import Path
+          from huggingface_hub import hf_hub_download
+          target = Path('/tmp/onnx-model')
+          (target / 'onnx').mkdir(parents=True, exist_ok=True)
+          for fname in ('onnx/model.onnx', 'tokenizer.json', 'config.json'):
+              hf_hub_download(repo_id='sentence-transformers/all-MiniLM-L6-v2', filename=fname, local_dir=str(target))
+          print('Model downloaded:', list(target.rglob('*')))
+          "
+
+      - name: Build production backend Docker image
+        run: docker build -t ai-study-pal-backend:phase8o3 ./backend
+
+      - name: Start isolated PostgreSQL 17 network and migrate schema
+        run: |
+          docker network create asp-verify-net
+          docker run -d --name asp-pg17 --network asp-verify-net \
+            -e POSTGRES_USER=asp_bench \
+            -e POSTGRES_PASSWORD=integration-test-only \
+            -e POSTGRES_DB=asp_bench_db \
+            postgres:17
+          for i in $(seq 1 20); do
+            if docker exec asp-pg17 pg_isready -U asp_bench -d asp_bench_db; then break; fi
+            sleep 1
+          done
+          EPHEM_KEY="$(python -c 'import secrets; print(secrets.token_hex(24))')"
+          EPHEM_OTP="$(python -c 'import secrets; print(secrets.token_hex(24))')"
+          echo "EPHEM_KEY=$EPHEM_KEY" >> "$GITHUB_ENV"
+          echo "EPHEM_OTP=$EPHEM_OTP" >> "$GITHUB_ENV"
+          docker run --rm --network asp-verify-net \
+            -e DATABASE_URL=postgresql+psycopg://asp_bench:integration-test-only@asp-pg17:5432/asp_bench_db \
+            -e "SECRET_KEY=$EPHEM_KEY" \
+            -e "AUTH_OTP_HMAC_SECRET=$EPHEM_OTP" \
+            ai-study-pal-backend:phase8o3 \
+            flask --app run.py db upgrade
+
+      - name: Run 512 MiB ONNX stress benchmark (15-min soak + concurrency)
+        run: |
+          mkdir -p /tmp/linux-bench-results
+          docker run -d --name asp-backend-onnx \
+            --network asp-verify-net \
+            --memory=512m \
+            --memory-swap=512m \
+            --cpus=1 \
+            -p 127.0.0.1:5000:5000 \
+            -v /tmp/onnx-model:/app/instance/models/all-MiniLM-L6-v2:ro \
+            -e FLASK_ENV=development \
+            -e TESTING=false \
+            -e DATABASE_URL=postgresql+psycopg://asp_bench:integration-test-only@asp-pg17:5432/asp_bench_db \
+            -e "SECRET_KEY=${{ env.EPHEM_KEY }}" \
+            -e "AUTH_OTP_HMAC_SECRET=${{ env.EPHEM_OTP }}" \
+            -e GEMINI_API_KEY= \
+            -e MAIL_ENABLED=false \
+            -e MAIL_TRANSPORT=memory \
+            -e RATELIMIT_ENABLED=false \
+            -e GOOGLE_AUTH_ENABLED=false \
+            -e ENABLE_LOCAL_EMBEDDINGS=true \
+            ai-study-pal-backend:phase8o3
+          python scripts/linux_docker_stress.py \
+            --mode onnx \
+            --url http://127.0.0.1:5000 \
+            --container asp-backend-onnx \
+            --soak 900 \
+            --out /tmp/linux-bench-results/onnx_512m.json
+          docker rm -f asp-backend-onnx
+
+      - name: Run 512 MiB TF-IDF fallback comparison benchmark
+        run: |
+          docker run -d --name asp-backend-tfidf \
+            --network asp-verify-net \
+            --memory=512m \
+            --memory-swap=512m \
+            --cpus=1 \
+            -p 127.0.0.1:5001:5000 \
+            -e FLASK_ENV=development \
+            -e TESTING=false \
+            -e DATABASE_URL=postgresql+psycopg://asp_bench:integration-test-only@asp-pg17:5432/asp_bench_db \
+            -e "SECRET_KEY=${{ env.EPHEM_KEY }}" \
+            -e "AUTH_OTP_HMAC_SECRET=${{ env.EPHEM_OTP }}" \
+            -e GEMINI_API_KEY= \
+            -e MAIL_ENABLED=false \
+            -e MAIL_TRANSPORT=memory \
+            -e RATELIMIT_ENABLED=false \
+            -e GOOGLE_AUTH_ENABLED=false \
+            -e ENABLE_LOCAL_EMBEDDINGS=false \
+            ai-study-pal-backend:phase8o3
+          python scripts/linux_docker_stress.py \
+            --mode tfidf \
+            --url http://127.0.0.1:5001 \
+            --container asp-backend-tfidf \
+            --soak 0 \
+            --out /tmp/linux-bench-results/tfidf_512m.json
+          docker rm -f asp-backend-tfidf
+
+      - name: Summarize Linux 512 MiB results in workflow log
+        if: always()
+        run: |
+          python -c "
+          import json
+          from pathlib import Path
+          for p in sorted(Path('/tmp/linux-bench-results').glob('*.json')):
+              d = json.loads(p.read_text())
+              print('===', p.name, '===')
+              print(json.dumps({
+                  'mode': d['mode'],
+                  'startup_ms': d['startup_ms'],
+                  'embedding_runtime': d['embedding_runtime'],
+                  'idle_metrics': d['idle_metrics'],
+                  'after_first_use_metrics': d['after_first_use_metrics'],
+                  'workflows': d['workflows'],
+                  'concurrency': d['concurrency'],
+                  'soak_summary': {k: v for k, v in (d.get('soak') or {}).items() if k != 'samples'},
+                  'final_metrics': d['final_metrics'],
+              }, indent=2))
+          "
+
+      - name: Cleanup ephemeral PostgreSQL and network
+        if: always()
+        run: |
+          docker rm -f asp-backend-onnx asp-backend-tfidf asp-pg17 2>/dev/null || true
+          docker network rm asp-verify-net 2>/dev/null || true
+
+      - name: Upload sanitized Linux Docker memory results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-docker-512mb-results
+          path: /tmp/linux-bench-results/
+          retention-days: 7
+          if-no-files-found: ignore
