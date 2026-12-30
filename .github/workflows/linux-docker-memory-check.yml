@@ -44,9 +44,9 @@ jobs:
           (target / 'onnx').mkdir(parents=True, exist_ok=True)
           for fname in ('onnx/model.onnx', 'tokenizer.json', 'config.json'):
               hf_hub_download(repo_id='sentence-transformers/all-MiniLM-L6-v2', filename=fname, local_dir=str(target))
-          chmod -R a+rX /tmp/onnx-model
           print('Model downloaded:', list(target.rglob('*')))
           "
+          chmod -R a+rX /tmp/onnx-model
 
       - name: Build production backend Docker image
         run: docker build -t ai-study-pal-backend:phase8o3 ./backend
