@@ -339,8 +339,13 @@ export function DashboardPage() {
     setIsLoggingOut(true);
     try {
       if (user?.is_guest) {
+        try {
+          window.sessionStorage.setItem("asp_guest_demo_exited", "1");
+        } catch {
+          // Ignore storage restrictions
+        }
+        navigate("/", { replace: true, state: { guestDemoExited: true } });
         await exitGuestDemo();
-        navigate("/", { replace: true });
       } else {
         await logout();
         navigate("/login", { replace: true });
@@ -388,7 +393,12 @@ export function DashboardPage() {
                 await exitGuestDemo();
               }}
               onExitDemo={async () => {
-                navigate("/", { replace: true });
+                try {
+                  window.sessionStorage.setItem("asp_guest_demo_exited", "1");
+                } catch {
+                  // Ignore storage restrictions
+                }
+                navigate("/", { replace: true, state: { guestDemoExited: true } });
                 await exitGuestDemo();
               }}
               onExpired={() => {

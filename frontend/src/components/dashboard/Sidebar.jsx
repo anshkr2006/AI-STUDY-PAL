@@ -1,6 +1,7 @@
 import { AnimatePresence, m } from "framer-motion";
-import { ChevronLeft, ChevronRight, LogOut, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, LogOut, MessageSquare, X } from "lucide-react";
 import { useEffect } from "react";
+import { FEEDBACK_FORM_URL } from "../../config/feedback";
 import { DASHBOARD_NAV_ITEMS } from "../../config/navigation";
 import { APPLE_SPRING, fadeIn } from "../../lib/motion";
 import { Avatar } from "../auth/Avatar";
@@ -102,6 +103,19 @@ export function Sidebar({
 
   const renderFooter = (isCollapsed) => (
     <div className="border-t border-border-token p-3">
+      <a
+        href={FEEDBACK_FORM_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        title="Give Feedback"
+        aria-label="Give Feedback"
+        className={`mb-2 flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-xs font-medium text-text-muted hover:bg-[var(--glass-bg-subtle)] hover:text-text-primary transition ${
+          isCollapsed ? "justify-center px-0" : ""
+        }`}
+      >
+        <MessageSquare className="h-4 w-4 shrink-0" aria-hidden="true" />
+        {!isCollapsed && <span>Give Feedback</span>}
+      </a>
       <div className={`flex items-center gap-2.5 ${isCollapsed ? "flex-col" : "justify-between"}`}>
         {onOpenSettings ? (
           <button

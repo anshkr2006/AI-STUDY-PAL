@@ -7,6 +7,7 @@ import {
   CalendarClock,
   CheckCircle2,
   ChevronDown,
+  ExternalLink,
   FileText,
   Menu,
   Sparkles,
@@ -14,7 +15,8 @@ import {
   X,
 } from "lucide-react";
 import { Component, Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { FEEDBACK_FORM_URL } from "../config/feedback";
 import { BlueprintFlashcardStack } from "../components/blueprint/BlueprintFlashcardStack";
 import {
   BlueprintIntro,
@@ -131,8 +133,22 @@ const FAQ_ITEMS = [
 export function LandingPage() {
   const { user, isLoading: authLoading, startGuestDemo } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const rootRef = useRef(null);
   const scrollBarRef = useRef(null);
+
+  const [guestExitedBanner, setGuestExitedBanner] = useState(() => {
+    if (location.state?.guestDemoExited) return true;
+    try {
+      if (window.sessionStorage.getItem("asp_guest_demo_exited") === "1") {
+        window.sessionStorage.removeItem("asp_guest_demo_exited");
+        return true;
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    return false;
+  });
 
   const [introPhase, setIntroPhase] = useState(() => {
     if (shouldShowBlueprintIntro({ isAuthenticated: false })) return "loader";
@@ -492,6 +508,40 @@ export function LandingPage() {
           </div>
         )}
       </header>
+
+      {guestExitedBanner && !user && introPhase === "landing" && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="relative z-30 mx-auto mt-3 max-w-4xl px-4 sm:px-6"
+        >
+          <div
+            className="relative flex flex-col gap-2 rounded-2xl border border-[var(--bp-border)] px-4 py-2.5 pr-10 text-xs backdrop-blur-md sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:pr-4"
+            style={{ backgroundColor: "var(--bp-nav-bg)", color: "var(--bp-text-muted)" }}
+          >
+            <span>Guest demo ended — your temporary workspace was cleared.</span>
+            <div className="flex items-center gap-3">
+              <a
+                href={FEEDBACK_FORM_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 font-semibold text-accent-text hover:underline w-fit"
+              >
+                <span>Share Your Experience</span>
+                <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              </a>
+              <button
+                type="button"
+                aria-label="Dismiss demo exit notice"
+                onClick={() => setGuestExitedBanner(false)}
+                className="absolute right-2.5 top-2 sm:static rounded-lg p-1 hover:bg-[var(--glass-bg-subtle)] cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <main
         id="main-content"
@@ -1023,6 +1073,14 @@ export function LandingPage() {
             <Link to="/terms" className="hover:underline">
               Terms of Use
             </Link>
+            <a
+              href={FEEDBACK_FORM_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:underline"
+            >
+              Feedback
+            </a>
           </div>
         </div>
       </footer>
