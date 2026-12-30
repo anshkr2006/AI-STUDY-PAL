@@ -10,6 +10,21 @@ import { loadPasswordEstimator } from "../utils/passwordStrength";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+function isValidEmailFormat(email) {
+  if (!EMAIL_PATTERN.test(email) || email.length > 255 || email.includes("..")) {
+    return false;
+  }
+  const [local, domain] = email.split("@");
+  return (
+    Boolean(local) &&
+    Boolean(domain) &&
+    !local.startsWith(".") &&
+    !local.endsWith(".") &&
+    !domain.startsWith(".") &&
+    !domain.endsWith(".")
+  );
+}
+
 function validateSignup(values) {
   const errors = {};
   const name = values.name.trim();
@@ -23,7 +38,7 @@ function validateSignup(values) {
 
   if (!email) {
     errors.email = "Email is required.";
-  } else if (!EMAIL_PATTERN.test(email)) {
+  } else if (!isValidEmailFormat(email)) {
     errors.email = "Enter an email address in the format you@example.com.";
   }
 

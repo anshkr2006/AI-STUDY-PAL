@@ -6,6 +6,7 @@ from datetime import datetime, timedelta, timezone
 import hashlib
 import hmac
 import logging
+import re
 import secrets
 
 from flask import current_app
@@ -35,6 +36,30 @@ PENDING_REGISTRATION_TTL_MINUTES = 30
 GENERIC_FORGOT_PASSWORD_MESSAGE = (
     "If an account exists for this email address, you will receive a password reset link shortly."
 )
+EMAIL_FORMAT_REGEX = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+_RESERVED_PROD_TLDS = (".invalid", ".local", ".localhost")
+
+
+def validate_email_address(raw_email: str) -> str:
+    """Validate and normalize an email address while blocking reserved TLDs in production."""
+    if not isinstance(raw_email, str) or not raw_email.strip():
+        raise ValueError("Email is required.")
+    normalized = raw_email.strip().lower()
+    if len(normalized) > 255 or not EMAIL_FORMAT_REGEX.match(normalized):
+        raise ValueError("Email format is invalid.")
+    local, domain = normalized.split("@", 1)
+    if (
+        ".." in normalized
+        or local.startswith(".")
+        or local.endswith(".")
+        or domain.startswith(".")
+        or domain.endswith(".")
+    ):
+        raise ValueError("Email format is invalid.")
+    is_prod = current_app.config.get("FLASK_ENV") == "production" and not current_app.config.get("TESTING")
+    if is_prod and any(domain.endswith(tld) or domain == tld.lstrip(".") for tld in _RESERVED_PROD_TLDS):
+        raise ValueError("Email domain is not valid for registration.")
+    return normalized
 
 
 class AuthSecurityError(Exception):
@@ -211,8 +236,17 @@ def start_signup_verification(
         updated_at=now,
         expires_at=now + timedelta(minutes=max(PENDING_REGISTRATION_TTL_MINUTES, expiry_minutes)),
     )
-    db.session.add(pending)
-    db.session.flush()
+    try:
+        db.session.add(pending)
+        db.session.flush()
+    except IntegrityError:
+        # Concurrent signup race for the same email: another request already staged it.
+        db.session.rollback()
+        return {
+            "masked_email": mask_email(normalized_email),
+            "resend_available_in": cooldown_seconds,
+            "expires_in_seconds": expiry_minutes * 60,
+        }
 
     otp_code = _generate_numeric_otp(otp_length)
     nonce = secrets.token_hex(16)
@@ -247,6 +281,7 @@ def start_signup_verification(
             subject=subject,
             text_body=text_body,
             html_body=html_body,
+            category="signup",
         )
     except EmailDeliveryError as exc:
         db.session.rollback()
@@ -359,6 +394,7 @@ def resend_signup_otp(*, email: str, client_ip: str | None = None) -> dict[str, 
             subject=subject,
             text_body=text_body,
             html_body=html_body,
+            category="signup",
         )
     except EmailDeliveryError as exc:
         db.session.rollback()
@@ -576,14 +612,12 @@ def request_password_reset(*, email: str, client_ip: str | None = None) -> str:
             subject=subject,
             text_body=text_body,
             html_body=html_body,
+            category="security",
         )
     except EmailDeliveryError as exc:
         db.session.rollback()
-        raise AuthSecurityError(
-            "Unable to send reset email right now. Please try again shortly.",
-            503,
-            code="email_delivery_failed",
-        ) from exc
+        logger.warning("Password reset delivery suppressed/failed (%s)", type(exc).__name__)
+        return GENERIC_FORGOT_PASSWORD_MESSAGE
 
     db.session.commit()
     return GENERIC_FORGOT_PASSWORD_MESSAGE
@@ -682,6 +716,7 @@ def complete_password_reset(*, raw_token: str, new_password: str) -> User:
             subject=subject,
             text_body=text_body,
             html_body=html_body,
+            category="security",
         )
     except EmailDeliveryError:
         logger.warning("Password changed notification delivery failed for user_id=%s", user.id)

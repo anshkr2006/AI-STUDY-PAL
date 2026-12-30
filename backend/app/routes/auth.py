@@ -26,6 +26,7 @@ from app.services.auth_security_service import (
     resend_signup_otp,
     start_signup_verification,
     utcnow,
+    validate_email_address,
     validate_reset_token,
     verify_signup_otp,
 )
@@ -207,9 +208,10 @@ def register():
     if not isinstance(raw_email, str) or not raw_email.strip():
         errors["email"] = "Email is required."
     else:
-        normalized_email = User.normalize_email(raw_email)
-        if len(normalized_email) > 255 or not EMAIL_REGEX.match(normalized_email):
-            errors["email"] = "Email format is invalid."
+        try:
+            normalized_email = validate_email_address(raw_email)
+        except ValueError as exc:
+            errors["email"] = str(exc)
 
     if not isinstance(raw_password, str) or not raw_password:
         errors["password"] = "Password is required."
@@ -260,9 +262,10 @@ def verify_email():
     if not isinstance(raw_otp, str) or not raw_otp.strip():
         return jsonify({"error": "Verification code is required."}), 400
 
-    normalized_email = User.normalize_email(raw_email)
-    if len(normalized_email) > 255 or not EMAIL_REGEX.match(normalized_email):
-        return jsonify({"error": "Email format is invalid."}), 400
+    try:
+        normalized_email = validate_email_address(raw_email)
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
 
     try:
         user = verify_signup_otp(email=normalized_email, otp_code=raw_otp)
@@ -294,9 +297,10 @@ def resend_otp():
     if not isinstance(raw_email, str) or not raw_email.strip():
         return jsonify({"error": "Email is required."}), 400
 
-    normalized_email = User.normalize_email(raw_email)
-    if len(normalized_email) > 255 or not EMAIL_REGEX.match(normalized_email):
-        return jsonify({"error": "Email format is invalid."}), 400
+    try:
+        normalized_email = validate_email_address(raw_email)
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
 
     try:
         result = resend_signup_otp(email=normalized_email, client_ip=_client_ip())
@@ -328,9 +332,10 @@ def forgot_password():
     if not isinstance(raw_email, str) or not raw_email.strip():
         return jsonify({"error": "Email is required."}), 400
 
-    normalized_email = User.normalize_email(raw_email)
-    if len(normalized_email) > 255 or not EMAIL_REGEX.match(normalized_email):
-        return jsonify({"error": "Email format is invalid."}), 400
+    try:
+        normalized_email = validate_email_address(raw_email)
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
 
     try:
         message = request_password_reset(email=normalized_email, client_ip=_client_ip())
