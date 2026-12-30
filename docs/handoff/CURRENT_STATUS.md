@@ -142,7 +142,7 @@
 - **Verified Root Causes of Phase 8D PDF Notes:**
   - `Unit 1: Semiconductor Memories / Moore and Mealy Machines` came strictly from the synthetic capture fixture in `capture_phase8d.mjs`, not extraction logic (verified with valid 3-unit DECA syllabus test).
   - Desktop `15h` vs mobile `"Set exam date for budget"` was caused by component unmount resetting local temporary preview `examDate` state when navigating back.
-- **Portable Context:** Added consolidated [`AI_PROJECT_HANDOFF.md`](./AI_PROJECT_HANDOFF.md) (also copied to Windows Downloads outside Git).
+- **Portable Context:** Added consolidated [`AI_PROJECT_HANDOFF.md`](./AI_PROJECT_HANDOFF.md).
 
 ## 2. Latest Verified Test Results (Phase 8F.5 Finalization)
 

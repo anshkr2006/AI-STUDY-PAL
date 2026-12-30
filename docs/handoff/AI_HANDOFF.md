@@ -19,14 +19,14 @@ Use this card to orient any new AI coding assistant in under 60 seconds without 
 ## Where To Resume
 1. Check `git status -s` and `git branch --show-current`.
 2. Read [`AI_PROJECT_HANDOFF.md`](./AI_PROJECT_HANDOFF.md) and [`CURRENT_STATUS.md`](./CURRENT_STATUS.md).
-3. Use [`TESTING_GUIDE.md`](./TESTING_GUIDE.md) for exact Windows venv (`..\AI-Study-Pal-V2\backend\venv\Scripts\python.exe`) and Playwright commands.
+3. Use [`TESTING_GUIDE.md`](../guides/TESTING_GUIDE.md) for Python virtual-environment and Playwright commands.
 4. **Before ending your session:** update [`CURRENT_STATUS.md`](./CURRENT_STATUS.md) and this file (`AI_HANDOFF.md`).
 
 ## Detailed Docs
 - Consolidated Handoff: [`AI_PROJECT_HANDOFF.md`](./AI_PROJECT_HANDOFF.md)
-- Rules: [`AGENTS.md`](./AGENTS.md)
-- Architecture, DB & API: [`PROJECT_CONTEXT.md`](./PROJECT_CONTEXT.md)
-- History & fixed bugs: [`DEVELOPMENT_HISTORY.md`](./DEVELOPMENT_HISTORY.md)
-- UI & animations: [`DESIGN_SYSTEM.md`](./DESIGN_SYSTEM.md)
-- Testing: [`TESTING_GUIDE.md`](./TESTING_GUIDE.md)
-- Future plans: [`ROADMAP.md`](./ROADMAP.md)
+- Rules: [`AGENTS.md`](../../AGENTS.md)
+- Architecture, DB & API: [`PROJECT_CONTEXT.md`](../architecture/PROJECT_CONTEXT.md)
+- History & fixed bugs: [`DEVELOPMENT_HISTORY.md`](../history/DEVELOPMENT_HISTORY.md)
+- UI & animations: [`DESIGN_SYSTEM.md`](../architecture/DESIGN_SYSTEM.md)
+- Testing: [`TESTING_GUIDE.md`](../guides/TESTING_GUIDE.md)
+- Future plans: [`ROADMAP.md`](../history/ROADMAP.md)

@@ -162,13 +162,15 @@ AI-Study-Pal-V2-glass-v4/
 
 ```powershell
 # Backend pytest
-Push-Location backend; & "..\..\AI-Study-Pal-V2\backend\venv\Scripts\pytest.exe" -q; Pop-Location
+# Run backend pytest suite from backend/
+cd backend
+python -m pytest -q
 
 # Frontend checks
 Push-Location frontend; npm run lint; npm test; npm run build; Pop-Location
 
 # Playwright E2E (all 7 specs × 4 projects = 32 tests)
-$env:E2E_PYTHON = "C:\Users\Ansh Kumar\Desktop\AI STUDY PAL\AI-Study-Pal-V2\backend\venv\Scripts\python.exe"
+$env:E2E_PYTHON = "<repo-root>\backend\venv\Scripts\python.exe"  # or python3 on Linux/macOS
 $env:E2E_BROWSER_PATH = "C:\Program Files\Google\Chrome\Application\chrome.exe"
 Push-Location frontend; npx playwright test; Pop-Location
 ```

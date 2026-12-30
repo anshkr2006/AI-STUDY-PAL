@@ -6,21 +6,21 @@ This file is the portable entry point for any AI coding assistant (Antigravity, 
 
 Read these documents in order before inspecting code or making changes:
 
-1. [`AI_HANDOFF.md`](./AI_HANDOFF.md) — concise 1-minute orientation and resume point.
-2. [`CURRENT_STATUS.md`](./CURRENT_STATUS.md) — active branch, latest verified checkpoint, known issues, and exact next step.
-3. [`PROJECT_CONTEXT.md`](./PROJECT_CONTEXT.md) — architecture, database schema, API endpoints, and AI/NLP engines.
-4. [`DESIGN_SYSTEM.md`](./DESIGN_SYSTEM.md) — theme tokens, glassmorphism rules, and all micro-animations that must be preserved.
-5. [`TESTING_GUIDE.md`](./TESTING_GUIDE.md) — exact Python/Playwright paths, test commands, and baseline results.
-6. [`DEVELOPMENT_HISTORY.md`](./DEVELOPMENT_HISTORY.md) — completed phases, key commits, and bugs already solved (avoid repeating work).
-7. [`ROADMAP.md`](./ROADMAP.md) — planned future phases and deferred improvements.
+1. [`docs/handoff/AI_HANDOFF.md`](./docs/handoff/AI_HANDOFF.md) — concise 1-minute orientation and resume point.
+2. [`docs/handoff/CURRENT_STATUS.md`](./docs/handoff/CURRENT_STATUS.md) — active branch, latest verified checkpoint, known issues, and exact next step.
+3. [`docs/architecture/PROJECT_CONTEXT.md`](./docs/architecture/PROJECT_CONTEXT.md) — architecture, database schema, API endpoints, and AI/NLP engines.
+4. [`docs/architecture/DESIGN_SYSTEM.md`](./docs/architecture/DESIGN_SYSTEM.md) — theme tokens, glassmorphism rules, and all micro-animations that must be preserved.
+5. [`docs/guides/TESTING_GUIDE.md`](./docs/guides/TESTING_GUIDE.md) — Python/Playwright setup, test commands, and baseline results.
+6. [`docs/history/DEVELOPMENT_HISTORY.md`](./docs/history/DEVELOPMENT_HISTORY.md) — completed phases, key commits, and bugs already solved (avoid repeating work).
+7. [`docs/history/ROADMAP.md`](./docs/history/ROADMAP.md) — planned future phases and deferred improvements.
 
 ## 2. Mandatory End-of-Session Update Rule
 
 After **every meaningful development session**, you **must** update:
-- [`CURRENT_STATUS.md`](./CURRENT_STATUS.md) — new branch/commit, completed changes, test results, known issues, and exact next step.
-- [`AI_HANDOFF.md`](./AI_HANDOFF.md) — updated concise summary so the next agent can resume immediately without chat history.
+- [`docs/handoff/CURRENT_STATUS.md`](./docs/handoff/CURRENT_STATUS.md) — new branch/commit, completed changes, test results, known issues, and exact next step.
+- [`docs/handoff/AI_HANDOFF.md`](./docs/handoff/AI_HANDOFF.md) — updated concise summary so the next agent can resume immediately without chat history.
 
-Also append notable bug fixes or architectural decisions to [`DEVELOPMENT_HISTORY.md`](./DEVELOPMENT_HISTORY.md) when applicable.
+Also append notable bug fixes or architectural decisions to [`docs/history/DEVELOPMENT_HISTORY.md`](./docs/history/DEVELOPMENT_HISTORY.md) when applicable.
 
 ## 3. Non-Negotiable Preservation & Safety Rules
 

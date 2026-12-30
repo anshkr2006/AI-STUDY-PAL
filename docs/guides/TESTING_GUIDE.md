@@ -4,7 +4,7 @@
 
 This repository (`AI-Study-Pal-V2-glass-v4`) does **not** have a local `backend/venv`. Use the sibling virtual environment:
 
-- **Python / pytest executable:** `..\AI-Study-Pal-V2\backend\venv\Scripts\python.exe` (and `pytest.exe` in the same folder)
+- **Python / pytest executable:** `backend/venv/Scripts/python.exe` on Windows (`backend/venv/bin/python` on Linux/macOS), or any activated virtual environment with `backend/requirements.txt` installed.
 - **System Chrome (Playwright):** `C:\Program Files\Google\Chrome\Application\chrome.exe`
 
 Never print, copy, or commit `.env` values (`DATABASE_URL`, `SECRET_KEY`, `GEMINI_API_KEY`).
@@ -14,7 +14,7 @@ Never print, copy, or commit `.env` values (`DATABASE_URL`, `SECRET_KEY`, `GEMIN
 Backend (`http://127.0.0.1:5000`):
 ```powershell
 Set-Location backend
-& "..\..\AI-Study-Pal-V2\backend\venv\Scripts\python.exe" run.py
+.\venv\Scripts\python.exe run.py   # Linux/macOS: ./venv/bin/python run.py
 ```
 
 Frontend (`http://localhost:5173`):
@@ -35,8 +35,8 @@ Health checks:
 Maintenance CLI (cleans up expired guest demos, long-expired/revoked `auth_sessions` in bounded batches, and pending post-deletion file cleanups):
 ```powershell
 Set-Location backend
-& "..\..\AI-Study-Pal-V2\backend\venv\Scripts\flask.exe" --app run.py cleanup-guests
-& "..\..\AI-Study-Pal-V2\backend\venv\Scripts\flask.exe" --app run.py cleanup-sessions
+.\venv\Scripts\flask.exe --app run.py cleanup-guests
+.\venv\Scripts\flask.exe --app run.py cleanup-sessions
 ```
 Reusable Windows scheduling helper for 30-minute guest cleanup (does not install automatically):
 ```powershell
@@ -50,14 +50,14 @@ Reusable Windows scheduling helper for 30-minute guest cleanup (does not install
 Full suite (uses isolated in-memory SQLite; PostgreSQL integration tests skip unless isolated Postgres env var is set; includes Phase 8I.2–8I.6 tests `test_phase8i2_content_grounding.py`, `test_phase8i3_question_generation.py`, `test_phase8i4_answer_evaluation.py`, `test_phase8i5_adaptive_mastery.py`, `test_phase8i6_syllabus_pyq.py`):
 ```powershell
 Push-Location backend
-& "..\..\AI-Study-Pal-V2\backend\venv\Scripts\pytest.exe" -q
+.\venv\Scripts\pytest.exe -q
 Pop-Location
 ```
 
 Targeted suites:
 ```powershell
 Push-Location backend
-& "..\..\AI-Study-Pal-V2\backend\venv\Scripts\pytest.exe" tests/test_evidence_intelligence.py tests/test_mastery_consistency.py tests/test_viva.py tests/test_revision.py tests/test_sessions.py tests/test_account_privacy.py -q
+.\venv\Scripts\pytest.exe tests/test_evidence_intelligence.py tests/test_mastery_consistency.py tests/test_viva.py tests/test_revision.py tests/test_sessions.py tests/test_account_privacy.py -q
 Pop-Location
 ```
 
@@ -85,7 +85,7 @@ Always run Playwright via its managed `webServer` (`backend/tests/e2e_server.py`
 
 ```powershell
 $env:E2E_BROWSER_PATH = "C:\Program Files\Google\Chrome\Application\chrome.exe"
-$env:E2E_PYTHON = "C:\Users\Ansh Kumar\Desktop\AI STUDY PAL\AI-Study-Pal-V2\backend\venv\Scripts\python.exe"
+$env:E2E_PYTHON = "<repo-root>\backend\venv\Scripts\python.exe"  # or python3 on Linux/macOS
 Push-Location frontend
 npx playwright test e2e/academic-workflows.spec.js e2e/ai-mentor.spec.js
 Pop-Location
