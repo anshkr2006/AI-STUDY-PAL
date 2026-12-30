@@ -146,11 +146,12 @@ def _register_and_login(base_url: str, container_name: str, email: str) -> tuple
     subprocess.run(
         [
             "docker", "exec", container_name, "python", "-c",
-            "from app import create_app; from app.extensions import db; from app.models.user import User; "
-            "app=create_app(); "
-            "with app.app_context(): "
-            f"u=User.query.filter_by(email='{email}').first() or User(name='Linux Stress Student', email='{email}'); "
-            "u.email_verified=True; u.set_password('LinuxStress!2026'); db.session.add(u); db.session.commit()",
+            "from app import create_app\nfrom app.extensions import db\nfrom app.models.user import User\n"
+            "app = create_app()\n"
+            "with app.app_context():\n"
+            f"    u = User.query.filter_by(email='{email}').first() or User(name='Linux Stress Student', email='{email}')\n"
+            "    u.email_verified = True\n    u.set_password('LinuxStress!2026')\n"
+            "    db.session.add(u)\n    db.session.commit()\n",
         ],
         check=True,
         capture_output=True,
