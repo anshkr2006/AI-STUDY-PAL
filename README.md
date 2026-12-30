@@ -296,6 +296,7 @@ npx playwright test
 - [Roadmap](docs/history/ROADMAP.md)
 - [Contributing Guide](CONTRIBUTING.md)
 - [Security Policy](SECURITY.md)
+- [Share Feedback](https://forms.gle/ChAinnox3MtbYWQj7)
 
 ---
 

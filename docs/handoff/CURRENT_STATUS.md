@@ -1,10 +1,19 @@
 # AI Study Pal — Current Status
 
 > **Last Updated:** 2026-12-30
-> **Active Branch:** `main` & `feature/email-delivery-hardening` (synchronized)
-> **Latest Completed Phase:** **Phase 8N.4 — Email Authentication Hardening, Brevo HTTPS Integration, Migration & GitHub Sync**
+> **Active Branch:** `main` & `feature/feedback-integration` (synchronized)
+> **Latest Completed Phase:** **Phase 8N.6 — Final Feedback UI Polish & GitHub Sync** (building on Phase 8N.5 & 8N.4)
 > **Alembic Head:** `b5e9a3d2c4f8` (22 migrations, 38 tables; adds `email_daily_budgets`; personal `ai_study_pal_v2` migrated cleanly to `b5e9a3d2c4f8`)
 > **Backup & Migration Note:** Personal `ai_study_pal_v2` was backed up with ACL restrictions & SHA-256 checksums (`Downloads\AI_Study_Pal_Database_Backup_20261230_193902`, `37` -> `38` tables, `18` users, `4` study documents intact), rehearsed on disposable PG17, and upgraded cleanly from `a4d8f2c1b9e7` to `b5e9a3d2c4f8`.
+
+## 00. Latest Completed Work (Phase 8N.5–8N.6 — Google Feedback Form Integration & Polish)
+
+- **Centralized Feedback Constant (`frontend/src/config/feedback.js`):** Added `FEEDBACK_FORM_URL = "https://forms.gle/ChAinnox3MtbYWQj7"` (zero tracking parameters).
+- **Three Non-Intrusive Placements (`target="_blank" rel="noopener noreferrer"`):**
+  1. **Dashboard Sidebar (`Sidebar.jsx`):** `"Give Feedback"` link (`MessageSquare` icon) in both expanded and collapsed states for registered users and guests.
+  2. **Landing Page Footer (`LandingPage.jsx`):** `"Feedback"` link alongside `Privacy Policy` and `Terms of Use`.
+  3. **Guest Demo Exit (`DashboardPage.jsx` + `LandingPage.jsx`):** Dismissible post-exit banner with accessible blue accent (`text-accent-text`), `ExternalLink` icon, top-right mobile dismiss button, and optional `"Share Your Experience"` link (navigates before `exitGuestDemo()` clears user state so `ProtectedRoute` never interrupts exit).
+- **Verification:** ESLint `0` errors, Vitest `23` files / `93` passed (incl. `feedback-integration.test.jsx`), Vite build `1.57s`, Playwright `guest-demo.spec.js` across 4 projects verified alongside loaded guest dashboard & dark/light desktop/mobile screenshots.
 
 ## 0. Latest Completed Work (Phase 8N.1–8N.4 — Email Hardening, Brevo HTTPS & Persistent Budget)
 
