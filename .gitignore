@@ -45,3 +45,11 @@ Thumbs.db
 frontend/test-results/
 frontend/playwright-report/
 frontend/lighthouse-results/
+
+# Local backups, exports, and temp artifacts
+*.dump
+*.sql
+*.sqlite3
+*.zip
+.cleanup-journal*
+backend/tmp*

@@ -77,12 +77,12 @@ University students routinely juggle scattered lecture PDFs, multi-unit syllabi,
 
 - **Authentication, Email OTP, Password Recovery, Profile Settings & Active Sessions:** Session-cookie authentication (`Flask-Login`), `HttpOnly`/`SameSite=Lax` cookies, CSRF protection (`Flask-WTF`), login/auth rate limiting (`Flask-Limiter`), 6-digit signup email OTP verification (`PendingRegistration` + keyed-HMAC `EmailVerificationChallenge`), single-use 256-bit password recovery (`PasswordResetToken`), `session_version` cross-browser revocation, Google Identity Services sign-in/linking/disconnect (with last-login-method protection), `/dashboard/settings` Profile & Account Settings (Unicode name editing, Pillow WebP avatar crop/EXIF-strip storage in `backend/instance/avatars/`, existing-email OTP verification, Change/Set Password with fresh verification for Google-only accounts), and server-backed **Devices & Sessions** management (`AuthSession` table `9c5e2b7f31a8`, remember-me restoration & revocation, remote sign-out detection, and bounded `flask cleanup-sessions` maintenance).
 
-![Devices & Sessions in Profile & Settings](docs/images/devices-sessions.png)
+![Devices & Sessions in Profile & Settings](docs/screenshots/devices-sessions.png)
 - **Data & Privacy, Data Export & Account Deletion:** Dedicated `Data & Privacy` settings (`external_ai_consent` management, fresh-verified ZIP data export via `/api/auth/account/export` excluding all credentials/tokens), `Danger Zone` permanent account deletion (`/api/auth/account/delete` with summary counts, `DELETE` confirmation, durable `.pending-account-cleanup` post-commit file recovery, and `flask cleanup-sessions` maintenance), plus public draft `/privacy` and `/terms` pages.
 
-![Data & Privacy in Profile & Settings](docs/images/data-privacy.png)
+![Data & Privacy in Profile & Settings](docs/screenshots/data-privacy.png)
 
-![Account Deletion Summary Modal](docs/images/account-deletion-summary.png)
+![Account Deletion Summary Modal](docs/screenshots/account-deletion-summary.png)
 - **Real-Time Password Strength Meter:** Lazy-loaded client-side `@zxcvbn-ts` estimator on `/signup` (`onFocus` preload, zero network calls, `role="meter"` accessibility, reusable `PasswordMatchIndicator`).
 - **Subject Management:** Full CRUD (`name`, `subject_code`, `semester`, `description`), search, semester filtering, and strict per-user ownership isolation.
 - **Study Material Management:** Private PDF uploads categorized as `notes`, `syllabus`, or `pyq` with deformable `TaffyUploadButton` live XHR progress, preview, download, and deletion.
@@ -106,11 +106,11 @@ University students routinely juggle scattered lecture PDFs, multi-unit syllabi,
 
 | Guest Entry Selection (Desktop) | Guest Demo Dashboard |
 |---|---|
-| ![Guest Entry Selection](docs/images/guest-entry-popup.png) | ![Guest Demo Dashboard](docs/images/guest-dashboard.png) |
+| ![Guest Entry Selection](docs/screenshots/guest-entry-popup.png) | ![Guest Demo Dashboard](docs/screenshots/guest-dashboard.png) |
 
 | Guest Settings Restriction | Guest Entry Selection (Mobile) |
 |---|---|
-| ![Guest Settings Restriction](docs/images/guest-settings-restricted.png) | ![Guest Entry Selection Mobile](docs/images/guest-entry-mobile.png) |
+| ![Guest Settings Restriction](docs/screenshots/guest-settings-restricted.png) | ![Guest Entry Selection Mobile](docs/screenshots/guest-entry-mobile.png) |
 
 ---
 
@@ -243,18 +243,17 @@ npm test
 npm run build
 
 # Playwright E2E suite (from frontend/, requires built dist/)
-$env:E2E_BROWSER_PATH = "C:\Program Files\Google\Chrome\Application\chrome.exe"
-$env:E2E_PYTHON = "..\backend\venv\Scripts\python.exe"
+$env:E2E_PYTHON = "..\backend\venv\Scripts\python.exe"  # or python3 on Linux/macOS
 npx playwright test
 ```
 
-### Verified Test Summary (`feature/guest-demo-experience` — Phase 8J.3)
-- **Backend Pytest (`pytest -q`):** **`272 passed, 10 skipped, 3 warnings in 111.88s`** (the `10` skipped are opt-in PostgreSQL tests when `STUDY_PAL_TEST_POSTGRES_URL` is unset)
-- **Isolated PostgreSQL 17 Integration (`scripts/run-pg17-tests.ps1`):** **`10 passed in 11.97s`** (`test_postgres_integration.py` + `test_mock_exam_postgres_concurrency.py`, including reversible `a4d8f2c1b9e7` migration)
+### Verified Test Summary (`main` — Phase 8M.1)
+- **Backend Pytest (`pytest -q`):** **`273 passed, 10 skipped, 3 warnings in 124.24s`** (the `10` skipped are opt-in PostgreSQL tests when `STUDY_PAL_TEST_POSTGRES_URL` is unset)
+- **Isolated PostgreSQL 17 Integration (`scripts/run-pg17-tests.ps1`):** **`10 passed in 13.31s`** (`test_postgres_integration.py` + `test_mock_exam_postgres_concurrency.py`)
 - **Frontend ESLint (`npm run lint`):** `0` errors
-- **Full Vitest (`npm test`):** **`22` files, `90 passed`** (`16.86s`)
-- **Production Vite Build (`npm run build`):** `1.55s`
-- **Playwright E2E (`npx playwright test`, 4 projects × 17 specs):** **`89 passed, 3 skipped (12.6m)`** (`3` intentional skips on non-`desktop-dark` copies of the `320px–1920px` responsive sweep)
+- **Full Vitest (`npm test`):** **`22` files, `90 passed`** (`23.28s`)
+- **Production Vite Build (`npm run build`):** `2.47s`
+- **Playwright E2E (`npx playwright test`, 4 projects × 17 specs):** **`89 passed, 3 skipped (12.6m)`** on Phase 8J.3 baseline; `e2e/account-privacy.spec.js` (`desktop-dark`) re-verified **`1 passed (16.5s)`** on Phase 8M.1
 - **Redacted Gitleaks Scan:** `backend/app` and `backend/migrations`: `0` leaks found (`gitleaks git --redact` across 279 commits found only `8` pre-existing synthetic test-fixture strings)
 
 ---
@@ -285,7 +284,20 @@ npx playwright test
 
 ---
 
-## 15. Developer
+## 15. Documentation & Governance
+
+- [Documentation Index](docs/README.md)
+- [Local Setup Guide](docs/guides/SETUP.md)
+- [Testing Guide](docs/guides/TESTING_GUIDE.md)
+- [Architecture & API Context](docs/architecture/PROJECT_CONTEXT.md)
+- [Design System](docs/architecture/DESIGN_SYSTEM.md)
+- [Roadmap](docs/history/ROADMAP.md)
+- [Contributing Guide](CONTRIBUTING.md)
+- [Security Policy](SECURITY.md)
+
+---
+
+## 16. Developer
 
 **Developed by Ansh Kumar**  
 GitHub: [https://github.com/anshkr2006](https://github.com/anshkr2006)
