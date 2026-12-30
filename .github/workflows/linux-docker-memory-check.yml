@@ -44,6 +44,7 @@ jobs:
           (target / 'onnx').mkdir(parents=True, exist_ok=True)
           for fname in ('onnx/model.onnx', 'tokenizer.json', 'config.json'):
               hf_hub_download(repo_id='sentence-transformers/all-MiniLM-L6-v2', filename=fname, local_dir=str(target))
+          chmod -R a+rX /tmp/onnx-model
           print('Model downloaded:', list(target.rglob('*')))
           "
 
@@ -94,6 +95,7 @@ jobs:
             -e RATELIMIT_ENABLED=false \
             -e GOOGLE_AUTH_ENABLED=false \
             -e ENABLE_LOCAL_EMBEDDINGS=true \
+            -e EMBEDDING_MODEL_DIR=/app/instance/models/all-MiniLM-L6-v2 \
             ai-study-pal-backend:phase8o3
           python scripts/linux_docker_stress.py \
             --mode onnx \
@@ -104,6 +106,7 @@ jobs:
           docker rm -f asp-backend-onnx
 
       - name: Run 512 MiB TF-IDF fallback comparison benchmark
+        if: always()
         run: |
           docker run -d --name asp-backend-tfidf \
             --network asp-verify-net \

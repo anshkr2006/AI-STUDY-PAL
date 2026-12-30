@@ -189,12 +189,15 @@ def run_benchmark(base_url: str, container_name: str, mode: str, soak_seconds: i
         raise RuntimeError(f"Expected onnx_cpu backend, got: {emb_info}")
 
     s, csrf = _register_and_login(base_url, container_name, f"stress_{mode}@example.com")
-    subject_id = s.post(
+    r_sub = s.post(
         f"{base_url}/api/subjects",
         json={"name": "Operating Systems", "subject_code": "CS301"},
         headers={"X-CSRFToken": csrf},
         timeout=15,
-    ).json()["subject"]["id"]
+    )
+    if r_sub.status_code not in (200, 201):
+        raise RuntimeError(f"Subject creation failed: {r_sub.status_code} {r_sub.text}")
+    subject_id = r_sub.json()["subject"]["id"]
 
     pdf_1mb = _make_synthetic_pdf(1024 * 1024, "CPU Scheduling FCFS SJF Round Robin", pages_count=12, include_images=False)
     pdf_5mb = _make_synthetic_pdf(5 * 1024 * 1024, "Memory Management Paging Demand Paging LRU", pages_count=20, include_images=True)
@@ -210,6 +213,8 @@ def run_benchmark(base_url: str, container_name: str, mode: str, soak_seconds: i
             headers={"X-CSRFToken": csrf},
             timeout=60,
         )
+        if ru.status_code not in (200, 201):
+            raise RuntimeError(f"Document upload {label} failed: {ru.status_code} {ru.text}")
         doc_id = (ru.json().get("document") or {}).get("id")
         if doc_id:
             note_ids.append(doc_id)
