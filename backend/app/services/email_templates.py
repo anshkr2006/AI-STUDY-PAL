@@ -223,3 +223,57 @@ def render_password_changed_email(
         security_note="If you did not authorize this change, use Forgot Password on the sign-in page immediately to secure your account.",
     )
     return subject, text_body, html_body
+
+
+def render_security_verification_email(
+    *,
+    name: str,
+    otp_code: str,
+    action_label: str = "verify your account security action",
+    expires_minutes: int = 10,
+) -> tuple[str, str, str]:
+    """Build subject, plain-text, and HTML bodies for existing-account security verification OTPs."""
+    display_name = (name or "Student").strip() or "Student"
+    safe_name = escape(display_name)
+    safe_code = escape(otp_code)
+    safe_action = escape(action_label)
+    subject = "Security verification code — AI Study Pal"
+
+    text_body = (
+        f"Hi {display_name},\n\n"
+        f"Use the security verification code below to {action_label}:\n\n"
+        f"    {otp_code}\n\n"
+        f"This code expires in {expires_minutes} minutes and can only be used once.\n\n"
+        "If you did not initiate this action, please review your active sessions and change your password.\n\n"
+        "— AI Study Pal"
+    )
+
+    body_html = f"""
+      <p style="margin:0 0 16px 0;font-size:15px;line-height:1.6;color:#334155;">
+        Hi {safe_name},
+      </p>
+      <p style="margin:0 0 20px 0;font-size:15px;line-height:1.6;color:#334155;">
+        Enter this 6-digit security verification code to {safe_action}:
+      </p>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px 0;">
+        <tr>
+          <td align="center" style="background-color:#f1f5ff;border:1px solid #c7d6ff;border-radius:12px;padding:18px 16px;">
+            <span style="font-family:'Courier New',Courier,monospace;font-size:32px;font-weight:700;letter-spacing:8px;color:#073df3;">
+              {safe_code}
+            </span>
+          </td>
+        </tr>
+      </table>
+      <p style="margin:0;font-size:14px;line-height:1.6;color:#475569;">
+        This code expires in <strong>{expires_minutes} minutes</strong> and works for a single verification attempt.
+      </p>
+    """
+
+    html_body = _base_layout(
+        title=subject,
+        preheader=f"Your AI Study Pal security verification code is {otp_code}.",
+        heading="Security verification required",
+        body_html=body_html,
+        security_note="Never share this code with anyone. If you did not request this action, revoke active sessions in Profile & Settings.",
+    )
+    return subject, text_body, html_body

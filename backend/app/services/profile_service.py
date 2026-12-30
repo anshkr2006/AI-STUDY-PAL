@@ -28,7 +28,7 @@ from app.services.auth_security_service import (
 from app.services.email_service import EmailDeliveryError, send_email
 from app.services.email_templates import (
     render_password_changed_email,
-    render_verification_otp_email,
+    render_security_verification_email,
 )
 
 logger = logging.getLogger(__name__)
@@ -146,9 +146,10 @@ def _issue_user_otp_challenge(
     db.session.add(challenge)
     db.session.flush()
 
-    subject, text_body, html_body = render_verification_otp_email(
+    subject, text_body, html_body = render_security_verification_email(
         name=user.name,
         otp_code=otp_code,
+        action_label="verify your account security action",
         expires_minutes=expiry_minutes,
     )
     try:

@@ -190,3 +190,21 @@ class AuthSession(db.Model):
     )
     revoked_at = db.Column(db.DateTime(timezone=True), nullable=True, index=True)
     revocation_reason = db.Column(db.String(64), nullable=True)
+
+
+class EmailDailyBudget(db.Model):
+    """Persistent UTC-day email budget counter protecting external provider daily limits."""
+
+    __tablename__ = "email_daily_budgets"
+
+    id = db.Column(db.Integer, primary_key=True)
+    budget_date = db.Column(db.Date, nullable=False, unique=True, index=True)
+    total_sent = db.Column(db.Integer, nullable=False, default=0)
+    signup_sent = db.Column(db.Integer, nullable=False, default=0)
+    security_sent = db.Column(db.Integer, nullable=False, default=0)
+    updated_at = db.Column(
+        db.DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+    )

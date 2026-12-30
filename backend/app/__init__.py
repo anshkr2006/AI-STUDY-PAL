@@ -74,15 +74,27 @@ def _validate_security_config(app: Flask) -> None:
         if not app.config.get("MAIL_ENABLED"):
             raise RuntimeError("MAIL_ENABLED=true is required in production.")
 
-        mail_server = str(app.config.get("MAIL_SERVER") or "").strip()
-        if not mail_server or mail_server.lower() in {"127.0.0.1", "localhost", "::1"}:
-            raise RuntimeError(
-                "A valid external MAIL_SERVER (not localhost) is required in production."
-            )
-        if not (app.config.get("MAIL_USE_TLS") or app.config.get("MAIL_USE_SSL")):
-            raise RuntimeError(
-                "Production SMTP must enable TLS (MAIL_USE_TLS=true or MAIL_USE_SSL=true)."
-            )
+        if mail_transport == "brevo":
+            brevo_key = str(app.config.get("BREVO_API_KEY") or "").strip()
+            if (
+                not brevo_key
+                or brevo_key.startswith("your-")
+                or brevo_key.startswith("replace-with-")
+                or len(brevo_key) < 16
+            ):
+                raise RuntimeError(
+                    "A valid BREVO_API_KEY is required when MAIL_TRANSPORT=brevo in production."
+                )
+        else:
+            mail_server = str(app.config.get("MAIL_SERVER") or "").strip()
+            if not mail_server or mail_server.lower() in {"127.0.0.1", "localhost", "::1"}:
+                raise RuntimeError(
+                    "A valid external MAIL_SERVER (not localhost) is required in production."
+                )
+            if not (app.config.get("MAIL_USE_TLS") or app.config.get("MAIL_USE_SSL")):
+                raise RuntimeError(
+                    "Production SMTP must enable TLS (MAIL_USE_TLS=true or MAIL_USE_SSL=true)."
+                )
 
         public_url = str(app.config.get("PUBLIC_APP_URL") or "").strip()
         parsed_url = urlparse(public_url)

@@ -107,9 +107,14 @@ class Config:
         os.getenv("CORS_ORIGINS", "http://localhost:5173")
     )
 
-    # Email & verification configuration (Phase 8H)
+    # Email & verification configuration (Phase 8H / 8N.2)
     MAIL_ENABLED = os.getenv("MAIL_ENABLED", "false").lower() == "true"
     MAIL_TRANSPORT = os.getenv("MAIL_TRANSPORT", "").strip().lower()
+    BREVO_API_KEY = os.getenv("BREVO_API_KEY", "").strip()
+    BREVO_API_URL = os.getenv("BREVO_API_URL", "https://api.brevo.com/v3/smtp/email").strip()
+    EMAIL_DAILY_TOTAL_LIMIT = int(os.getenv("EMAIL_DAILY_TOTAL_LIMIT", "280"))
+    EMAIL_DAILY_SIGNUP_LIMIT = int(os.getenv("EMAIL_DAILY_SIGNUP_LIMIT", "230"))
+    EMAIL_BUDGET_ENFORCED = os.getenv("EMAIL_BUDGET_ENFORCED", "true").lower() == "true"
     MAIL_SERVER = os.getenv("MAIL_SERVER", "127.0.0.1")
     MAIL_PORT = int(os.getenv("MAIL_PORT", "1025"))
     MAIL_USERNAME = os.getenv("MAIL_USERNAME", "")
