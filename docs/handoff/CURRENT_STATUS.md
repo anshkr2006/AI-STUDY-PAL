@@ -1,12 +1,19 @@
 # AI Study Pal — Current Status
 
-> **Last Updated:** 2026-12-28
-> **Active Branch:** `main` & `feature/guest-demo-experience` (synchronized)
-> **Latest Completed Phase:** **Phase 8J.3 — Authorized Database Migration, Final Release Verification, Documentation & GitHub Sync**
-> **Alembic Head:** `a4d8f2c1b9e7` (21 migrations; adds `users.is_guest` and `users.guest_expires_at`; personal `ai_study_pal_v2` migrated cleanly to `a4d8f2c1b9e7`)
-> **Backup & Migration Note:** Personal `ai_study_pal_v2` was backed up with ACL restrictions & SHA-256 checksums (`Downloads\AI_Study_Pal_Database_Backup_20261228_183207`, `83` files, `37` tables, `17` users), rehearsed on disposable PG17, and upgraded from `9c5e2b7f31a8` to `a4d8f2c1b9e7` (`17/17` users `is_guest=False`, `4/4` study documents & `7` avatars intact).
+> **Last Updated:** 2026-12-30
+> **Active Branch:** `main` & `feature/email-delivery-hardening` (synchronized)
+> **Latest Completed Phase:** **Phase 8N.4 — Email Authentication Hardening, Brevo HTTPS Integration, Migration & GitHub Sync**
+> **Alembic Head:** `b5e9a3d2c4f8` (22 migrations, 38 tables; adds `email_daily_budgets`; personal `ai_study_pal_v2` migrated cleanly to `b5e9a3d2c4f8`)
+> **Backup & Migration Note:** Personal `ai_study_pal_v2` was backed up with ACL restrictions & SHA-256 checksums (`Downloads\AI_Study_Pal_Database_Backup_20261230_193902`, `37` -> `38` tables, `18` users, `4` study documents intact), rehearsed on disposable PG17, and upgraded cleanly from `a4d8f2c1b9e7` to `b5e9a3d2c4f8`.
 
-## 0. Latest Completed Work (Phase 8J–8J.3 — Guest Demo Experience, Migration & Release Sync)
+## 0. Latest Completed Work (Phase 8N.1–8N.4 — Email Hardening, Brevo HTTPS & Persistent Budget)
+
+- **Concurrency & Enumeration Fixes (`auth_security_service.py`):** Handled `PendingRegistration.email` `IntegrityError` races atomically (eliminating HTTP 500s on concurrent signups) and ensured `request_password_reset()` returns `GENERIC_FORGOT_PASSWORD_MESSAGE` (`200`) on delivery/budget failures.
+- **Validation & Brevo HTTPS Transport (`email_service.py`, `email_templates.py`, `routes/auth.py`, `SignupPage.jsx`):** Added `validate_email_address()` (blocking `.invalid`/`.local`/`.localhost` in production while preserving `.edu`/`.ac.in`/plus-addressing/subdomains), `BrevoHttpEmailTransport` (`POST https://api.brevo.com/v3/smtp/email`, explicit timeout, zero secret/OTP logging, no blind retries), and `render_security_verification_email()`.
+- **Persistent Daily Email Budget (`EmailDailyBudget`, migration `b5e9a3d2c4f8`):** Atomic conditional SQL `UPDATE` enforcing `280` total/day (`230` signup/resend max + `50` reserved for password recovery & account security). Mailpit (`127.0.0.1:1025`) remains default for local development.
+- **Phase 8N.4 Verification:** Backend `pytest -q`: **`279 passed, 11 skipped, 3 warnings in 76.00s`**; PG17 (`scripts/run-pg17-tests.ps1`): **`11 passed in 6.83s`**; ESLint: **`0` errors**; Vitest: **`22` files, `90 passed` (`12.00s`)**; Vite build: **`924ms`**; Playwright E2E (4 projects × 17 specs): **`89 passed, 3 skipped (12.4m)`**; Redacted Gitleaks: **`0` leaks** in `backend/app`, `backend/migrations`, `backend/.env.example`, `frontend/src/pages`, `README.md`, `docs/`.
+
+## 0A. Previous Completed Work (Phase 8J–8J.3 — Guest Demo Experience, Migration & Release Sync)
 
 - **Animated Entry Selection & Landing Integration (`EntrySelectionModal.jsx`, `EntrySelectionModal.css`, `LandingPage.jsx`):**
   - Implemented native React + GSAP `EntrySelectionModal` matching the approved `Guest-Demo.html` / `Desktop.png` layout (`How would you like to start?`, Guest demo + My account cards, owl eyes hover tracking & blink, focus trap, Escape/backdrop close, `prefers-reduced-motion` support, dark/light themes, responsive `320px–1920px`).

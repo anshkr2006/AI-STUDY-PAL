@@ -26,6 +26,7 @@ Edit `backend\.env` locally to set:
 - `DATABASE_URL`: `postgresql+psycopg://<db_user>:<db_password>@localhost:5432/ai_study_pal_v2`
 - `CORS_ORIGINS`: `http://localhost:5173`
 - `AI_PROVIDER`: `local` (default)
+- `MAIL_TRANSPORT`: `smtp` (default local Mailpit on `127.0.0.1:1025`; optional `brevo` in production with `BREVO_API_KEY=<your-brevo-api-key>`, `EMAIL_DAILY_TOTAL_LIMIT=280`, `EMAIL_DAILY_SIGNUP_LIMIT=230`)
 
 ## 3. Backend Setup & Database Migrations
 

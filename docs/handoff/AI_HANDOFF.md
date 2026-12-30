@@ -4,11 +4,11 @@ Use this card to orient any new AI coding assistant in under 60 seconds without 
 
 ## Where You Are
 - **Repository:** `AI-Study-Pal-V2-glass-v4` (`https://github.com/anshkr2006/AI-STUDY-PAL.git`)
-- **Active Branch:** `main` & `feature/guest-demo-experience` (synchronized)
-- **Latest Completed Phase:** **Phase 8J.3 — Authorized Database Migration, Final Release Verification, Documentation & GitHub Sync**
+- **Active Branch:** `main` & `feature/email-delivery-hardening` (synchronized)
+- **Latest Completed Phase:** **Phase 8N.4 — Email Authentication Hardening, Brevo HTTPS Integration, Migration & GitHub Sync**
 - **Next Planned Step:** Configure real operator contact info and review draft `/privacy` and `/terms` before public hosting, and optionally install `.\scripts\cleanup-guests.ps1 -Install` for 30-minute background guest cleanup.
-- **Alembic Head:** `a4d8f2c1b9e7` (21 migrations, 37 tables; personal `ai_study_pal_v2` migrated to `a4d8f2c1b9e7`)
-- **Verified Results:** Backend `pytest -q`: **`272 passed, 10 skipped (111.88s)`**; PG17: **`10 passed (11.97s)`**; ESLint: **`0` errors**; Vitest: **`22/22` (`90/90`, `16.86s`)**; Build: **`1.55s`**; Full Playwright E2E (17 specs × 4 projects): **`89 passed, 3 skipped (12.6m)`**.
+- **Alembic Head:** `b5e9a3d2c4f8` (22 migrations, 38 tables; personal `ai_study_pal_v2` migrated to `b5e9a3d2c4f8`)
+- **Verified Results:** Backend `pytest -q`: **`279 passed, 11 skipped (76.00s)`**; PG17: **`11 passed (6.83s)`**; ESLint: **`0` errors**; Vitest: **`22/22` (`90/90`, `12.00s`)**; Build: **`924ms`**; Full Playwright E2E (17 specs × 4 projects): **`89 passed, 3 skipped (12.4m)`**.
 
 ## Must Preserve
 - Personal `ai_study_pal_v2` PostgreSQL database, private PDFs, and `.env` (never read/print/commit secrets).

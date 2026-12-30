@@ -68,7 +68,7 @@ AI-Study-Pal-V2-glass-v4/
 
 ## 4. Database Schema & Migrations
 
-21 non-destructive Alembic revisions in `backend/migrations/versions/` (head: `a4d8f2c1b9e7`, including `6f9a2d4c81e3` email OTP/reset, `7a3c9e5d10f2` Google auth identities, avatar fields in `8b4d1f6a20c9`, `auth_sessions` in `9c5e2b7f31a8`, and guest demo fields `is_guest`/`guest_expires_at` in `a4d8f2c1b9e7`):
+22 non-destructive Alembic revisions in `backend/migrations/versions/` (head: `b5e9a3d2c4f8`, including `6f9a2d4c81e3` email OTP/reset, `7a3c9e5d10f2` Google auth identities, avatar fields in `8b4d1f6a20c9`, `auth_sessions` in `9c5e2b7f31a8`, guest demo fields `is_guest`/`guest_expires_at` in `a4d8f2c1b9e7`, and `email_daily_budgets` in `b5e9a3d2c4f8`):
 
 | Revision | Table(s) / Change |
 |---|---|
@@ -87,6 +87,7 @@ AI-Study-Pal-V2-glass-v4/
 | `2b8e4c7a9103` | `mentor_conversations`, `mentor_messages`, `mentor_usage` |
 | `9c5e2b7f31a8` | `auth_sessions` (active session tracking, remember-me revocation & cleanup) |
 | `a4d8f2c1b9e7` | `users.is_guest`, `users.guest_expires_at` (ephemeral 60-minute Guest Demo sessions) |
+| `b5e9a3d2c4f8` | `email_daily_budgets` (persistent UTC-day email quota: `280` total / `230` signup / `50` security reserved) |
 
 All user-owned entities enforce `user_id == current_user.id` ownership checks and return `404` on cross-user access.
 

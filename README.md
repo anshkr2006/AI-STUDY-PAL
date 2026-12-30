@@ -122,8 +122,8 @@ flowchart LR
     Proxy --> API["Flask 3.1 REST API<br/>Blueprints, Flask-Login, CSRF, Limiter"]
     API --> Engines["Academic & NLP Engines<br/>PyMuPDF, TF-IDF, ONNX MiniLM, SM-2, Evaluator"]
     API --> Readiness["Readiness & Priority Engines<br/>readiness_engine, learning_insights, exam_priority"]
-    API --> DB[("PostgreSQL 17<br/>37 Relational Tables / 21 Migrations")]
-    API --> Mail["Email Service<br/>Mailpit Dev / Production TLS SMTP"]
+    API --> DB[("PostgreSQL 17<br/>38 Relational Tables / 22 Migrations")]
+    API --> Mail["Email Service<br/>Mailpit Dev / Brevo HTTPS API"]
     API --> Uploads["Private Storage<br/>uploads/ & avatars/"]
     Engines -.->|"Opt-in Only + Quota (50/450; Guest 3/100)"| Gemini["Gemini API<br/>google-genai"]
 ```
@@ -214,7 +214,9 @@ npm run dev
 | `backend/.env` | `AUTH_OTP_HMAC_SECRET` | Dedicated >=32-char HMAC key for OTP digests (required in prod) | `replace-with-a-dedicated-random-hmac-secret` |
 | `backend/.env` | `MAIL_ENABLED` | Enable SMTP email delivery (`true` required in prod) | `true` |
 | `backend/.env` | `MAIL_SERVER` / `MAIL_PORT` | SMTP host/port (Mailpit dev: `127.0.0.1:1025`) | `127.0.0.1` / `1025` |
-| `backend/.env` | `MAIL_USE_TLS` / `MAIL_USE_SSL` | Enable SMTP TLS/SSL (required in prod) | `false` (dev) / `true` (prod) |
+| `backend/.env` | `MAIL_TRANSPORT` | Email transport (`smtp` for Mailpit/TLS, `brevo` for HTTPS API) | `smtp` (dev) / `brevo` (prod) |
+| `backend/.env` | `BREVO_API_KEY` | Brevo v3 HTTPS API key (required when `MAIL_TRANSPORT=brevo`) | `your-brevo-api-key` |
+| `backend/.env` | `EMAIL_DAILY_TOTAL_LIMIT` / `EMAIL_DAILY_SIGNUP_LIMIT` | Persistent UTC-day email budget (`280` total, `230` signup, `50` security reserved) | `280` / `230` |
 | `backend/.env` | `MAIL_DEFAULT_SENDER` | Sender address for verification & reset emails | `AI Study Pal <noreply@aistudypal.local>` |
 | `backend/.env` | `PUBLIC_APP_URL` | Trusted public origin for reset links (`https://` in prod) | `http://localhost:5173` |
 | `backend/.env` | `GOOGLE_AUTH_ENABLED` | Enable server-side Google ID-token sign-in | `false` |
@@ -247,13 +249,13 @@ $env:E2E_PYTHON = "..\backend\venv\Scripts\python.exe"  # or python3 on Linux/ma
 npx playwright test
 ```
 
-### Verified Test Summary (`main` — Phase 8M.1)
-- **Backend Pytest (`pytest -q`):** **`273 passed, 10 skipped, 3 warnings in 124.24s`** (the `10` skipped are opt-in PostgreSQL tests when `STUDY_PAL_TEST_POSTGRES_URL` is unset)
-- **Isolated PostgreSQL 17 Integration (`scripts/run-pg17-tests.ps1`):** **`10 passed in 13.31s`** (`test_postgres_integration.py` + `test_mock_exam_postgres_concurrency.py`)
+### Verified Test Summary (`main` — Phase 8N.4)
+- **Backend Pytest (`pytest -q`):** **`279 passed, 11 skipped, 3 warnings in 76.00s`** (the `11` skipped are opt-in PostgreSQL tests when `STUDY_PAL_TEST_POSTGRES_URL` is unset)
+- **Isolated PostgreSQL 17 Integration (`scripts/run-pg17-tests.ps1`):** **`11 passed in 6.83s`** (`test_postgres_integration.py` + `test_mock_exam_postgres_concurrency.py`, including reversible `b5e9a3d2c4f8` migration)
 - **Frontend ESLint (`npm run lint`):** `0` errors
-- **Full Vitest (`npm test`):** **`22` files, `90 passed`** (`23.28s`)
-- **Production Vite Build (`npm run build`):** `2.47s`
-- **Playwright E2E (`npx playwright test`, 4 projects × 17 specs):** **`89 passed, 3 skipped (12.6m)`** on Phase 8J.3 baseline; `e2e/account-privacy.spec.js` (`desktop-dark`) re-verified **`1 passed (16.5s)`** on Phase 8M.1
+- **Full Vitest (`npm test`):** **`22` files, `90 passed`** (`12.00s`)
+- **Production Vite Build (`npm run build`):** `924ms`
+- **Playwright E2E (`npx playwright test`, 4 projects × 17 specs):** **`89 passed, 3 skipped (12.4m)`** (`3` intentional skips on non-`desktop-dark` copies of the `320px–1920px` responsive sweep)
 - **Redacted Gitleaks Scan:** `backend/app` and `backend/migrations`: `0` leaks found (`gitleaks git --redact` across 279 commits found only `8` pre-existing synthetic test-fixture strings)
 
 ---

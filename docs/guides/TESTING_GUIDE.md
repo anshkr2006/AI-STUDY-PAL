@@ -57,7 +57,7 @@ Pop-Location
 Targeted suites:
 ```powershell
 Push-Location backend
-.\venv\Scripts\pytest.exe tests/test_evidence_intelligence.py tests/test_mastery_consistency.py tests/test_viva.py tests/test_revision.py tests/test_sessions.py tests/test_account_privacy.py -q
+.\venv\Scripts\pytest.exe tests/test_evidence_intelligence.py tests/test_mastery_consistency.py tests/test_viva.py tests/test_revision.py tests/test_sessions.py tests/test_account_privacy.py tests/test_email_auth_security.py tests/test_email_hardening_brevo.py -q
 Pop-Location
 ```
 
