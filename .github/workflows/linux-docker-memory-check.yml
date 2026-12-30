@@ -100,7 +100,7 @@ jobs:
             --url http://127.0.0.1:5000 \
             --container asp-backend-onnx \
             --soak 900 \
-            --out /tmp/linux-bench-results/onnx_512m.json
+            --out /tmp/linux-bench-results/onnx_512m.json || { docker logs asp-backend-onnx --tail 80; exit 1; }
           docker rm -f asp-backend-onnx
 
       - name: Run 512 MiB TF-IDF fallback comparison benchmark

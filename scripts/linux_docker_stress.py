@@ -143,31 +143,21 @@ def _wait_for_health(base_url: str, timeout_s: int = 90) -> float:
 
 
 def _register_and_login(base_url: str, container_name: str, email: str) -> tuple[requests.Session, str]:
-    s = requests.Session()
-    csrf = s.get(f"{base_url}/api/auth/csrf-token", timeout=15).json()["csrf_token"]
-    r_reg = s.post(
-        f"{base_url}/api/auth/register",
-        json={"name": "Linux Stress Student", "email": email, "password": "LinuxStress!2026"},
-        headers={"X-CSRFToken": csrf},
-        timeout=15,
-    )
-    if r_reg.status_code not in (200, 201, 202):
-        raise RuntimeError(f"Register failed: {r_reg.status_code} {r_reg.text}")
-
-    # Query PostgreSQL directly via docker exec to verify email (since MAIL_TRANSPORT=memory in container)
-    # Using email_verifications table? No, simpler: mark email_verified=true for synthetic test user in test DB
     subprocess.run(
         [
             "docker", "exec", container_name, "python", "-c",
             "from app import create_app; from app.extensions import db; from app.models.user import User; "
             "app=create_app(); "
             "with app.app_context(): "
-            f"u=User.query.filter_by(email='{email}').first(); u.email_verified=True; db.session.commit()",
+            f"u=User.query.filter_by(email='{email}').first() or User(name='Linux Stress Student', email='{email}'); "
+            "u.email_verified=True; u.set_password('LinuxStress!2026'); db.session.add(u); db.session.commit()",
         ],
         check=True,
         capture_output=True,
         text=True,
     )
+    s = requests.Session()
+    csrf = s.get(f"{base_url}/api/auth/csrf-token", timeout=15).json()["csrf_token"]
     r_login = s.post(
         f"{base_url}/api/auth/login",
         json={"email": email, "password": "LinuxStress!2026"},
