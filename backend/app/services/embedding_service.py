@@ -14,9 +14,10 @@ import threading
 import time
 from collections import OrderedDict
 from pathlib import Path
-from typing import Sequence
+from typing import TYPE_CHECKING, Sequence
 
-import numpy as np
+if TYPE_CHECKING:
+    import numpy as np
 
 logger = logging.getLogger(__name__)
 
@@ -24,7 +25,8 @@ DEFAULT_MODEL_DIR = (
     Path(__file__).resolve().parents[2] / "instance" / "models" / "all-MiniLM-L6-v2"
 )
 MAX_SEQ_LEN = 256
-MAX_CACHE_SIZE = 2048
+MAX_CACHE_SIZE = max(64, int(os.getenv("ONNX_CACHE_MAX_SIZE", "512")))
+DEFAULT_BATCH_SIZE = max(1, int(os.getenv("ONNX_EMBEDDING_BATCH_SIZE", "32")))
 
 
 class _OnnxMiniLMEmbedder:
@@ -54,8 +56,11 @@ class _OnnxMiniLMEmbedder:
                 return True
             t0 = time.perf_counter()
             try:
+                os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
                 import onnxruntime as ort
                 import tokenizers as tk
+
+                ort.set_default_logger_severity(3)
 
                 raw_tok = tk.Tokenizer.from_file(str(self._tokenizer_path))
                 if hasattr(raw_tok, "enable_truncation"):
@@ -69,8 +74,19 @@ class _OnnxMiniLMEmbedder:
                     raw_tok.padding = tk.Padding(pad_id=0, pad_token="[PAD]")
                     tok = raw_tok.compile()
 
+                sess_opts = ort.SessionOptions()
+                sess_opts.intra_op_num_threads = max(1, int(os.getenv("ONNX_INTRA_OP_THREADS", "1")))
+                sess_opts.inter_op_num_threads = max(1, int(os.getenv("ONNX_INTER_OP_THREADS", "1")))
+                sess_opts.enable_cpu_mem_arena = os.getenv("ONNX_CPU_MEM_ARENA", "false").lower() == "true"
+                sess_opts.enable_mem_pattern = False
+                try:
+                    sess_opts.add_session_config_entry("session.intra_op.allow_spinning", "0")
+                except Exception:
+                    pass
+
                 sess = ort.InferenceSession(
                     str(self._model_path),
+                    sess_options=sess_opts,
                     providers=["CPUExecutionProvider"],
                 )
                 self._input_names = {inp.name for inp in sess.get_inputs()}
@@ -85,12 +101,15 @@ class _OnnxMiniLMEmbedder:
                 self.available = False
                 return False
 
-    def encode(self, texts: Sequence[str], batch_size: int = 32) -> np.ndarray | None:
+    def encode(self, texts: Sequence[str], batch_size: int | None = None) -> np.ndarray | None:
         """Encode texts to L2-normalized float32 embeddings of shape (N, 384)."""
+        import numpy as np
+
         if not texts:
             return np.zeros((0, 384), dtype=np.float32)
         if not self._ensure_loaded():
             return None
+        effective_batch_size = max(1, batch_size if batch_size is not None else DEFAULT_BATCH_SIZE)
 
         results: list[np.ndarray | None] = [None] * len(texts)
         missing_idxs: list[int] = []
@@ -109,9 +128,9 @@ class _OnnxMiniLMEmbedder:
 
         if missing_texts:
             assert self._session is not None and self._tokenizer is not None
-            for start in range(0, len(missing_texts), batch_size):
-                batch = missing_texts[start : start + batch_size]
-                batch_idxs = missing_idxs[start : start + batch_size]
+            for start in range(0, len(missing_texts), effective_batch_size):
+                batch = missing_texts[start : start + effective_batch_size]
+                batch_idxs = missing_idxs[start : start + effective_batch_size]
                 encodings = self._tokenizer.encode_batch(batch)
                 input_ids = np.array([e.ids for e in encodings], dtype=np.int64)
                 attention_mask = np.array([e.attention_mask for e in encodings], dtype=np.int64)
@@ -172,7 +191,7 @@ def get_onnx_embedder() -> _OnnxMiniLMEmbedder | None:
     return _EMBEDDER_INSTANCE
 
 
-def encode_texts(texts: Sequence[str], batch_size: int = 32) -> np.ndarray | None:
+def encode_texts(texts: Sequence[str], batch_size: int | None = None) -> np.ndarray | None:
     """Public helper returning L2-normalized neural embeddings or None when unavailable."""
     embedder = get_onnx_embedder()
     if embedder is None:
@@ -189,6 +208,7 @@ def retrieve_relevant_chunks(
     allowed_subject_ids: set[int] | None = None,
 ) -> list[dict[str, object]]:
     """Reusable RAG retrieval helper preserving user, subject, and page isolation."""
+    import numpy as np
     filtered: list[dict[str, object]] = []
     for ch in chunks:
         if allowed_user_id is not None and ch.get("user_id") is not None:

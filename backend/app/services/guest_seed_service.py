@@ -6,7 +6,6 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from uuid import uuid4
 
-import pymupdf as fitz
 from flask import current_app
 
 from app.extensions import db
@@ -23,6 +22,8 @@ from app.models.user import User
 
 def _write_synthetic_pdf(user_id: int, stored_filename: str, lines: list[str]) -> tuple[int, int]:
     """Create a valid, self-contained synthetic PDF in the guest's isolated upload folder."""
+    import pymupdf as fitz
+
     root = Path(current_app.config["UPLOAD_FOLDER"]).resolve()
     user_dir = root / str(user_id)
     user_dir.mkdir(parents=True, exist_ok=True)

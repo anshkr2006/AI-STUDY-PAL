@@ -8,8 +8,6 @@ import logging
 import secrets
 
 from flask import current_app
-from google.auth.transport import requests as google_requests
-from google.oauth2 import id_token as google_id_token
 from sqlalchemy.exc import IntegrityError
 
 from app.extensions import db
@@ -37,6 +35,9 @@ def is_google_authoritative_email(normalized_email: str, claims: dict[str, objec
 
 def verify_google_id_token_claims(raw_credential: str, audience: str) -> dict[str, object]:
     """Verify a Google ID token via Google's official library and return validated claims."""
+    from google.auth.transport import requests as google_requests
+    from google.oauth2 import id_token as google_id_token
+
     request_adapter = google_requests.Request()
     claims = google_id_token.verify_oauth2_token(
         raw_credential,

@@ -5,11 +5,10 @@ from __future__ import annotations
 import os
 import re
 from dataclasses import dataclass
-from typing import Sequence
+from typing import TYPE_CHECKING, Sequence
 
-import numpy as np
-from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.metrics.pairwise import cosine_similarity
+if TYPE_CHECKING:
+    import numpy as np
 
 STOPWORDS = frozenset(
     {
@@ -665,6 +664,8 @@ def compute_similarity_matrix(
     corpus: list[str],
 ) -> tuple[np.ndarray, str]:
     """Compute query-to-corpus similarity matrix using embeddings or TF-IDF fallback."""
+    import numpy as np
+
     if not queries or not corpus:
         return np.zeros((len(queries), len(corpus))), "keyword"
 
@@ -691,6 +692,9 @@ def compute_similarity_matrix(
             pass
 
     try:
+        from sklearn.feature_extraction.text import TfidfVectorizer
+        from sklearn.metrics.pairwise import cosine_similarity
+
         def _tfidf_tokenizer(text: str) -> list[str]:
             raw = re.findall(r"[a-zA-Z0-9]+(?:-[a-zA-Z0-9]+)+|[a-zA-Z0-9]{2,}", text.lower())
             out: list[str] = []
