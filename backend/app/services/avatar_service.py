@@ -10,6 +10,12 @@ import secrets
 from flask import current_app
 from PIL import Image, ImageOps, UnidentifiedImageError
 
+from app.services.storage_service import (
+    StorageUnavailableError,
+    delete_avatar_object,
+    save_avatar_bytes,
+)
+
 ALLOWED_IMAGE_FORMATS = frozenset({"JPEG", "PNG", "WEBP"})
 MAX_IMAGE_PIXELS = 25_000_000
 TARGET_AVATAR_SIZE = 512
@@ -43,14 +49,9 @@ def resolve_avatar_path(filename: str | None) -> Path | None:
     return candidate
 
 
-def delete_avatar_file(filename: str | None) -> None:
-    """Best-effort removal of an old avatar file from AVATAR_UPLOAD_FOLDER."""
-    path = resolve_avatar_path(filename)
-    if path is not None and path.is_file():
-        try:
-            path.unlink()
-        except OSError:
-            pass
+def delete_avatar_file(filename: str | None, *, user_id: int = 0) -> None:
+    """Best-effort removal of an old avatar file from active storage."""
+    delete_avatar_object(user_id, filename)
 
 
 def process_and_save_avatar(
@@ -59,6 +60,7 @@ def process_and_save_avatar(
     crop_x: float | None = None,
     crop_y: float | None = None,
     crop_size: float | None = None,
+    user_id: int = 0,
 ) -> str:
     """Validate, EXIF-orient, strip metadata, crop, resize (<=512px), and save a WebP avatar."""
     max_bytes = int(current_app.config.get("MAX_AVATAR_BYTES", 5 * 1024 * 1024))
@@ -111,10 +113,11 @@ def process_and_save_avatar(
 
             # Save as clean WebP with no EXIF/location metadata
             filename = f"avatar_{secrets.token_hex(16)}.webp"
-            target_path = get_avatar_dir() / filename
-            resized.save(target_path, format="WEBP", quality=88, method=4)
+            out_buf = BytesIO()
+            resized.save(out_buf, format="WEBP", quality=88, method=4)
+            save_avatar_bytes(user_id, filename, out_buf.getvalue())
             return filename
-    except AvatarValidationError:
+    except (AvatarValidationError, StorageUnavailableError):
         raise
     except (Image.DecompressionBombError, UnidentifiedImageError, OSError, ValueError, SyntaxError) as exc:
         raise AvatarValidationError("Unable to process image. Please choose a valid JPEG, PNG, or WebP photo.") from exc

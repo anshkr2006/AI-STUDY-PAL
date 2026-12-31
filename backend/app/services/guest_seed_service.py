@@ -21,13 +21,11 @@ from app.models.user import User
 
 
 def _write_synthetic_pdf(user_id: int, stored_filename: str, lines: list[str]) -> tuple[int, int]:
-    """Create a valid, self-contained synthetic PDF in the guest's isolated upload folder."""
+    """Create a valid, self-contained synthetic PDF in the guest's isolated storage."""
+    import os
+    import tempfile
     import pymupdf as fitz
-
-    root = Path(current_app.config["UPLOAD_FOLDER"]).resolve()
-    user_dir = root / str(user_id)
-    user_dir.mkdir(parents=True, exist_ok=True)
-    target = user_dir / stored_filename
+    from app.services.storage_service import active_storage_backend, store_document_from_local_file
 
     doc = fitz.open()
     page = doc.new_page()
@@ -41,7 +39,21 @@ def _write_synthetic_pdf(user_id: int, stored_filename: str, lines: list[str]) -
     pdf_bytes = doc.tobytes()
     page_count = len(doc)
     doc.close()
-    target.write_bytes(pdf_bytes)
+
+    if active_storage_backend() == "local":
+        root = Path(current_app.config["UPLOAD_FOLDER"]).resolve()
+        user_dir = root / str(user_id)
+        user_dir.mkdir(parents=True, exist_ok=True)
+        (user_dir / stored_filename).write_bytes(pdf_bytes)
+    else:
+        fd, tmp_path = tempfile.mkstemp(prefix="asp_guest_", suffix=".pdf")
+        os.close(fd)
+        try:
+            Path(tmp_path).write_bytes(pdf_bytes)
+            store_document_from_local_file(user_id, stored_filename, tmp_path)
+        finally:
+            if os.path.exists(tmp_path):
+                os.remove(tmp_path)
     return len(pdf_bytes), page_count
 
 

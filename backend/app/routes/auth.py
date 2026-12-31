@@ -30,6 +30,7 @@ from app.services.auth_security_service import (
     validate_reset_token,
     verify_signup_otp,
 )
+from app.services.storage_service import StorageUnavailableError, get_avatar_bytes
 from app.services.avatar_service import (
     AvatarValidationError,
     delete_avatar_file,
@@ -703,17 +704,20 @@ def upload_avatar():
             return None
 
     raw_bytes = file_storage.read()
+    actual_user = current_user._get_current_object()
     try:
         new_filename = process_and_save_avatar(
             raw_bytes,
             crop_x=_opt_float("crop_x"),
             crop_y=_opt_float("crop_y"),
             crop_size=_opt_float("crop_size"),
+            user_id=actual_user.id,
         )
     except AvatarValidationError as exc:
         return jsonify({"error": str(exc)}), 400
+    except StorageUnavailableError as exc:
+        return jsonify({"error": exc.message, "code": exc.code}), exc.status_code
 
-    actual_user = current_user._get_current_object()
     old_filename = None
     try:
         locked_user = (
@@ -729,11 +733,11 @@ def upload_avatar():
         db.session.commit()
     except SQLAlchemyError:
         db.session.rollback()
-        delete_avatar_file(new_filename)
+        delete_avatar_file(new_filename, user_id=actual_user.id)
         return jsonify({"error": "Database error occurred while saving profile photo."}), 500
 
     if old_filename and old_filename != new_filename:
-        delete_avatar_file(old_filename)
+        delete_avatar_file(old_filename, user_id=actual_user.id)
 
     return jsonify({"message": "Profile photo updated.", "user": _serialize_user(locked_user)}), 200
 
@@ -762,7 +766,7 @@ def remove_avatar():
         return jsonify({"error": "Database error occurred while removing profile photo."}), 500
 
     if old_filename:
-        delete_avatar_file(old_filename)
+        delete_avatar_file(old_filename, user_id=actual_user.id)
 
     return jsonify({"message": "Profile photo removed.", "user": _serialize_user(locked_user)}), 200
 
@@ -773,10 +777,11 @@ def get_avatar(user_id: int):
     """Serve the authenticated user's own avatar image with strict ownership enforcement."""
     if user_id != current_user.id:
         return jsonify({"error": "Avatar not found."}), 404
-    path = resolve_avatar_path(current_user.avatar_filename)
-    if path is None or not path.is_file():
+    data = get_avatar_bytes(current_user.id, current_user.avatar_filename or "")
+    if not data:
         return jsonify({"error": "Avatar not found."}), 404
-    resp = send_file(path, mimetype="image/webp")
+    from io import BytesIO
+    resp = send_file(BytesIO(data), mimetype="image/webp")
     resp.headers["Cache-Control"] = "private, max-age=3600"
     return resp
 

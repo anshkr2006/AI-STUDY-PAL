@@ -86,7 +86,7 @@ def postgres_app(tmp_path_factory):
 def test_migration_preserves_records_and_planner_api(postgres_app):
     user_id, subject_id, plan_id = postgres_app.test_ids
     with postgres_app.app_context():
-        assert db.session.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "b5e9a3d2c4f8"
+        assert db.session.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "c7e2b9a4d1f0"
         migrated_user = db.session.get(User, user_id)
         assert migrated_user is not None
         assert migrated_user.email_verified is False
@@ -229,7 +229,7 @@ def test_mistake_notebook_postgres_schema_and_reversible_migration(postgres_app)
         # Upgrade back to head (includes Phase 8C adaptive + Phase 8H auth + Phase 8J guest columns)
         db.session.remove()
         upgrade(directory=MIGRATIONS)
-        assert db.session.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "b5e9a3d2c4f8"
+        assert db.session.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "c7e2b9a4d1f0"
         tables_after_up = set(inspect(db.engine).get_table_names())
         assert "mistake_records" in tables_after_up
         assert "adaptive_sessions" in tables_after_up
@@ -595,7 +595,7 @@ def test_postgres_session_concurrency_and_migration(postgres_app):
         assert db.session.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "9c5e2b7f31a8"
         assert "auth_sessions" in set(inspect(db.engine).get_table_names())
         upgrade(directory=MIGRATIONS)
-        assert db.session.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "b5e9a3d2c4f8"
+        assert db.session.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "c7e2b9a4d1f0"
 
 
 def test_postgres_account_export_and_deletion_isolation(postgres_app):
@@ -683,7 +683,7 @@ def test_postgres_guest_demo_migration_and_isolation(postgres_app):
         assert "guest_expires_at" not in cols_down
 
         upgrade(directory=MIGRATIONS)
-        assert db.session.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "b5e9a3d2c4f8"
+        assert db.session.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "c7e2b9a4d1f0"
 
     c_guest = postgres_app.test_client()
     csrf = c_guest.get("/api/auth/csrf-token").get_json()["csrf_token"]
@@ -713,7 +713,7 @@ def test_postgres_email_budget_and_pending_registration_concurrency(postgres_app
         downgrade(directory=MIGRATIONS, revision="a4d8f2c1b9e7")
         assert "email_daily_budgets" not in set(inspect(db.engine).get_table_names())
         upgrade(directory=MIGRATIONS)
-        assert db.session.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "b5e9a3d2c4f8"
+        assert db.session.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "c7e2b9a4d1f0"
 
     def do_reg(_i):
         c = postgres_app.test_client()

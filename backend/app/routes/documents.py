@@ -2,8 +2,9 @@
 
 import io
 import os
+import tempfile
 import uuid
-from flask import Blueprint, current_app, jsonify, request, send_file
+from flask import Blueprint, Response, current_app, jsonify, request, send_file
 from flask_login import current_user, login_required
 from sqlalchemy import or_
 from sqlalchemy.exc import SQLAlchemyError
@@ -14,6 +15,16 @@ from app.models.document import DOCUMENT_CATEGORIES, DocumentPage, StudyDocument
 from app.models.subject import Subject
 from app.services.pdf_extractor import extract_pdf_pages
 from app.services.document_storage import delete_with_documents, document_path, retry_pending_deletions
+from app.services.storage_service import (
+    StorageQuotaError,
+    StorageUnavailableError,
+    active_storage_backend,
+    check_user_storage_quota,
+    delete_object_or_defer,
+    document_object_key,
+    open_document_stream,
+    store_document_from_local_file,
+)
 
 documents_bp = Blueprint("documents", __name__)
 
@@ -147,25 +158,35 @@ def upload_document():
         return blocked
 
     stored_filename = f"{uuid.uuid4().hex}.pdf"
-    try:
-        disk_path = str(document_path(current_user.id, stored_filename))
-        os.makedirs(os.path.dirname(disk_path), exist_ok=True)
-    except (ValueError, OSError):
-        return jsonify({"error": "Could not safely prepare upload storage."}), 500
+    backend = active_storage_backend()
+    if backend == "local":
+        try:
+            disk_path = str(document_path(current_user.id, stored_filename))
+            os.makedirs(os.path.dirname(disk_path), exist_ok=True)
+        except (ValueError, OSError):
+            return jsonify({"error": "Could not safely prepare upload storage."}), 500
+    else:
+        fd, disk_path = tempfile.mkstemp(prefix="asp_upload_", suffix=".pdf")
+        os.close(fd)
 
+    uploaded_to_cloud = False
+    committed = False
     try:
         uploaded_file.save(disk_path)
         file_size = os.path.getsize(disk_path)
         if file_size == 0:
-            os.remove(disk_path)
             return jsonify({"error": "Uploaded PDF file is empty."}), 400
         if getattr(current_user, "is_guest", False):
             max_guest_bytes = int(current_app.config.get("GUEST_MAX_UPLOAD_BYTES", 5 * 1024 * 1024))
             if file_size > max_guest_bytes:
-                os.remove(disk_path)
                 return jsonify({"error": "Guest demo PDF uploads are limited to 5 MB."}), 413
 
+        check_user_storage_quota(current_user, file_size)
         extraction = extract_pdf_pages(disk_path)
+
+        if backend == "s3":
+            store_document_from_local_file(current_user.id, stored_filename, disk_path)
+            uploaded_to_cloud = True
 
         document = StudyDocument(
             user_id=current_user.id,
@@ -195,6 +216,7 @@ def upload_document():
             )
 
         db.session.commit()
+        committed = True
         return (
             jsonify(
                 {
@@ -204,16 +226,33 @@ def upload_document():
             ),
             201,
         )
+    except StorageQuotaError as exc:
+        db.session.rollback()
+        return jsonify({"error": exc.message, "code": exc.code}), exc.status_code
+    except StorageUnavailableError as exc:
+        db.session.rollback()
+        return jsonify({"error": exc.message, "code": exc.code}), exc.status_code
     except SQLAlchemyError:
         db.session.rollback()
-        if os.path.exists(disk_path):
-            os.remove(disk_path)
+        if uploaded_to_cloud:
+            delete_object_or_defer("s3", document_object_key(current_user.id, stored_filename))
         return jsonify({"error": "Database error occurred while saving document."}), 500
     except Exception:
         db.session.rollback()
-        if os.path.exists(disk_path):
-            os.remove(disk_path)
+        if uploaded_to_cloud:
+            delete_object_or_defer("s3", document_object_key(current_user.id, stored_filename))
         return jsonify({"error": "Failed to process uploaded PDF."}), 500
+    finally:
+        if backend == "s3" and os.path.exists(disk_path):
+            try:
+                os.remove(disk_path)
+            except OSError:
+                pass
+        elif backend == "local" and not committed and os.path.exists(disk_path):
+            try:
+                os.remove(disk_path)
+            except OSError:
+                pass
 
 
 @documents_bp.route("/<int:document_id>", methods=["GET"])
@@ -226,6 +265,52 @@ def get_document(document_id: int):
     return jsonify({"document": document.to_dict(include_pages=True)}), 200
 
 
+def _stream_document_response(document: StudyDocument, *, as_attachment: bool):
+    """Stream an owned PDF from local disk or private cloud storage."""
+    safe_name = secure_filename(document.original_filename) or f"document_{document.id}.pdf"
+    try:
+        stream, content_length = open_document_stream(current_user.id, document.stored_filename)
+    except ValueError:
+        return jsonify({"error": "Document path is invalid."}), 400
+    except FileNotFoundError:
+        return jsonify({"error": "Stored PDF file is missing on server."}), 404
+    except StorageUnavailableError as exc:
+        return jsonify({"error": exc.message, "code": exc.code}), exc.status_code
+
+    if active_storage_backend() == "local":
+        try:
+            pdf_bytes = io.BytesIO(stream.read())
+        finally:
+            stream.close()
+        resp = send_file(
+            pdf_bytes,
+            mimetype="application/pdf",
+            as_attachment=as_attachment,
+            download_name=safe_name,
+        )
+        resp.headers["Cache-Control"] = "no-store, private"
+        return resp
+
+    def _generate():
+        try:
+            while True:
+                chunk = stream.read(65536)
+                if not chunk:
+                    break
+                yield chunk
+        finally:
+            stream.close()
+
+    disp = "attachment" if as_attachment else "inline"
+    headers = {
+        "Content-Disposition": f'{disp}; filename="{safe_name}"',
+        "Cache-Control": "no-store, private",
+    }
+    if content_length is not None:
+        headers["Content-Length"] = str(content_length)
+    return Response(_generate(), mimetype="application/pdf", headers=headers)
+
+
 @documents_bp.route("/<int:document_id>/download", methods=["GET"])
 @login_required
 def download_document(document_id: int):
@@ -233,24 +318,7 @@ def download_document(document_id: int):
     document = _get_owned_document(document_id)
     if document is None:
         return jsonify({"error": "Document not found."}), 404
-
-    try:
-        disk_path = _document_disk_path(document)
-    except ValueError:
-        return jsonify({"error": "Document path is invalid."}), 400
-
-    if not os.path.exists(disk_path):
-        return jsonify({"error": "Stored PDF file is missing on server."}), 404
-
-    with open(disk_path, "rb") as pdf_file:
-        pdf_bytes = io.BytesIO(pdf_file.read())
-
-    return send_file(
-        pdf_bytes,
-        mimetype="application/pdf",
-        as_attachment=True,
-        download_name=document.original_filename,
-    )
+    return _stream_document_response(document, as_attachment=True)
 
 
 @documents_bp.route("/<int:document_id>/preview", methods=["GET"])
@@ -260,24 +328,7 @@ def preview_document(document_id: int):
     document = _get_owned_document(document_id)
     if document is None:
         return jsonify({"error": "Document not found."}), 404
-
-    try:
-        disk_path = _document_disk_path(document)
-    except ValueError:
-        return jsonify({"error": "Document path is invalid."}), 400
-
-    if not os.path.exists(disk_path):
-        return jsonify({"error": "Stored PDF file is missing on server."}), 404
-
-    with open(disk_path, "rb") as pdf_file:
-        pdf_bytes = io.BytesIO(pdf_file.read())
-
-    return send_file(
-        pdf_bytes,
-        mimetype="application/pdf",
-        as_attachment=False,
-        download_name=document.original_filename,
-    )
+    return _stream_document_response(document, as_attachment=False)
 
 
 @documents_bp.route("/<int:document_id>", methods=["DELETE"])

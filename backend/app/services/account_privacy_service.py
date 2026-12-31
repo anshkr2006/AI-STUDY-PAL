@@ -46,6 +46,15 @@ from app.models.viva import VivaSession, VivaTurn
 from app.services.auth_security_service import AuthSecurityError
 from app.services.avatar_service import resolve_avatar_path
 from app.services.document_storage import document_path
+from app.services.storage_service import (
+    active_storage_backend,
+    avatar_object_key,
+    delete_object_or_defer,
+    document_object_key,
+    get_avatar_bytes,
+    open_document_stream,
+    retry_pending_storage_deletions,
+)
 from app.services.profile_service import (
     _consume_user_otp_challenge,
     _issue_user_otp_challenge,
@@ -624,24 +633,29 @@ def build_user_data_export_zip(user: User) -> tuple[Path, str]:
                 zf.writestr(name, json.dumps(payload, indent=2, ensure_ascii=False))
 
             for doc in documents:
-                disk_file = _resolve_owned_document_file(uid, doc.stored_filename)
-                if disk_file is None:
+                try:
+                    stream, size_hint = open_document_stream(uid, doc.stored_filename)
+                except (FileNotFoundError, ValueError, Exception):
                     continue
-                size = disk_file.stat().st_size
+                try:
+                    raw_pdf = stream.read()
+                finally:
+                    stream.close()
+                size = size_hint if size_hint is not None else len(raw_pdf)
                 if total_binary_bytes + size > MAX_EXPORT_FILE_BYTES:
                     continue
                 total_binary_bytes += size
                 safe_orig = secure_filename(doc.original_filename) or f"document_{doc.id}.pdf"
                 arc_name = f"files/documents/{doc.id}_{safe_orig}"
-                zf.write(disk_file, arcname=arc_name)
+                zf.writestr(arc_name, raw_pdf)
                 included_files.append(arc_name)
 
             if user.avatar_filename:
-                av_path = resolve_avatar_path(user.avatar_filename)
-                if av_path is not None and av_path.exists() and av_path.is_file():
-                    safe_av = secure_filename(av_path.name) or "avatar.webp"
+                av_bytes = get_avatar_bytes(uid, user.avatar_filename)
+                if av_bytes:
+                    safe_av = secure_filename(user.avatar_filename) or "avatar.webp"
                     arc_name = f"files/avatar/{safe_av}"
-                    zf.write(av_path, arcname=arc_name)
+                    zf.writestr(arc_name, av_bytes)
                     included_files.append(arc_name)
 
             manifest = {
@@ -704,6 +718,10 @@ def _delete_or_quarantine_file(path: Path, allowed_root: Path) -> bool:
 def retry_pending_privacy_deletions() -> int:
     """Idempotent recovery for crash-interrupted account deletions and .pending-delete files."""
     removed = 0
+    try:
+        removed += retry_pending_storage_deletions()
+    except Exception:
+        current_app.logger.exception("Could not retry pending cloud storage deletions.")
     raw_upload_root = current_app.config.get("UPLOAD_FOLDER")
     raw_avatar_root = current_app.config.get("AVATAR_UPLOAD_FOLDER")
     upload_root = Path(raw_upload_root).resolve() if raw_upload_root else None
@@ -805,16 +823,32 @@ def delete_user_account_permanently(
 def purge_user_workspace(locked_user: User) -> dict[str, bool]:
     """Delete all DB rows, private uploads, and avatars for a locked User row."""
     user_id = locked_user.id
+    backend = active_storage_backend()
     upload_root = Path(current_app.config["UPLOAD_FOLDER"]).resolve()
     avatar_root = Path(current_app.config["AVATAR_UPLOAD_FOLDER"]).resolve()
 
     owned_doc_paths: list[Path] = []
+    cloud_keys: list[str] = []
     for doc in StudyDocument.query.filter_by(user_id=user_id).all():
-        resolved_doc = _resolve_owned_document_file(user_id, doc.stored_filename)
-        if resolved_doc is not None:
-            owned_doc_paths.append(resolved_doc)
+        if backend == "s3":
+            try:
+                cloud_keys.append(document_object_key(user_id, doc.stored_filename))
+            except ValueError:
+                pass
+        else:
+            resolved_doc = _resolve_owned_document_file(user_id, doc.stored_filename)
+            if resolved_doc is not None:
+                owned_doc_paths.append(resolved_doc)
 
-    owned_avatar_path = resolve_avatar_path(locked_user.avatar_filename) if locked_user.avatar_filename else None
+    owned_avatar_path = None
+    if locked_user.avatar_filename:
+        if backend == "s3":
+            try:
+                cloud_keys.append(avatar_object_key(user_id, locked_user.avatar_filename))
+            except ValueError:
+                pass
+        else:
+            owned_avatar_path = resolve_avatar_path(locked_user.avatar_filename)
     user_email = locked_user.email
 
     # Explicit leaf-to-root deletion ensures complete removal on both SQLite and PostgreSQL.
@@ -917,8 +951,11 @@ def purge_user_workspace(locked_user: User) -> dict[str, bool]:
             journal_path.unlink(missing_ok=True)
         raise
 
-    # Post-commit filesystem cleanup (never irreversible before DB commit)
+    # Post-commit storage cleanup (never irreversible before DB commit)
     pending_cleanup = False
+    for ckey in cloud_keys:
+        if delete_object_or_defer("s3", ckey):
+            pending_cleanup = True
     for doc_file in owned_doc_paths:
         if not _delete_or_quarantine_file(doc_file, upload_root):
             pending_cleanup = True

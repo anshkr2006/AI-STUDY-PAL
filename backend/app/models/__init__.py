@@ -23,6 +23,7 @@ from app.models.prerequisite import TopicPrerequisite
 from app.models.pyq import PyqAnalysis, PyqQuestion
 from app.models.quiz import QuizAttempt, QuizQuestionBank, QuizResponse
 from app.models.revision import RevisionCard, RevisionLog
+from app.models.storage import PendingStorageDeletion
 from app.models.subject import Subject
 from app.models.syllabus_analysis import SyllabusAnalysis, SyllabusTopic
 from app.models.user import User
@@ -63,4 +64,5 @@ __all__ = [
     "MockExamQuestion",
     "MockExamAttempt",
     "MockExamResponse",
+    "PendingStorageDeletion",
 ]

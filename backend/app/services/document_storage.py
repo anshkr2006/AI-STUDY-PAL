@@ -9,28 +9,40 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.extensions import db
 from app.models.document import StudyDocument
+from app.services.storage_service import (
+    active_storage_backend,
+    delete_object_or_defer,
+    document_object_key,
+    local_document_path,
+    retry_pending_storage_deletions,
+)
 
 
 def document_path(user_id, stored_filename):
-    root = Path(current_app.config["UPLOAD_FOLDER"]).resolve()
-    user_dir = root / str(user_id)
-    if not stored_filename or not re.fullmatch(r"[A-Za-z0-9_-]+\.pdf", stored_filename):
-        raise ValueError("Invalid stored document path.")
-    path = user_dir / stored_filename
-    if user_dir.resolve() != user_dir or path.resolve() != path:
-        raise ValueError("Invalid stored document path.")
-    if path.exists() and not path.is_file():
-        raise ValueError("Invalid stored document path.")
-    return path
+    return local_document_path(user_id, stored_filename)
 
 
 def delete_with_documents(resource, documents, owner_id):
-    """Stage files before committing deletion; restore them on database failure."""
-    paths = []
+    """Stage files before committing deletion (local) or delete/defer post-commit (S3)."""
     for document in documents:
         if document.user_id != owner_id:
             raise ValueError("Invalid document ownership.")
-        paths.append(document_path(owner_id, document.stored_filename))
+
+    if active_storage_backend() == "s3":
+        keys = [document_object_key(owner_id, d.stored_filename) for d in documents]
+        try:
+            db.session.delete(resource)
+            db.session.commit()
+        except SQLAlchemyError:
+            db.session.rollback()
+            raise
+        cleanup_pending = False
+        for key in keys:
+            if delete_object_or_defer("s3", key):
+                cleanup_pending = True
+        return cleanup_pending
+
+    paths = [document_path(owner_id, document.stored_filename) for document in documents]
 
     staged = []
     try:
@@ -62,6 +74,13 @@ def delete_with_documents(resource, documents, owner_id):
 
 def retry_pending_deletions(owner_id):
     """Retry only previously staged files whose document rows were committed away."""
+    if active_storage_backend() == "s3":
+        try:
+            retry_pending_storage_deletions()
+        except Exception:
+            current_app.logger.exception("Could not retry pending S3 deletions.")
+        return
+
     try:
         directory = document_path(owner_id, "placeholder.pdf").parent
         if not directory.exists():
