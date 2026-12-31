@@ -1,10 +1,21 @@
 # AI Study Pal — Current Status
 
-> **Last Updated:** 2026-12-30
-> **Active Branch:** `main` & `feature/feedback-integration` (synchronized)
-> **Latest Completed Phase:** **Phase 8N.6 — Final Feedback UI Polish & GitHub Sync** (building on Phase 8N.5 & 8N.4)
+> **Last Updated:** 2026-12-31
+> **Active Branch:** `main` & `feature/hosting-optimization` (synchronized)
+> **Latest Completed Phase:** **Phase 8O.5 — Final ONNX Optimization Review & 512 MiB Linux Docker Verification** (building on Phase 8O.1–8O.4)
 > **Alembic Head:** `b5e9a3d2c4f8` (22 migrations, 38 tables; adds `email_daily_budgets`; personal `ai_study_pal_v2` migrated cleanly to `b5e9a3d2c4f8`)
 > **Backup & Migration Note:** Personal `ai_study_pal_v2` was backed up with ACL restrictions & SHA-256 checksums (`Downloads\AI_Study_Pal_Database_Backup_20261230_193902`, `37` -> `38` tables, `18` users, `4` study documents intact), rehearsed on disposable PG17, and upgraded cleanly from `a4d8f2c1b9e7` to `b5e9a3d2c4f8`.
+
+## 000. Latest Completed Work (Phase 8O.1–8O.5 — Memory Optimization, INT8 ONNX & 512 MiB Linux Docker)
+
+- **Backend Memory & Lazy-Import Optimization (`embedding_service.py`, `nlp_service.py`, `guest_seed_service.py`, `google_auth_service.py`):**
+  - Lazy-loaded heavyweight imports (`scikit-learn` `~82.7 MB`, `pymupdf` `~24.0 MB`, `numpy` `~12.4 MB`, `google.auth`), cutting cold idle RSS by ~50% (`218.87 MB -> 109.38 MB`).
+  - Configured ONNX Runtime single-thread CPU limits (`intra_op_num_threads=1`, `inter_op_num_threads=1`, `enable_cpu_mem_arena=False`, `enable_mem_pattern=False`, `TOKENIZERS_PARALLELISM=false`), `ONNX_GRAPH_OPT_LEVEL=basic`, `ONNX_EMBEDDING_BATCH_SIZE=8`, and `ONNX_CACHE_MAX_SIZE=256`.
+  - Added `_resolve_model_path()` supporting `ONNX_MODEL_FILENAME` and automatic fallback to `model_quint8_avx2.onnx` (`21.98 MB` INT8 vs `86.22 MB` FP32), reducing isolated Windows peak RSS from `311.73 MB` (FP32) to `229.79 MB` (INT8) and model load from `1867.64 ms` to `138.61 ms`.
+- **Clean-Clone Docker & Gunicorn Config (`backend/Dockerfile`, `.github/workflows/linux-docker-memory-check.yml`, `scripts/linux_docker_stress.py`):**
+  - Configured `MALLOC_ARENA_MAX=2`, `TOKENIZERS_PARALLELISM=false`, Gunicorn `--workers 1 --threads 4 --timeout 120 --max-requests 500 --max-requests-jitter 50`, and pinned Hugging Face `sentence-transformers/all-MiniLM-L6-v2` (`1110a243fdf4706b3f48f1d95db1a4f5529b4d41`) INT8 download with SHA-256 verification.
+  - Verified on Ubuntu Linux Docker (`--memory=512m --memory-swap=512m --cpus=1` + PostgreSQL 17): FP32 (`86.22 MB`) failed at `13 s` in `512 MiB` (passed at `768 MiB`), whereas INT8 (`21.98 MB`) **passed the full 15-minute soak, concurrency, and worker-recycling suite inside `512 MiB`** (GitHub Actions run `52904755417`).
+- **Verification (Phase 8O.4–8O.5):** Phase 8I Academic Suite: **`58 passed` (FP32 `5.58s` & INT8 `5.60s`)**; Backend `pytest -q`: **`279 passed, 11 skipped (521.15s)`**; PG17: **`11 passed (33.09s)`**; ESLint: **`0` errors**; Vitest (`--maxWorkers=2`): **`23/23` (`93/93`, `176.04s`)**; Vite build: **`11.90s`**; Playwright E2E (4 projects): **`89 passed, 3 skipped (19.8m)`**; Redacted Gitleaks: **`0` leaks**.
 
 ## 00. Latest Completed Work (Phase 8N.5–8N.6 — Google Feedback Form Integration & Polish)
 

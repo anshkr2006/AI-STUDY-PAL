@@ -114,7 +114,7 @@ All user-owned entities enforce `user_id == current_user.id` ownership checks an
 | Service | Responsibility |
 |---|---|
 | `pdf_extractor.py`, `document_storage.py` | Page-preserved PDF extraction (PyMuPDF) and private file storage outside web root |
-| `nlp_service.py`, `embedding_service.py` | Chunking, keyword overlap, TF-IDF similarity, optional local ONNX MiniLM embeddings |
+| `nlp_service.py`, `embedding_service.py` | Lazy-loaded chunking, keyword overlap, TF-IDF similarity, and optional ONNX MiniLM embeddings (`model.onnx` FP32 or `model_quint8_avx2.onnx` INT8 with `ORT_ENABLE_BASIC`, `batch=8`, bounded `256`-entry LRU cache) |
 | `evidence_selector.py` | Content-aware passage classification (`explanatory_notes`, `worked_example`, `solved_question`, `unsolved_question`, `syllabus_list`, `metadata`), declarative prose filter, solved-PYQ answer extraction |
 | `topic_matcher.py` | Canonical syllabus topic matching, alias expansion, and punctuation-safe deduplication |
 | `syllabus_analyzer.py` | Unit/topic extraction (preserves terms like `8085`, `Excess-3`, `3NF`) and weighted coverage analysis |

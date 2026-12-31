@@ -4,11 +4,11 @@ Use this card to orient any new AI coding assistant in under 60 seconds without 
 
 ## Where You Are
 - **Repository:** `AI-Study-Pal-V2-glass-v4` (`https://github.com/anshkr2006/AI-STUDY-PAL.git`)
-- **Active Branch:** `main` & `feature/feedback-integration` (synchronized)
-- **Latest Completed Phase:** **Phase 8N.6 — Google Feedback Form Integration & UI Polish** (Sidebar `Give Feedback`, Landing footer `Feedback`, Guest Demo Exit `Share Your Experience`; Vitest `23/23` `93/93`, ESLint `0` errors, build `1.57s`)
+- **Active Branch:** `main` & `feature/hosting-optimization` (synchronized)
+- **Latest Completed Phase:** **Phase 8O.5 — Final ONNX Optimization Review, Clean-Clone INT8 Docker & 512 MiB Verification** (Lazy imports, `ORT_ENABLE_BASIC`, `batch=8`, `cache=256`, pinned INT8 `model_quint8_avx2.onnx` with SHA-256 verification in `backend/Dockerfile`, Gunicorn `--workers 1 --threads 4`, verified on Ubuntu Linux Docker `--memory=512m`)
 - **Next Planned Step:** Configure real operator contact info and review draft `/privacy` and `/terms` before public hosting, and optionally install `.\scripts\cleanup-guests.ps1 -Install` for 30-minute background guest cleanup.
 - **Alembic Head:** `b5e9a3d2c4f8` (22 migrations, 38 tables; personal `ai_study_pal_v2` migrated to `b5e9a3d2c4f8`)
-- **Verified Results:** Backend `pytest -q`: **`279 passed, 11 skipped (76.00s)`**; PG17: **`11 passed (6.83s)`**; ESLint: **`0` errors**; Vitest: **`22/22` (`90/90`, `12.00s`)**; Build: **`924ms`**; Full Playwright E2E (17 specs × 4 projects): **`89 passed, 3 skipped (12.4m)`**.
+- **Verified Results:** Phase 8I Academic Suite: **`58 passed` (FP32 `5.58s` & INT8 `5.60s`)**; Backend `pytest -q`: **`279 passed, 11 skipped (521.15s)`**; PG17: **`11 passed (33.09s)`**; ESLint: **`0` errors**; Vitest (`--maxWorkers=2`): **`23/23` (`93/93`, `176.04s`)**; Build: **`11.90s`**; Full Playwright E2E (17 specs × 4 projects): **`89 passed, 3 skipped (19.8m)`**.
 
 ## Must Preserve
 - Personal `ai_study_pal_v2` PostgreSQL database, private PDFs, and `.env` (never read/print/commit secrets).

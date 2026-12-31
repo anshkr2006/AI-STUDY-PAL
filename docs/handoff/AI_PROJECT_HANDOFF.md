@@ -1,10 +1,10 @@
 # AI Study Pal — Consolidated Project Handoff
 
 > **Purpose:** Portable, self-contained technical handoff so any new AI coding assistant or developer can understand and continue **AI Study Pal** immediately without prior chat history.  
-> **Last Updated:** 2026-12-30  
+> **Last Updated:** 2026-12-31  
 > **Repository:** `https://github.com/anshkr2006/AI-STUDY-PAL`  
-> **Active Local Branch:** `feature/email-delivery-hardening` (synchronized with `main`)  
-> **Latest Pushed Branch:** `main` & `feature/email-delivery-hardening`  
+> **Active Local Branch:** `main` & `feature/hosting-optimization` (synchronized)  
+> **Latest Pushed Branch:** `main` & `feature/hosting-optimization`  
 > **Current Alembic Head:** `b5e9a3d2c4f8` (22 migrations total, 38 tables; verified on SQLite, disposable PostgreSQL 17, and personal `ai_study_pal_v2`)
 
 ---

@@ -97,3 +97,12 @@ Invoke-RestMethod http://127.0.0.1:5000/api/health/db
 ```powershell
 docker compose up --build
 ```
+
+### ONNX MiniLM Embeddings (FP32 Local vs. INT8 512 MiB Containers)
+- **Clean-clone Docker build (`backend/Dockerfile`):** Automatically downloads `onnx/model_quint8_avx2.onnx` (`21.98 MB`), `tokenizer.json`, and `config.json` from `sentence-transformers/all-MiniLM-L6-v2` (pinned HF commit `1110a243fdf4706b3f48f1d95db1a4f5529b4d41` with SHA-256 verification) into `/app/instance/models/all-MiniLM-L6-v2`.
+- **Runtime configuration (`backend/.env`):**
+  - `ENABLE_LOCAL_EMBEDDINGS=true` (or `false` for TF-IDF fallback).
+  - `ONNX_MODEL_FILENAME=model_quint8_avx2.onnx` (defaults to `model.onnx` if present locally, and automatically falls back to `model_quint8_avx2.onnx` when `model.onnx` is absent).
+  - `ONNX_GRAPH_OPT_LEVEL=basic` (`ORT_ENABLE_BASIC`), `ONNX_EMBEDDING_BATCH_SIZE=8`, `ONNX_CACHE_MAX_SIZE=256`.
+  - Gunicorn production defaults (`backend/Dockerfile`): `--workers 1 --threads 4 --max-requests 500 --max-requests-jitter 50`, `MALLOC_ARENA_MAX=2`, `TOKENIZERS_PARALLELISM=false`.
+- **Rollback:** To revert to FP32 `model.onnx` (`86.22 MB`), keep `model.onnx` in `backend/instance/models/all-MiniLM-L6-v2/onnx/` (or set `ONNX_MODEL_FILENAME=model.onnx` and `ONNX_GRAPH_OPT_LEVEL=all`); to disable ONNX entirely, set `ENABLE_LOCAL_EMBEDDINGS=false`.

@@ -73,11 +73,16 @@ Never run `test_postgres_integration.py` against the personal `ai_study_pal_v2` 
 
 ```powershell
 Push-Location frontend
-npm run lint      # ESLint (0 errors required)
-npm test          # Vitest (unit tests)
-npm run build     # Vite production build
+npm run lint                       # ESLint (0 errors required)
+npx vitest run --maxWorkers=2      # Use --maxWorkers=2 on Windows to avoid parallel jsdom timeouts
+npm run build                      # Vite production build
 Pop-Location
 ```
+
+### Linux Docker 512 MiB Verification (GitHub Actions)
+- Workflow: [`.github/workflows/linux-docker-memory-check.yml`](../../.github/workflows/linux-docker-memory-check.yml)
+- Stress harness: [`scripts/linux_docker_stress.py`](../../scripts/linux_docker_stress.py)
+- Verifies `--memory=512m --memory-swap=512m --cpus=1` with PostgreSQL 17, Gunicorn (`--workers 1 --threads 4`), INT8 ONNX (`model_quint8_avx2.onnx`), and TF-IDF fallback comparison.
 
 ## 6. Playwright E2E Workflows
 

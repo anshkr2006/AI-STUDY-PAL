@@ -223,7 +223,9 @@ npm run dev
 | `backend/.env` | `GOOGLE_CLIENT_ID` | Google OAuth Web Client ID (public ID, no client secret) | `your-client-id.apps.googleusercontent.com` |
 | `backend/.env` | `GEMINI_API_KEY` | Optional Gemini API key (opt-in only) | `your-gemini-api-key` |
 | `backend/.env` | `AI_PROVIDER` | Optional AI provider identifier | `gemini` |
-| `backend/.env` | `ENABLE_LOCAL_EMBEDDINGS` | Enable local ONNX MiniLM embeddings | `false` |
+| `backend/.env` | `ENABLE_LOCAL_EMBEDDINGS` | Enable local ONNX MiniLM embeddings (`model.onnx` FP32 or `model_quint8_avx2.onnx` INT8) | `false` |
+| `backend/.env` | `ONNX_MODEL_FILENAME` | Optional ONNX weights filename (`model.onnx` FP32 or `model_quint8_avx2.onnx` INT8; auto-falls back to INT8 if `model.onnx` is absent) | `model.onnx` |
+| `backend/.env` | `ONNX_GRAPH_OPT_LEVEL` | ONNX Runtime graph optimization (`basic` recommended for low-RAM containers) | `basic` |
 | `frontend/.env*` | `VITE_API_BASE_URL` | Optional API origin (empty uses Vite proxy) | `""` |
 | `frontend/.env*` | `VITE_LANDING_V2_ENABLED` | Enable GSAP cinematic landing intro | `false` |
 | `frontend/.env*` | `VITE_GOOGLE_AUTH_ENABLED` | Show official Continue with Google button | `false` |
