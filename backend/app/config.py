@@ -57,6 +57,20 @@ class Config:
     # PostgreSQL connection URI (Phase 2+)
     SQLALCHEMY_DATABASE_URI = _normalize_database_url(os.getenv("DATABASE_URL", ""))
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    SQLALCHEMY_ENGINE_OPTIONS = (
+        {"pool_pre_ping": True, "pool_recycle": 300}
+        if SQLALCHEMY_DATABASE_URI.startswith("postgresql")
+        else {}
+    )
+
+    # Reverse-proxy & single-domain SPA serving (Phase 8O.7)
+    TRUST_PROXY_HEADERS = (
+        os.getenv("TRUST_PROXY_HEADERS", "true" if FLASK_ENV == "production" else "false")
+        .strip()
+        .lower()
+        == "true"
+    )
+    FRONTEND_DIST_DIR = os.getenv("FRONTEND_DIST_DIR", "").strip()
 
     # Session & cookie security
     SESSION_COOKIE_HTTPONLY = True
@@ -144,3 +158,15 @@ class Config:
     # Google Identity Services configuration (Phase 8H.3)
     GOOGLE_AUTH_ENABLED = os.getenv("GOOGLE_AUTH_ENABLED", "false").lower() == "true"
     GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "").strip()
+
+    # Cloud/local file storage configuration (Phase 8O.6)
+    STORAGE_BACKEND = os.getenv("STORAGE_BACKEND", "local").strip().lower() or "local"
+    S3_ENDPOINT_URL = os.getenv("S3_ENDPOINT_URL", "").strip()
+    S3_BUCKET_NAME = os.getenv("S3_BUCKET_NAME", "").strip()
+    S3_REGION = os.getenv("S3_REGION", "us-east-1").strip() or "us-east-1"
+    S3_ACCESS_KEY_ID = os.getenv("S3_ACCESS_KEY_ID", "").strip()
+    S3_SECRET_ACCESS_KEY = os.getenv("S3_SECRET_ACCESS_KEY", "").strip()
+    S3_ADDRESSING_STYLE = os.getenv("S3_ADDRESSING_STYLE", "auto").strip().lower() or "auto"
+    S3_DELETE_ALL_VERSIONS = os.getenv("S3_DELETE_ALL_VERSIONS", "false").lower() == "true"
+    MAX_USER_STORAGE_BYTES = int(os.getenv("MAX_USER_STORAGE_BYTES", str(50 * 1024 * 1024)))
+    GUEST_MAX_STORAGE_BYTES = int(os.getenv("GUEST_MAX_STORAGE_BYTES", str(15 * 1024 * 1024)))

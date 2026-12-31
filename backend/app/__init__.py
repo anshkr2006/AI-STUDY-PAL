@@ -1,9 +1,12 @@
 """Flask application factory and extension initialization."""
 
+import os
 from urllib.parse import urlparse
-from flask import Flask, jsonify
+from flask import Flask, jsonify, send_from_directory
 from flask_cors import CORS
 from flask_wtf.csrf import CSRFError
+from werkzeug.middleware.proxy_fix import ProxyFix
+from werkzeug.utils import safe_join
 
 from app.config import Config, WEAK_OTP_HMAC_SECRETS, WEAK_SECRET_KEYS, parse_cors_origins
 from app.extensions import csrf, db, limiter, login_manager, migrate
@@ -127,6 +130,9 @@ def create_app(config_class: type[Config] = Config) -> Flask:
     app = Flask(__name__)
     app.config.from_object(config_class)
     _validate_security_config(app)
+
+    if app.config.get("TRUST_PROXY_HEADERS"):
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
     # Enable CORS with credentials for session-based authentication
     CORS(
@@ -269,5 +275,20 @@ def create_app(config_class: type[Config] = Config) -> Flask:
 
         cleaned = cleanup_expired_guests(limit=200)
         print(f"Cleaned up {cleaned} expired guest demo session(s).")
+
+    frontend_dist = str(app.config.get("FRONTEND_DIST_DIR") or "").strip()
+    if frontend_dist and os.path.isfile(os.path.join(frontend_dist, "index.html")):
+        abs_dist = os.path.abspath(frontend_dist)
+
+        @app.route("/", defaults={"path": ""}, methods=["GET", "HEAD"])
+        @app.route("/<path:path>", methods=["GET", "HEAD"])
+        def serve_spa(path: str):
+            if path == "api" or path.startswith("api/"):
+                return jsonify({"error": "Not found."}), 404
+            if path:
+                candidate = safe_join(abs_dist, path)
+                if candidate and os.path.isfile(candidate):
+                    return send_from_directory(abs_dist, path)
+            return send_from_directory(abs_dist, "index.html")
 
     return app
