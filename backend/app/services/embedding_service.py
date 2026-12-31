@@ -25,8 +25,20 @@ DEFAULT_MODEL_DIR = (
     Path(__file__).resolve().parents[2] / "instance" / "models" / "all-MiniLM-L6-v2"
 )
 MAX_SEQ_LEN = 256
-MAX_CACHE_SIZE = max(64, int(os.getenv("ONNX_CACHE_MAX_SIZE", "512")))
-DEFAULT_BATCH_SIZE = max(1, int(os.getenv("ONNX_EMBEDDING_BATCH_SIZE", "32")))
+MAX_CACHE_SIZE = max(64, int(os.getenv("ONNX_CACHE_MAX_SIZE", "256")))
+DEFAULT_BATCH_SIZE = max(1, int(os.getenv("ONNX_EMBEDDING_BATCH_SIZE", "8")))
+
+
+def _resolve_model_path(model_dir: Path) -> Path:
+    """Resolve ONNX model path, supporting explicit filename or quantized fallback."""
+    explicit = os.getenv("ONNX_MODEL_FILENAME", "").strip()
+    if explicit:
+        return model_dir / "onnx" / explicit
+    default_path = model_dir / "onnx" / "model.onnx"
+    if default_path.is_file():
+        return default_path
+    quant_path = model_dir / "onnx" / "model_quint8_avx2.onnx"
+    return quant_path if quant_path.is_file() else default_path
 
 
 class _OnnxMiniLMEmbedder:
@@ -34,7 +46,7 @@ class _OnnxMiniLMEmbedder:
 
     def __init__(self, model_dir: Path) -> None:
         self.model_dir = model_dir
-        self._model_path = model_dir / "onnx" / "model.onnx"
+        self._model_path = _resolve_model_path(model_dir)
         self._tokenizer_path = model_dir / "tokenizer.json"
         self._session = None
         self._tokenizer = None
@@ -79,6 +91,15 @@ class _OnnxMiniLMEmbedder:
                 sess_opts.inter_op_num_threads = max(1, int(os.getenv("ONNX_INTER_OP_THREADS", "1")))
                 sess_opts.enable_cpu_mem_arena = os.getenv("ONNX_CPU_MEM_ARENA", "false").lower() == "true"
                 sess_opts.enable_mem_pattern = False
+                opt_level = os.getenv("ONNX_GRAPH_OPT_LEVEL", "basic").strip().lower()
+                opt_map = {
+                    "disable": ort.GraphOptimizationLevel.ORT_DISABLE_ALL,
+                    "basic": ort.GraphOptimizationLevel.ORT_ENABLE_BASIC,
+                    "extended": ort.GraphOptimizationLevel.ORT_ENABLE_EXTENDED,
+                    "all": ort.GraphOptimizationLevel.ORT_ENABLE_ALL,
+                }
+                if opt_level in opt_map:
+                    sess_opts.graph_optimization_level = opt_map[opt_level]
                 try:
                     sess_opts.add_session_config_entry("session.intra_op.allow_spinning", "0")
                 except Exception:
@@ -247,7 +268,7 @@ def get_embedding_runtime_info() -> dict[str, object]:
     """Return active embedding backend metadata and cache statistics."""
     embedder = get_onnx_embedder()
     model_dir = get_model_dir()
-    model_file = model_dir / "onnx" / "model.onnx"
+    model_file = _resolve_model_path(model_dir)
     return {
         "model_id": "sentence-transformers/all-MiniLM-L6-v2",
         "backend": "onnx_cpu" if embedder is not None else "fallback_tfidf_char_ngram_alias",

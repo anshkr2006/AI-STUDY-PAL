@@ -35,14 +35,14 @@ jobs:
       - name: Install stress harness dependencies on runner
         run: python -m pip install --no-cache-dir requests pymupdf==2.2 huggingface_hub==2.8.0
 
-      - name: Download all-MiniLM-L6-v2 ONNX weights to ephemeral runner cache
+      - name: Download all-MiniLM-L6-v2 INT8 ONNX weights to ephemeral runner cache
         run: |
           python -c "
           from pathlib import Path
           from huggingface_hub import hf_hub_download
           target = Path('/tmp/onnx-model')
           (target / 'onnx').mkdir(parents=True, exist_ok=True)
-          for fname in ('onnx/model.onnx', 'tokenizer.json', 'config.json'):
+          for fname in ('onnx/model_quint8_avx2.onnx', 'tokenizer.json', 'config.json'):
               hf_hub_download(repo_id='sentence-transformers/all-MiniLM-L6-v2', filename=fname, local_dir=str(target))
           print('Model downloaded:', list(target.rglob('*')))
           "
@@ -96,6 +96,8 @@ jobs:
             -e GOOGLE_AUTH_ENABLED=false \
             -e ENABLE_LOCAL_EMBEDDINGS=true \
             -e EMBEDDING_MODEL_DIR=/app/instance/models/all-MiniLM-L6-v2 \
+            -e ONNX_MODEL_FILENAME=model_quint8_avx2.onnx \
+            -e ONNX_GRAPH_OPT_LEVEL=basic \
             ai-study-pal-backend:phase8o3
           python scripts/linux_docker_stress.py \
             --mode onnx \
@@ -128,6 +130,8 @@ jobs:
             -e GOOGLE_AUTH_ENABLED=false \
             -e ENABLE_LOCAL_EMBEDDINGS=true \
             -e EMBEDDING_MODEL_DIR=/app/instance/models/all-MiniLM-L6-v2 \
+            -e ONNX_MODEL_FILENAME=model_quint8_avx2.onnx \
+            -e ONNX_GRAPH_OPT_LEVEL=basic \
             ai-study-pal-backend:phase8o3
           python scripts/linux_docker_stress.py \
             --mode onnx \
@@ -166,16 +170,16 @@ jobs:
             --out /tmp/linux-bench-results/tfidf_512m.json
           docker rm -f asp-backend-tfidf
 
-      - name: Summarize Linux 512 MiB results in workflow log
+      - name: Summarize Linux 512 MiB results in workflow log and step summary
         if: always()
         run: |
           python -c "
           import json
           from pathlib import Path
+          lines = ['## Phase 8O.4 Linux Docker Memory Results\n']
           for p in sorted(Path('/tmp/linux-bench-results').glob('*.json')):
               d = json.loads(p.read_text())
-              print('===', p.name, '===')
-              print(json.dumps({
+              summary = {
                   'mode': d['mode'],
                   'startup_ms': d['startup_ms'],
                   'embedding_runtime': d['embedding_runtime'],
@@ -185,7 +189,13 @@ jobs:
                   'concurrency': d['concurrency'],
                   'soak_summary': {k: v for k, v in (d.get('soak') or {}).items() if k != 'samples'},
                   'final_metrics': d['final_metrics'],
-              }, indent=2))
+              }
+              print('===', p.name, '===')
+              print(json.dumps(summary, indent=2))
+              lines.append(f'### {p.name}\n\`\`\`json\n{json.dumps(summary, indent=2)}\n\`\`\`\n')
+          summary_path = Path('${{ github.step_summary }}')
+          if str(summary_path):
+              summary_path.write_text('\n'.join(lines), encoding='utf-8')
           "
 
       - name: Cleanup ephemeral PostgreSQL and network

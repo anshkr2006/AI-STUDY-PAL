@@ -100,13 +100,14 @@ def _docker_metrics(container_name: str) -> dict:
         metrics["docker_mem_pct"] = parts[1] if len(parts) > 1 else ""
         metrics["docker_cpu_pct"] = parts[2] if len(parts) > 2 else ""
 
-    # Read cgroup v2 memory.current, memory.peak, memory.events directly inside container
+    # Read cgroup v2 memory.current, memory.peak, memory.events, memory.stat (anon vs file)
     cg = subprocess.run(
         [
             "docker", "exec", container_name, "sh", "-c",
             "cat /sys/fs/cgroup/memory.current 2>/dev/null || cat /sys/fs/cgroup/memory/memory.usage_in_bytes 2>/dev/null; echo '---'; "
             "cat /sys/fs/cgroup/memory.peak 2>/dev/null || cat /sys/fs/cgroup/memory/memory.max_usage_in_bytes 2>/dev/null; echo '---'; "
-            "cat /sys/fs/cgroup/memory.events 2>/dev/null || true",
+            "cat /sys/fs/cgroup/memory.events 2>/dev/null || true; echo '---'; "
+            "grep -E '^(anon|file) ' /sys/fs/cgroup/memory.stat 2>/dev/null || true",
         ],
         capture_output=True,
         text=True,
@@ -126,6 +127,11 @@ def _docker_metrics(container_name: str) -> dict:
                 if line.startswith("oom"):
                     k, v = line.split()[:2]
                     metrics[f"cgroup_{k}"] = int(v)
+        if len(sections) > 3:
+            for line in sections[3].splitlines():
+                parts = line.split()
+                if len(parts) == 2 and parts[0] in ("anon", "file"):
+                    metrics[f"cgroup_{parts[0]}_mb"] = round(int(parts[1]) / (1024 * 1024), 2)
     return metrics
 
 
