@@ -179,6 +179,11 @@ export function MockExamsSection() {
   }, []);
 
   useEffect(() => {
+    setPreview(null);
+    setConfirmAdjusted(false);
+  }, [subjectId, mode, difficulty, mcqCount, shortCount, longCount]);
+
+  useEffect(() => {
     if (!subjectId) {
       setPatternEvidence(null);
       return;
@@ -318,7 +323,21 @@ export function MockExamsSection() {
       setConfirmAdjusted(false);
       applyDetail(res);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not start mock exam.");
+      const msg = err instanceof Error ? err.message : "Could not start mock exam.";
+      if (msg.startsWith("SHORTFALL:")) {
+        try {
+          const pRes = await previewMockExam(buildPayload());
+          setPreview(pRes.preview);
+          setConfirmAdjusted(false);
+          setNotice(
+            `Only ${pRes.preview.available.total} of ${pRes.preview.requested.total} requested grounded questions are available. Review the breakdown below and confirm to start the adjusted exam.`
+          );
+          return;
+        } catch {
+          // Fall back to showing the original validation message
+        }
+      }
+      setError(msg);
     } finally {
       setBusy(false);
     }
