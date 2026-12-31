@@ -437,6 +437,15 @@ export function DashboardPage() {
             <>
               <GuestModeBanner
                 guestStatus={guestStatus}
+                workspaceMode={guestWorkspaceMode}
+                onSwitchWorkspace={(mode) => {
+                  setWorkspaceAndPersist(mode, true);
+                  if (mode === "personal" && !isMaterialsRoute && !isPyqRoute) {
+                    navigate("/dashboard/materials");
+                  } else if (mode === "sample" && (isMaterialsRoute || isPyqRoute)) {
+                    navigate("/dashboard");
+                  }
+                }}
                 onCreateAccount={async () => {
                   navigate("/signup", { replace: true });
                   await exitGuestDemo();
@@ -460,21 +469,12 @@ export function DashboardPage() {
               />
               <GuestWorkspaceCard
                 dismissed={guestCardDismissed}
-                workspaceMode={guestWorkspaceMode}
                 onContinueExploring={() => {
                   setWorkspaceAndPersist("sample", true);
                 }}
                 onUploadMaterials={() => {
                   setWorkspaceAndPersist("personal", true);
                   navigate("/dashboard/materials");
-                }}
-                onSwitchWorkspace={(mode) => {
-                  setWorkspaceAndPersist(mode, true);
-                  if (mode === "personal" && !isMaterialsRoute && !isPyqRoute) {
-                    navigate("/dashboard/materials");
-                  } else if (mode === "sample" && (isMaterialsRoute || isPyqRoute)) {
-                    navigate("/dashboard");
-                  }
                 }}
               />
             </>

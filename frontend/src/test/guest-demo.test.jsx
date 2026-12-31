@@ -37,32 +37,37 @@ describe("Phase 8J — EntrySelectionModal & GuestModeBanner", () => {
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
   });
 
-  it("renders GuestModeBanner quotas and warns before discarding temporary progress", async () => {
+  it("renders GuestModeBanner sample and personal workspace states, switches modes, and warns before discarding", async () => {
     const onCreateAccount = vi.fn().mockResolvedValue(undefined);
     const onExitDemo = vi.fn().mockResolvedValue(undefined);
+    const onSwitchWorkspace = vi.fn();
 
-    render(
+    const guestStatus = {
+      is_guest: true,
+      expires_at: new Date(Date.now() + 3000_000).toISOString(),
+      remaining_seconds: 3000,
+      limits: {
+        quiz_attempts_max: 3,
+        mock_exam_attempts_max: 1,
+        viva_sessions_max: 1,
+        extra_uploads_max: 3,
+        gemini_requests_max: 3,
+      },
+      usage: {
+        quiz_attempts_used: 1,
+        mock_exam_attempts_used: 0,
+        viva_sessions_used: 1,
+        extra_uploads_used: 0,
+        gemini_requests_used: 2,
+      },
+    };
+
+    const { rerender } = render(
       <MemoryRouter>
         <GuestModeBanner
-          guestStatus={{
-            is_guest: true,
-            expires_at: new Date(Date.now() + 3000_000).toISOString(),
-            remaining_seconds: 3000,
-            limits: {
-              quiz_attempts_max: 3,
-              mock_exam_attempts_max: 1,
-              viva_sessions_max: 1,
-              extra_uploads_max: 1,
-              gemini_requests_max: 3,
-            },
-            usage: {
-              quiz_attempts_used: 1,
-              mock_exam_attempts_used: 0,
-              viva_sessions_used: 1,
-              extra_uploads_used: 0,
-              gemini_requests_used: 2,
-            },
-          }}
+          guestStatus={guestStatus}
+          workspaceMode="sample"
+          onSwitchWorkspace={onSwitchWorkspace}
           onCreateAccount={onCreateAccount}
           onLogIn={vi.fn()}
           onExitDemo={onExitDemo}
@@ -70,9 +75,46 @@ describe("Phase 8J — EntrySelectionModal & GuestModeBanner", () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByTestId("guest-mode-banner")).toBeVisible();
+    const banner = screen.getByTestId("guest-mode-banner");
+    expect(banner).toBeVisible();
+    expect(banner).toHaveAttribute("data-workspace-mode", "sample");
+    expect(screen.getByText("PRELOADED SAMPLE DATA")).toBeVisible();
+    expect(screen.getByText("You're exploring Guest Demo")).toBeVisible();
+    expect(
+      screen.getByText(
+        "Sample subjects, study materials and academic progress are preloaded so you can explore AI Study Pal instantly."
+      )
+    ).toBeVisible();
     expect(screen.getByText("1/3")).toBeVisible();
     expect(screen.getByText("2/3")).toBeVisible();
+
+    fireEvent.click(screen.getByTestId("guest-workspace-switch-btn"));
+    expect(onSwitchWorkspace).toHaveBeenCalledWith("personal");
+
+    rerender(
+      <MemoryRouter>
+        <GuestModeBanner
+          guestStatus={guestStatus}
+          workspaceMode="personal"
+          onSwitchWorkspace={onSwitchWorkspace}
+          onCreateAccount={onCreateAccount}
+          onLogIn={vi.fn()}
+          onExitDemo={onExitDemo}
+        />
+      </MemoryRouter>
+    );
+
+    expect(banner).toHaveAttribute("data-workspace-mode", "personal");
+    expect(screen.getByText("PERSONAL DEMO WORKSPACE")).toBeVisible();
+    expect(screen.getByText("You're using your own materials")).toBeVisible();
+    expect(
+      screen.getByText(
+        "Your uploads and progress are temporary. Save important work before your guest session ends."
+      )
+    ).toBeVisible();
+
+    fireEvent.click(screen.getByTestId("guest-workspace-switch-btn"));
+    expect(onSwitchWorkspace).toHaveBeenCalledWith("sample");
 
     fireEvent.click(screen.getByRole("button", { name: /Create Free Account/i }));
     expect(screen.getByText(/not transferred/i)).toBeVisible();
@@ -84,18 +126,15 @@ describe("Phase 8J — EntrySelectionModal & GuestModeBanner", () => {
     await waitFor(() => expect(onExitDemo).toHaveBeenCalledTimes(1));
   });
 
-  it("renders GuestWorkspaceCard and compact switcher after dismissal", () => {
+  it("renders GuestWorkspaceCard and avoids duplicate switcher after dismissal", () => {
     const onContinue = vi.fn();
     const onUpload = vi.fn();
-    const onSwitch = vi.fn();
 
     const { rerender } = render(
       <GuestWorkspaceCard
         dismissed={false}
-        workspaceMode="sample"
         onContinueExploring={onContinue}
         onUploadMaterials={onUpload}
-        onSwitchWorkspace={onSwitch}
       />
     );
 
@@ -112,16 +151,12 @@ describe("Phase 8J — EntrySelectionModal & GuestModeBanner", () => {
     rerender(
       <GuestWorkspaceCard
         dismissed
-        workspaceMode="sample"
         onContinueExploring={onContinue}
         onUploadMaterials={onUpload}
-        onSwitchWorkspace={onSwitch}
       />
     );
 
     expect(screen.queryByTestId("guest-workspace-card")).not.toBeInTheDocument();
-    expect(screen.getByTestId("guest-workspace-switcher")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Try Your Own Materials/i }));
-    expect(onSwitch).toHaveBeenCalledWith("personal");
+    expect(screen.queryByTestId("guest-workspace-switcher")).not.toBeInTheDocument();
   });
 });

@@ -1,4 +1,4 @@
-import { Clock, LogOut, Sparkles, UserPlus } from "lucide-react";
+import { ArrowRight, Clock, FolderUp, LogOut, Sparkles, UserPlus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { BlueprintButton, BlueprintPanel } from "../blueprint/BlueprintPrimitives";
 
@@ -11,6 +11,8 @@ function formatRemaining(seconds) {
 
 export function GuestModeBanner({
   guestStatus,
+  workspaceMode = "sample",
+  onSwitchWorkspace,
   onCreateAccount,
   onLogIn,
   onExitDemo,
@@ -55,28 +57,85 @@ export function GuestModeBanner({
     }
   };
 
+  const isPersonal = workspaceMode === "personal";
+
   return (
     <>
       <div
         data-testid="guest-mode-banner"
-        className="mb-4 rounded-2xl border border-[#073DF3]/30 bg-[#073DF3]/[0.06] px-4 py-3 text-xs"
+        data-workspace-mode={isPersonal ? "personal" : "sample"}
+        className={`mb-4 rounded-2xl border px-4 py-3.5 text-xs transition-colors ${
+          isPersonal
+            ? "border-teal-500/35 bg-gradient-to-r from-teal-500/[0.08] via-emerald-500/[0.05] to-cyan-500/[0.07]"
+            : "border-indigo-500/30 bg-gradient-to-r from-[#073DF3]/[0.08] via-indigo-500/[0.06] to-violet-500/[0.08]"
+        }`}
       >
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2.5 min-w-0">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#073DF3] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-white">
-              <Sparkles className="h-3 w-3" aria-hidden="true" />
-              Guest Demo
-            </span>
-            <span className="inline-flex items-center gap-1 font-mono font-semibold text-text-primary">
-              <Clock className="h-3.5 w-3.5 text-accent-text" aria-hidden="true" />
-              {formatRemaining(remaining)} left
-            </span>
-            <span className="text-text-muted">
-              Sample courses loaded · Temporary progress resets when demo ends.
-            </span>
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+          <div className="min-w-0 flex-1 space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                style={{ color: "#FFFFFF" }}
+                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider shadow-sm ${
+                  isPersonal
+                    ? "bg-[#0F766E]"
+                    : "bg-gradient-to-r from-[#073DF3] to-violet-600"
+                }`}
+              >
+                {isPersonal ? (
+                  <FolderUp className="h-3 w-3 shrink-0" aria-hidden="true" />
+                ) : (
+                  <Sparkles className="h-3 w-3 shrink-0" aria-hidden="true" />
+                )}
+                {isPersonal ? "PERSONAL DEMO WORKSPACE" : "PRELOADED SAMPLE DATA"}
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full border border-border-token bg-[var(--glass-bg-subtle)] px-2 py-0.5 font-mono text-[11px] font-semibold text-text-primary">
+                <Clock
+                  className={`h-3 w-3 shrink-0 ${
+                    isPersonal ? "text-teal-600 dark:text-teal-400" : "text-accent-text"
+                  }`}
+                  aria-hidden="true"
+                />
+                {formatRemaining(remaining)} left
+              </span>
+            </div>
+
+            <div className="flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:items-baseline sm:gap-x-2.5">
+              <h2 className="font-display text-sm font-bold text-text-primary">
+                {isPersonal
+                  ? "You're using your own materials"
+                  : "You're exploring Guest Demo"}
+              </h2>
+              <p className="text-xs leading-relaxed text-text-muted">
+                {isPersonal
+                  ? "Your uploads and progress are temporary. Save important work before your guest session ends."
+                  : "Sample subjects, study materials and academic progress are preloaded so you can explore AI Study Pal instantly."}
+              </p>
+            </div>
+
+            {onSwitchWorkspace && (
+              <div className="pt-0.5">
+                <button
+                  type="button"
+                  data-testid="guest-workspace-switch-btn"
+                  onClick={() => onSwitchWorkspace(isPersonal ? "sample" : "personal")}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition cursor-pointer ${
+                    isPersonal
+                      ? "border-teal-500/35 bg-teal-500/10 text-teal-800 hover:bg-teal-500/20 dark:text-teal-200"
+                      : "border-indigo-500/35 bg-indigo-500/10 text-indigo-800 hover:bg-indigo-500/20 dark:text-indigo-200"
+                  }`}
+                >
+                  <span>
+                    {isPersonal
+                      ? "Explore Sample Workspace"
+                      : "Try Your Own Materials"}
+                  </span>
+                  <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                </button>
+              </div>
+            )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <BlueprintButton
               variant="secondary"
               size="sm"

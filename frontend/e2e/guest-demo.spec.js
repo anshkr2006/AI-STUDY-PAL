@@ -288,6 +288,9 @@ test("Guest Demo Launch Overlay: slow server, no popup flash, duplicate click pr
   expect(startCalls).toBe(1);
 
   const banner = page.getByTestId("guest-mode-banner");
+  await expect(banner).toHaveAttribute("data-workspace-mode", "sample");
+  await expect(banner).toContainText("PRELOADED SAMPLE DATA");
+  await expect(banner).toContainText("You're exploring Guest Demo");
   await expect(banner).toContainText("PYQ Analyses: 0/3");
   await expect(banner).toContainText("Personal PDFs: 0/3");
 
@@ -302,20 +305,31 @@ test("Guest Demo Launch Overlay: slow server, no popup flash, duplicate click pr
     });
   }
 
-  // Continue Exploring dismisses the card and persists across refresh, leaving compact switcher
+  // Continue Exploring dismisses the card and persists across refresh without duplicate switcher
   await workspaceCard.getByRole("button", { name: /Continue Exploring/i }).click();
   await expect(workspaceCard).toBeHidden();
-  await expect(page.getByTestId("guest-workspace-switcher")).toBeVisible();
+  await expect(page.getByTestId("guest-workspace-switcher")).toHaveCount(0);
   await page.reload();
   await expect(page.getByTestId("guest-workspace-card")).toHaveCount(0);
-  await expect(page.getByTestId("guest-workspace-switcher")).toBeVisible();
+  await expect(banner).toHaveAttribute("data-workspace-mode", "sample");
 
-  // Switching to Personal Materials navigates to Study Materials without changing quotas
-  await page.getByTestId("guest-workspace-switcher").getByRole("button", { name: /Try Your Own Materials/i }).click();
+  // Switching to Personal Materials via GuestModeBanner navigates to Study Materials without changing quotas
+  await banner.getByTestId("guest-workspace-switch-btn").click();
   await expect(page).toHaveURL(/\/dashboard\/materials/);
-  await expect(page.getByTestId("guest-mode-banner")).toContainText("PYQ Analyses: 0/3");
-  await page.getByTestId("guest-workspace-switcher").getByRole("button", { name: /Sample Workspace/i }).click();
+  await expect(banner).toHaveAttribute("data-workspace-mode", "personal");
+  await expect(banner).toContainText("PERSONAL DEMO WORKSPACE");
+  await expect(banner).toContainText("You're using your own materials");
+  await expect(banner).toContainText("PYQ Analyses: 0/3");
+
+  // Refresh in personal workspace persists personal state and quotas
+  await page.reload();
+  await expect(banner).toHaveAttribute("data-workspace-mode", "personal");
+  await expect(banner).toContainText("PERSONAL DEMO WORKSPACE");
+  await expect(banner).toContainText("PYQ Analyses: 0/3");
+
+  await banner.getByTestId("guest-workspace-switch-btn").click();
   await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(banner).toHaveAttribute("data-workspace-mode", "sample");
 
   // Direct PYQ Analyzer upload & independent analysis without notes/syllabus
   await page.goto("/dashboard/pyq");
@@ -336,4 +350,56 @@ test("Guest Demo Launch Overlay: slow server, no popup flash, duplicate click pr
   await expect(banner).toContainText("Personal PDFs: 1/3");
 
   await context.close();
+});
+
+test("Phase 8O.16 — GuestModeBanner sample & personal states across desktop/mobile dark/light", async ({
+  page,
+}, testInfo) => {
+  const theme = testInfo.project.metadata?.theme || "dark";
+  await page.addInitScript((t) => {
+    window.sessionStorage.setItem("ai-study-pal-blueprint-intro-seen", "1");
+    window.sessionStorage.setItem("ai-study-pal-landing-v2-intro-seen", "1");
+    window.localStorage.setItem("ai-study-pal-theme", t);
+  }, theme);
+
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  const mobileMenuBtn = page.getByRole("button", { name: /Toggle navigation menu/i });
+  if (await mobileMenuBtn.isVisible()) {
+    await mobileMenuBtn.click();
+  }
+  await page.getByRole("button", { name: /Try Demo/i }).first().click();
+  await page.getByRole("dialog").getByRole("button", { name: /Try the demo/i }).click();
+  await expect(page).toHaveURL(/\/dashboard/, { timeout: 15000 });
+
+  const banner = page.getByTestId("guest-mode-banner");
+  await expect(banner).toBeVisible({ timeout: 15000 });
+  await expect(banner).toHaveAttribute("data-workspace-mode", "sample");
+  await expect(banner).toContainText("PRELOADED SAMPLE DATA");
+  await expect(banner).toContainText("You're exploring Guest Demo");
+
+  const shotDir = process.env.GUEST_BANNER_SHOT_DIR;
+  if (shotDir) {
+    await banner.screenshot({
+      path: `${shotDir}/banner-sample-${testInfo.project.name}.png`,
+    });
+  }
+
+  await banner.getByTestId("guest-workspace-switch-btn").click();
+  await expect(page).toHaveURL(/\/dashboard\/materials/);
+  await expect(banner).toHaveAttribute("data-workspace-mode", "personal");
+  await expect(banner).toContainText("PERSONAL DEMO WORKSPACE");
+  await expect(banner).toContainText("You're using your own materials");
+
+  if (shotDir) {
+    await banner.screenshot({
+      path: `${shotDir}/banner-personal-${testInfo.project.name}.png`,
+    });
+  }
+
+  await page.reload();
+  await expect(banner).toHaveAttribute("data-workspace-mode", "personal");
+  await expect(banner).toContainText("PERSONAL DEMO WORKSPACE");
+  await expect(banner).toContainText("PYQ Analyses: 0/3");
+  await expect(banner).toContainText("Personal PDFs: 0/3");
 });
