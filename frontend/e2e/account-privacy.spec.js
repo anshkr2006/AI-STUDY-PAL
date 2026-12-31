@@ -4,16 +4,36 @@ import { fetchLatestTestEmail } from "./helpers/auth";
 test.describe("Phase 8H.6 Account Deletion, Data Export & Privacy E2E", () => {
   test("Public /privacy & /terms -> toggle AI consent -> export data -> delete account -> cannot sign back in", async ({
     page,
-  }) => {
+  }, testInfo) => {
     const unique = `${Date.now()}_${Math.floor(Math.random() * 10000)}`;
     const email = `e2e_privacy_${unique}@example.edu`;
     const password = "PrivacyPassword123!";
 
-    // 1. Public legal pages
+    // 1. Public legal pages (links, dates, zero placeholders)
+    const shotDir = process.env.LEGAL_SCREENSHOT_DIR;
     await page.goto("/privacy");
     await expect(page.getByRole("heading", { name: /privacy policy/i })).toBeVisible();
+    await expect(page.getByText(/last updated: december 31, 2026/i)).toBeVisible();
+    await expect(page.getByRole("link", { name: /aistudypal\.support@gmail\.com/i })).toHaveAttribute(
+      "href",
+      "mailto:aistudypal.support@gmail.com"
+    );
+    await expect(page.getByText(/draft|owner review|pending owner/i)).toHaveCount(0);
+    if (shotDir) {
+      await page.screenshot({ path: `${shotDir}/privacy-${testInfo.project.name}.png`, fullPage: true });
+    }
+
     await page.goto("/terms");
     await expect(page.getByRole("heading", { name: /terms of use/i })).toBeVisible();
+    await expect(page.getByText(/last updated: december 31, 2026/i)).toBeVisible();
+    await expect(page.getByRole("link", { name: /aistudypal\.support@gmail\.com/i })).toHaveAttribute(
+      "href",
+      "mailto:aistudypal.support@gmail.com"
+    );
+    await expect(page.getByText(/draft|owner review|pending owner/i)).toHaveCount(0);
+    if (shotDir) {
+      await page.screenshot({ path: `${shotDir}/terms-${testInfo.project.name}.png`, fullPage: true });
+    }
 
     // 2. Signup & verify email
     await page.goto("/signup");

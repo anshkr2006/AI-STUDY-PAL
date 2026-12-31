@@ -162,12 +162,20 @@ describe("Phase 8H.6 Data & Privacy, Danger Zone, and Legal Pages", () => {
     });
   });
 
-  it("renders public Privacy Policy and Terms of Use draft pages", () => {
+  it("renders finalized public Privacy Policy and Terms of Use pages without placeholders", () => {
     renderWithProviders(<PrivacyPolicyPage />);
     expect(screen.getByRole("heading", { name: /privacy policy/i })).toBeInTheDocument();
-    expect(screen.getByText(/owner review required/i)).toBeInTheDocument();
+    expect(screen.getByText(/last updated: december 31, 2026/i)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /aistudypal\.support@gmail\.com/i })).toHaveAttribute(
+      "href",
+      "mailto:aistudypal.support@gmail.com"
+    );
+    expect(screen.queryByText(/draft|owner review required|pending owner review/i)).not.toBeInTheDocument();
 
     renderWithProviders(<TermsOfUsePage />);
     expect(screen.getByRole("heading", { name: /terms of use/i })).toBeInTheDocument();
+    expect(screen.getAllByText(/last updated: december 31, 2026/i).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByRole("link", { name: /aistudypal\.support@gmail\.com/i }).length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByText(/draft|owner review required|pending owner review/i)).not.toBeInTheDocument();
   });
 });
