@@ -563,8 +563,13 @@ def google_challenge():
     """Issue a session-bound single-use nonce for Google Identity Services."""
     payload, session_data = create_google_challenge_payload()
     if session_data is not None:
+        existing = session.get("google_auth_challenges")
+        challenges = [c for c in existing if isinstance(c, dict)] if isinstance(existing, list) else []
+        challenges.append(session_data)
+        session["google_auth_challenges"] = challenges[-3:]
         session["google_auth_challenge"] = session_data
     else:
+        session.pop("google_auth_challenges", None)
         session.pop("google_auth_challenge", None)
     return jsonify(payload), 200
 
@@ -578,18 +583,25 @@ def google_callback():
         return jsonify({"error": "Request body must be valid JSON."}), 400
 
     credential = payload.get("credential")
-    session_challenge = session.pop("google_auth_challenge", None)
+    challenges = session.pop("google_auth_challenges", None)
+    legacy_challenge = session.pop("google_auth_challenge", None)
+    session_challenges = challenges if isinstance(challenges, list) and challenges else legacy_challenge
 
     try:
         result = authenticate_google_credential(
             raw_credential=credential,
-            session_challenge=session_challenge,
+            session_challenge=session_challenges,
         )
     except AuthSecurityError as exc:
         return jsonify({"error": exc.message, "code": exc.code, **exc.extra}), exc.status_code
     except SQLAlchemyError:
         db.session.rollback()
         return jsonify({"error": "Database error occurred during Google sign-in."}), 500
+
+    remaining = result.get("remaining_challenges")
+    if isinstance(remaining, list) and remaining:
+        session["google_auth_challenges"] = remaining
+        session["google_auth_challenge"] = remaining[-1]
 
     if result["status"] == "link_required":
         session["google_pending_link"] = result["pending_link"]

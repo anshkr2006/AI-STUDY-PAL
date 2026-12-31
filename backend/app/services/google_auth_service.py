@@ -90,7 +90,7 @@ def _parse_iso_utc(raw: str | None) -> datetime | None:
 def authenticate_google_credential(
     *,
     raw_credential: str,
-    session_challenge: dict[str, str] | None,
+    session_challenge: dict[str, str] | list[dict[str, str]] | None,
 ) -> dict[str, object]:
     """Verify Google ID token + single-use nonce and authenticate or require explicit linking."""
     enabled, client_id = is_google_auth_configured()
@@ -109,15 +109,28 @@ def authenticate_google_credential(
         )
 
     now = utcnow()
-    if not isinstance(session_challenge, dict):
+    if isinstance(session_challenge, list):
+        candidates = [c for c in session_challenge if isinstance(c, dict)]
+    elif isinstance(session_challenge, dict):
+        candidates = [session_challenge]
+    else:
+        candidates = []
+
+    if not candidates:
         raise AuthSecurityError(
             "Google sign-in challenge expired or missing. Please try again.",
             400,
             code="google_nonce_invalid",
         )
-    challenge_exp = _parse_iso_utc(session_challenge.get("expires_at"))
-    expected_nonce = str(session_challenge.get("nonce") or "")
-    if not expected_nonce or challenge_exp is None or challenge_exp <= now:
+
+    valid_candidates: list[dict[str, str]] = []
+    for c in candidates:
+        challenge_exp = _parse_iso_utc(c.get("expires_at"))
+        expected_nonce = str(c.get("nonce") or "")
+        if expected_nonce and challenge_exp is not None and challenge_exp > now:
+            valid_candidates.append(c)
+
+    if not valid_candidates:
         raise AuthSecurityError(
             "Google sign-in challenge expired. Please try again.",
             400,
@@ -135,12 +148,18 @@ def authenticate_google_credential(
         ) from exc
 
     token_nonce = str(claims.get("nonce") or "")
-    if not token_nonce or not hmac.compare_digest(token_nonce, expected_nonce):
+    matched_idx = None
+    for idx, cand in enumerate(valid_candidates):
+        if token_nonce and hmac.compare_digest(token_nonce, str(cand.get("nonce") or "")):
+            matched_idx = idx
+            break
+    if matched_idx is None:
         raise AuthSecurityError(
             "Google sign-in verification failed (nonce mismatch). Please try again.",
             401,
             code="google_nonce_mismatch",
         )
+    remaining_challenges = [c for idx, c in enumerate(valid_candidates) if idx != matched_idx]
 
     sub = str(claims.get("sub") or "").strip()
     raw_email = str(claims.get("email") or "").strip()
@@ -172,7 +191,12 @@ def authenticate_google_credential(
         existing_identity.provider_email = normalized_email
         existing_identity.email_verified = True
         db.session.commit()
-        return {"status": "authenticated", "user": existing_identity.user, "is_new": False}
+        return {
+            "status": "authenticated",
+            "user": existing_identity.user,
+            "is_new": False,
+            "remaining_challenges": remaining_challenges,
+        }
 
     # 2. Existing user with matching email -> NEVER silently merge; require authenticated linking
     existing_user = User.query.filter_by(email=normalized_email).first()
@@ -187,6 +211,7 @@ def authenticate_google_credential(
             "status": "link_required",
             "pending_link": pending_link,
             "masked_email": mask_email(normalized_email),
+            "remaining_challenges": remaining_challenges,
         }
 
     # 3. New Google user: require authoritative Google email domain (Gmail or Workspace hd)
@@ -240,6 +265,7 @@ def authenticate_google_credential(
                 "status": "authenticated",
                 "user": concurrent_identity.user,
                 "is_new": False,
+                "remaining_challenges": remaining_challenges,
             }
         raise AuthSecurityError(
             "An account with this email already exists. Sign in with your password to link Google.",

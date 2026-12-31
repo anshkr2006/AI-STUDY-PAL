@@ -168,13 +168,22 @@ export function LoginPage() {
       <GoogleSignInButton
         mode="signin"
         disabled={isSubmitting}
-        onSuccess={() => navigate(redirectPath, { replace: true })}
+        onSuccess={() => {
+          setServerError("");
+          setGoogleLinkNotice("");
+          setLinkGoogleOnLogin(false);
+          navigate(redirectPath, { replace: true });
+        }}
         onLinkRequired={({ message }) => {
           setServerError("");
           setGoogleLinkNotice(message);
           setLinkGoogleOnLogin(true);
         }}
-        onError={(msg) => setServerError(msg)}
+        onError={(msg) => {
+          setGoogleLinkNotice("");
+          setLinkGoogleOnLogin(false);
+          setServerError(msg);
+        }}
       />
 
       <form onSubmit={handleSubmit} noValidate className="space-y-5">
