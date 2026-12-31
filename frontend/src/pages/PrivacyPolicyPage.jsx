@@ -75,7 +75,7 @@ export function PrivacyPolicyPage() {
             5. Guest Demo Data, Expiration &amp; Cleanup
           </h2>
           <p className="text-sm text-text-muted leading-relaxed">
-            Guest Demo provides a temporary, isolated workspace seeded with sample materials for a limited 60-minute session with stricter upload and AI quotas. Do not upload sensitive personal documents in Guest Demo. When you click <strong className="text-text-primary">Exit Demo</strong> or your guest session expires, your temporary guest database records, uploaded PDFs, and session files are removed automatically by immediate or periodic cleanup.
+            Guest Demo provides a temporary, isolated workspace seeded with sample materials for a limited 60-minute session with stricter upload (up to 3 personal PDFs, max 5 MB each within a 15 MB budget) and AI quotas. Do not upload sensitive personal documents in Guest Demo. When you click <strong className="text-text-primary">Exit Demo</strong> or your guest session expires, your temporary guest database records, uploaded PDFs, and session files are removed automatically by immediate or periodic cleanup.
           </p>
         </section>
 

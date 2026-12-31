@@ -107,7 +107,8 @@ export function GuestModeBanner({
           <span>Quizzes: <strong className="text-text-primary">{usage.quiz_attempts_used ?? 0}/{limits.quiz_attempts_max ?? 3}</strong></span>
           <span>Mock Exam: <strong className="text-text-primary">{usage.mock_exam_attempts_used ?? 0}/{limits.mock_exam_attempts_max ?? 1}</strong></span>
           <span>AI Viva: <strong className="text-text-primary">{usage.viva_sessions_used ?? 0}/{limits.viva_sessions_max ?? 1}</strong></span>
-          <span>Extra PDF: <strong className="text-text-primary">{usage.extra_uploads_used ?? 0}/{limits.extra_uploads_max ?? 1}</strong> (max 5 MB)</span>
+          <span>PYQ Analyses: <strong className="text-text-primary">{usage.pyq_analyses_used ?? 0}/{limits.pyq_analyses_max ?? 3}</strong></span>
+          <span>Personal PDFs: <strong className="text-text-primary">{usage.extra_uploads_used ?? 0}/{limits.extra_uploads_max ?? 3}</strong> (max 5 MB)</span>
           <span>Gemini AI: <strong className="text-text-primary">{usage.gemini_requests_used ?? 0}/{limits.gemini_requests_max ?? 3}</strong></span>
         </div>
       </div>

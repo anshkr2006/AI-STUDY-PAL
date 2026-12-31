@@ -43,8 +43,8 @@ def guest_restricted_response(action_label: str = "This action"):
 
 def get_guest_limits() -> dict[str, int]:
     return {
-        "subjects_max": 3,
-        "extra_uploads_max": 1,
+        "subjects_max": 4,
+        "extra_uploads_max": 3,
         "upload_max_bytes": int(current_app.config.get("GUEST_MAX_UPLOAD_BYTES", 5 * 1024 * 1024)),
         "quiz_attempts_max": 3,
         "mock_exam_attempts_max": 1,
@@ -72,6 +72,84 @@ def _count_guest_gemini_used(user_id: int) -> int:
     return sum(int(r.request_count or 0) for r in rows)
 
 
+def _demo_doc_ids(user_id: int) -> set[int]:
+    rows = StudyDocument.query.filter(
+        StudyDocument.user_id == user_id,
+        StudyDocument.stored_filename.startswith(_SEEDED_PDF_PREFIX),
+    ).all()
+    return {int(r.id) for r in rows}
+
+
+def _count_interactive_syllabus_analyses(user_id: int) -> int:
+    demo_ids = _demo_doc_ids(user_id)
+    rows = (
+        SyllabusAnalysis.query.filter_by(user_id=user_id)
+        .order_by(SyllabusAnalysis.id.asc())
+        .all()
+    )
+    seeded_subjects: set[int] = set()
+    interactive = 0
+    for r in rows:
+        if r.syllabus_document_id in demo_ids and r.subject_id not in seeded_subjects:
+            seeded_subjects.add(r.subject_id)
+            continue
+        interactive += 1
+    return interactive
+
+
+def _count_interactive_pyq_analyses(user_id: int) -> int:
+    demo_ids = _demo_doc_ids(user_id)
+    rows = (
+        PyqAnalysis.query.filter_by(user_id=user_id)
+        .order_by(PyqAnalysis.id.asc())
+        .all()
+    )
+    seeded_subjects: set[int] = set()
+    interactive = 0
+    for r in rows:
+        doc_ids = {int(d) for d in (r.document_ids or [])}
+        if doc_ids and doc_ids.issubset(demo_ids) and r.subject_id not in seeded_subjects:
+            seeded_subjects.add(r.subject_id)
+            continue
+        interactive += 1
+    return interactive
+
+
+def _count_interactive_revision_cards(user_id: int) -> int:
+    demo_ids = _demo_doc_ids(user_id)
+    rows = RevisionCard.query.filter_by(user_id=user_id).all()
+    interactive = 0
+    for r in rows:
+        ref = r.source_reference if isinstance(r.source_reference, dict) else {}
+        if ref.get("seeded_demo") is True and ref.get("document_id") in demo_ids:
+            continue
+        title = str(ref.get("document_title") or "")
+        if title.endswith("(Sample Demo)") and ref.get("document_id") is None:
+            continue
+        interactive += 1
+    return interactive
+
+
+def _count_interactive_study_plans(user_id: int) -> int:
+    rows = StudyPlan.query.filter_by(user_id=user_id).order_by(StudyPlan.id.asc()).all()
+    seeded_counted = False
+    interactive = 0
+    for r in rows:
+        if not seeded_counted and r.title == "Sample Demo Study Plan — Operating Systems":
+            seeded_counted = True
+            continue
+        interactive += 1
+    return interactive
+
+
+def _count_personal_subjects(user_id: int) -> int:
+    return Subject.query.filter(
+        Subject.user_id == user_id,
+        (Subject.subject_code.is_(None))
+        | (~Subject.subject_code.in_(("OS-301", "DBMS-302", "CN-303"))),
+    ).count()
+
+
 def get_guest_usage(user_id: int) -> dict[str, int]:
     return {
         "subjects_used": Subject.query.filter_by(user_id=user_id).count(),
@@ -80,15 +158,15 @@ def get_guest_usage(user_id: int) -> dict[str, int]:
         "mock_exam_attempts_used": MockExamAttempt.query.filter_by(user_id=user_id).count(),
         "viva_sessions_used": VivaSession.query.filter_by(user_id=user_id).count(),
         "gemini_requests_used": _count_guest_gemini_used(user_id),
-        "syllabus_analyses_used": SyllabusAnalysis.query.filter_by(user_id=user_id).count(),
-        "pyq_analyses_used": PyqAnalysis.query.filter_by(user_id=user_id).count(),
-        "study_plans_used": StudyPlan.query.filter_by(user_id=user_id).count(),
+        "syllabus_analyses_used": _count_interactive_syllabus_analyses(user_id),
+        "pyq_analyses_used": _count_interactive_pyq_analyses(user_id),
+        "study_plans_used": _count_interactive_study_plans(user_id),
         "mentor_messages_used": (
             MentorMessage.query.join(MentorConversation, MentorMessage.conversation_id == MentorConversation.id)
             .filter(MentorConversation.user_id == user_id, MentorMessage.role == "user")
             .count()
         ),
-        "revision_cards_used": RevisionCard.query.filter_by(user_id=user_id).count(),
+        "revision_cards_used": _count_interactive_revision_cards(user_id),
     }
 
 
@@ -125,9 +203,25 @@ def check_guest_quota(user: User, quota_key: str):
     limits = get_guest_limits()
     usage = get_guest_usage(user.id)
 
+    if quota_key == "subjects":
+        if _count_personal_subjects(user.id) >= 1:
+            return (
+                jsonify(
+                    {
+                        "error": "Guest demo includes 3 sample subjects and allows 1 personal subject. Create a free account for unlimited subjects.",
+                        "code": "GUEST_QUOTA_EXCEEDED",
+                        "quota_key": quota_key,
+                        "used": usage["subjects_used"],
+                        "limit": limits["subjects_max"],
+                    }
+                ),
+                403,
+            )
+        return None
+
     checks = {
-        "subjects": ("subjects_used", "subjects_max", "Guest demo includes 3 preloaded subjects. Create a free account to add custom subjects."),
-        "uploads": ("extra_uploads_used", "extra_uploads_max", "Guest demo allows 1 additional PDF upload (max 5 MB). Create a free account for unlimited uploads."),
+        "subjects": ("subjects_used", "subjects_max", "Guest demo includes 3 sample subjects and allows 1 personal subject. Create a free account for unlimited subjects."),
+        "uploads": ("extra_uploads_used", "extra_uploads_max", "Guest demo allows up to 3 personal PDF uploads (max 5 MB each). Create a free account for unlimited uploads."),
         "quiz_attempts": ("quiz_attempts_used", "quiz_attempts_max", "Guest demo allows up to 3 quiz attempts. Create a free account to continue practicing."),
         "mock_exam_attempts": ("mock_exam_attempts_used", "mock_exam_attempts_max", "Guest demo allows 1 mock exam attempt. Create a free account for unlimited mock exams."),
         "viva_sessions": ("viva_sessions_used", "viva_sessions_max", "Guest demo allows 1 AI Viva session. Create a free account to continue."),

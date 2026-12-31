@@ -169,12 +169,13 @@ def check_user_storage_quota(user, additional_bytes: int) -> None:
     )
     if limit <= 0:
         return
-    used = (
-        db.session.query(func.coalesce(func.sum(StudyDocument.file_size), 0))
-        .filter(StudyDocument.user_id == int(user.id))
-        .scalar()
-        or 0
+    q = db.session.query(func.coalesce(func.sum(StudyDocument.file_size), 0)).filter(
+        StudyDocument.user_id == int(user.id)
     )
+    if is_guest:
+        # Exclude preloaded sample PDFs (~22 KB) so 3x 5 MB personal PDFs fit within the 15 MB guest budget
+        q = q.filter(~StudyDocument.stored_filename.startswith("demo_"))
+    used = q.scalar() or 0
     if int(used) + int(additional_bytes) > limit:
         limit_mb = round(limit / (1024 * 1024), 1)
         raise StorageQuotaError(

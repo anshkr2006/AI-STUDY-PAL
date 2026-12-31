@@ -84,7 +84,7 @@ export function TermsOfUsePage() {
             6. Usage Quotas &amp; Optional External AI
           </h2>
           <p className="text-sm text-text-muted leading-relaxed">
-            Per-user storage limits (50 MB for registered users; 15 MB for Guest Demo), upload size limits (20 MB registered; 5 MB Guest Demo), email sending caps, and API rate limits apply. Optional Google Gemini processing remains disabled unless you explicitly enable it in Data &amp; Privacy, and daily usage quotas apply without guarantee of external provider availability.
+            Per-user storage limits (50 MB for registered users; 15 MB for Guest Demo), upload size limits (20 MB registered; up to 3 personal PDFs at 5 MB each in Guest Demo), email sending caps, and API rate limits apply. Optional Google Gemini processing remains disabled unless you explicitly enable it in Data &amp; Privacy, and daily usage quotas apply without guarantee of external provider availability.
           </p>
         </section>
 
