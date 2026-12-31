@@ -27,6 +27,7 @@ export function EntrySelectionModal({
   onClose,
   onSelectGuest,
   onSelectAccount,
+  externalError = "",
 }) {
   const backdropRef = useRef(null);
   const dialogRef = useRef(null);
@@ -257,12 +258,12 @@ export function EntrySelectionModal({
           Explore a sample course or study with your own notes.
         </p>
 
-        {errorMsg && (
+        {(errorMsg || externalError) && (
           <div
             role="alert"
             className="mt-4 rounded-xl border border-rose-500/40 bg-rose-500/15 px-3.5 py-2 text-xs font-medium text-rose-200"
           >
-            {errorMsg}
+            {errorMsg || externalError}
           </div>
         )}
 

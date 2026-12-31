@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Upload } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { NewtonCradleLoader } from "../ui/NewtonCradleLoader";
 import { Skeleton } from "../ui";
-import { listDocuments } from "../../api/documents";
+import { listDocuments, uploadDocument } from "../../api/documents";
 import {
   deletePyqAnalysis,
   getPyqAnalysis,
@@ -9,11 +10,16 @@ import {
   runPyqAnalysis,
   updatePyqQuestion,
 } from "../../api/pyq";
-import { listSubjects } from "../../api/subjects";
+import { createSubject, listSubjects } from "../../api/subjects";
+import { useAuth } from "../../context/AuthContext";
 import { EmptyStateCard } from "../dashboard/EmptyStateCard";
 import { NavIcon } from "../dashboard/NavIcon";
 
 export function PyqAnalyzerSection() {
+  const { user, guestStatus, refreshGuestStatus } = useAuth();
+  const isGuest = Boolean(user?.is_guest);
+  const fileInputRef = useRef(null);
+
   const [subjects, setSubjects] = useState([]);
   const [documents, setDocuments] = useState([]);
   const [savedAnalyses, setSavedAnalyses] = useState([]);
@@ -33,6 +39,7 @@ export function PyqAnalyzerSection() {
 
   const [isLoading, setIsLoading] = useState(true);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -63,16 +70,114 @@ export function PyqAnalyzerSection() {
     loadData();
   }, [loadData]);
 
+  const isSampleDoc = (doc) => /\(Sample Demo\)\s*$/i.test(String(doc?.title || ""));
+
   const subjectPyqs = useMemo(
     () => documents.filter((d) => String(d.subject_id) === String(subjectId)),
     [documents, subjectId]
   );
 
+  const personalSubjectPyqs = useMemo(
+    () => subjectPyqs.filter((d) => !isSampleDoc(d)),
+    [subjectPyqs]
+  );
+
+  const sampleSubjectPyqs = useMemo(
+    () => subjectPyqs.filter((d) => isSampleDoc(d)),
+    [subjectPyqs]
+  );
+
+  // Never silently combine personal and sample evidence: default to personal docs if present, else sample docs
   useEffect(() => {
-    setSelectedDocIds(subjectPyqs.map((d) => d.id));
-  }, [subjectPyqs]);
+    if (personalSubjectPyqs.length > 0) {
+      setSelectedDocIds(personalSubjectPyqs.map((d) => d.id));
+    } else {
+      setSelectedDocIds(sampleSubjectPyqs.map((d) => d.id));
+    }
+  }, [personalSubjectPyqs, sampleSubjectPyqs]);
+
+  const pyqUsed = guestStatus?.usage?.pyq_analyses_used ?? 0;
+  const pyqMax = guestStatus?.limits?.pyq_analyses_max ?? 3;
+  const pyqExhausted = isGuest && pyqUsed >= pyqMax;
+
+  const uploadUsed = guestStatus?.usage?.extra_uploads_used ?? 0;
+  const uploadMax = guestStatus?.limits?.extra_uploads_max ?? 3;
+  const uploadExhausted = isGuest && uploadUsed >= uploadMax;
+
+  const handleDirectUpload = async (event) => {
+    const files = Array.from(event.target.files || []);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+    if (!files.length) return;
+
+    const maxAllowed = isGuest ? Math.max(0, uploadMax - uploadUsed) : 10;
+    if (isGuest && files.length > maxAllowed) {
+      setError(
+        maxAllowed <= 0
+          ? "Guest demo personal PDF upload limit reached (3). Create a free account for unlimited uploads."
+          : `You can upload ${maxAllowed} more personal PDF${maxAllowed === 1 ? "" : "s"} in this Guest Demo session (max 5 MB each).`
+      );
+      return;
+    }
+
+    setError("");
+    setNotice("");
+    setIsUploading(true);
+    try {
+      let targetSubjectId = subjectId;
+      // For guests, isolate personal PYQ uploads in a dedicated personal subject rather than mixing into sample subjects
+      if (isGuest) {
+        const selectedSubj = subjects.find((s) => String(s.id) === String(subjectId));
+        const isSampleSubj = selectedSubj && ["OS-301", "DBMS-302", "CN-303"].includes(selectedSubj.subject_code);
+        if (!selectedSubj || isSampleSubj) {
+          const existingPersonal = subjects.find(
+            (s) => !["OS-301", "DBMS-302", "CN-303"].includes(s.subject_code)
+          );
+          if (existingPersonal) {
+            targetSubjectId = String(existingPersonal.id);
+          } else {
+            const created = await createSubject({
+              name: "Personal PYQ Papers",
+              subject_code: "MY-PYQ",
+              description: "Isolated personal PYQ uploads during Guest Demo.",
+            });
+            targetSubjectId = String(created.subject.id);
+          }
+        }
+      }
+
+      for (const file of files) {
+        await uploadDocument({
+          file,
+          subjectId: targetSubjectId,
+          category: "pyq",
+        });
+      }
+
+      const [subjRes, docsRes] = await Promise.all([
+        listSubjects(),
+        listDocuments({ category: "pyq" }),
+      ]);
+      setSubjects(subjRes.subjects || []);
+      setDocuments(docsRes.documents || []);
+      setSubjectId(String(targetSubjectId));
+      if (isGuest) {
+        await refreshGuestStatus?.();
+      }
+      setNotice(
+        `Uploaded ${files.length} personal PYQ PDF${files.length === 1 ? "" : "s"} (isolated from sample courses). Click "Analyze Selected Papers" to run independent PYQ analysis.`
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to upload PYQ PDF.");
+    } finally {
+      setIsUploading(false);
+    }
+  };
 
   const handleAnalyze = async () => {
+    if (pyqExhausted) {
+      setError("Guest demo PYQ analysis limit reached (3). Create a free account to continue.");
+      return;
+    }
     if (!subjectId || selectedDocIds.length === 0) {
       setError("Select a subject and at least one PYQ PDF.");
       return;
@@ -89,6 +194,9 @@ export function PyqAnalyzerSection() {
       setNotice("PYQ analysis completed and saved.");
       const listRes = await listPyqAnalyses();
       setSavedAnalyses(listRes.analyses || []);
+      if (isGuest) {
+        await refreshGuestStatus?.();
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "PYQ analysis failed.");
     } finally {
@@ -201,12 +309,43 @@ export function PyqAnalyzerSection() {
             </div>
 
             <div>
-              <p className="text-sm font-medium text-text-primary mb-2">
-                Select PYQ PDFs
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <p className="text-sm font-medium text-text-primary">
+                  Select PYQ PDFs
+                  {isGuest && (
+                    <span className="ml-2 text-xs font-normal text-text-muted">
+                      (PYQ Analyses: {pyqUsed}/{pyqMax} · Personal PDFs: {uploadUsed}/{uploadMax})
+                    </span>
+                  )}
+                </p>
+                <div className="flex items-center gap-2">
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="application/pdf,.pdf"
+                    multiple
+                    onChange={handleDirectUpload}
+                    className="hidden"
+                    aria-label="Upload personal PYQ PDF files"
+                    data-testid="pyq-direct-upload-input"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={isUploading || uploadExhausted}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-border-token bg-[var(--glass-bg-subtle)] px-3 py-1.5 text-xs font-semibold text-text-primary hover:border-accent/40 disabled:opacity-50 cursor-pointer"
+                  >
+                    <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                    {isUploading ? "Uploading..." : uploadExhausted ? "Upload Limit Reached (3/3)" : "Upload PYQ PDF(s)"}
+                  </button>
+                </div>
+              </div>
+              <p className="mb-2.5 text-xs text-text-muted">
+                No syllabus or lecture notes required—you can upload 1–3 PYQ PDFs directly for independent past-paper analysis.
               </p>
               {subjectPyqs.length === 0 ? (
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-text-muted rounded-xl border border-dashed border-border-strong bg-[var(--glass-bg-subtle)] p-3.5">
-                  <span>No PYQ PDFs uploaded for this subject yet. Upload them in Study Materials with type &ldquo;Previous Year Paper (PYQ)&rdquo;.</span>
+                  <span>No PYQ PDFs uploaded for this subject yet. Upload PYQ PDFs above or in Study Materials.</span>
                   <a
                     href="/dashboard/materials"
                     className="font-semibold text-accent-text hover:underline shrink-0"
@@ -215,34 +354,81 @@ export function PyqAnalyzerSection() {
                   </a>
                 </div>
               ) : (
-                <div className="flex flex-wrap gap-2">
-                  {subjectPyqs.map((doc) => {
-                    const checked = selectedDocIds.includes(doc.id);
-                    return (
-                      <label
-                        key={doc.id}
-                        className={`inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs cursor-pointer ${
-                          checked
-                            ? "border-accent/35 bg-accent-soft text-accent-text"
-                            : "border-border-token bg-[var(--glass-bg-subtle)] text-text-muted"
-                        }`}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() =>
-                            setSelectedDocIds((prev) =>
-                              prev.includes(doc.id)
-                                ? prev.filter((i) => i !== doc.id)
-                                : [...prev, doc.id]
-                            )
-                          }
-                          className="accent-[#073DF3]"
-                        />
-                        <span>{doc.title}</span>
-                      </label>
-                    );
-                  })}
+                <div className="space-y-2.5">
+                  {personalSubjectPyqs.length > 0 && (
+                    <div className="space-y-1.5">
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-accent-text">
+                        Personal Uploads
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        {personalSubjectPyqs.map((doc) => {
+                          const checked = selectedDocIds.includes(doc.id);
+                          return (
+                            <label
+                              key={doc.id}
+                              className={`inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs cursor-pointer ${
+                                checked
+                                  ? "border-accent/35 bg-accent-soft text-accent-text"
+                                  : "border-border-token bg-[var(--glass-bg-subtle)] text-text-muted"
+                              }`}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() =>
+                                  setSelectedDocIds((prev) =>
+                                    prev.filter((id) => personalSubjectPyqs.some((p) => p.id === id))
+                                      .includes(doc.id)
+                                      ? prev.filter((i) => i !== doc.id)
+                                      : [...prev.filter((id) => personalSubjectPyqs.some((p) => p.id === id)), doc.id]
+                                  )
+                                }
+                                className="accent-[#073DF3]"
+                              />
+                              <span>{doc.title}</span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                  {sampleSubjectPyqs.length > 0 && (
+                    <div className="space-y-1.5">
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">
+                        Sample Demo Papers
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        {sampleSubjectPyqs.map((doc) => {
+                          const checked = selectedDocIds.includes(doc.id);
+                          return (
+                            <label
+                              key={doc.id}
+                              className={`inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs cursor-pointer ${
+                                checked
+                                  ? "border-accent/35 bg-accent-soft text-accent-text"
+                                  : "border-border-token bg-[var(--glass-bg-subtle)] text-text-muted"
+                              }`}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() =>
+                                  setSelectedDocIds((prev) =>
+                                    prev.filter((id) => sampleSubjectPyqs.some((p) => p.id === id))
+                                      .includes(doc.id)
+                                      ? prev.filter((i) => i !== doc.id)
+                                      : [...prev.filter((id) => sampleSubjectPyqs.some((p) => p.id === id)), doc.id]
+                                  )
+                                }
+                                className="accent-[#073DF3]"
+                              />
+                              <span>{doc.title}</span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -250,10 +436,14 @@ export function PyqAnalyzerSection() {
             <button
               type="button"
               onClick={handleAnalyze}
-              disabled={!subjectId || selectedDocIds.length === 0 || isAnalyzing}
+              disabled={!subjectId || selectedDocIds.length === 0 || isAnalyzing || pyqExhausted}
               className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent-hover disabled:opacity-50 cursor-pointer"
             >
-              {isAnalyzing ? "Analyzing PYQs..." : "Analyze Selected Papers"}
+              {pyqExhausted
+                ? "PYQ Analysis Limit Reached (3/3)"
+                : isAnalyzing
+                  ? "Analyzing PYQs..."
+                  : "Analyze Selected Papers"}
             </button>
           </div>
         )}

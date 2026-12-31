@@ -30,6 +30,7 @@ import {
 import { shouldShowCinematicIntro } from "../components/landing/intro/introConfig";
 import { DayNightToggle } from "../components/ui/DayNightToggle";
 import { DynamicIslandNav } from "../components/ui/DynamicIslandNav";
+import { NewtonCradleLoader } from "../components/ui/NewtonCradleLoader";
 import { useAuth } from "../context/AuthContext";
 
 const loadCinematicIntro = () => import("../components/landing/intro/CinematicIntro");
@@ -156,6 +157,9 @@ export function LandingPage() {
     return "landing";
   });
   const [entryModalOpen, setEntryModalOpen] = useState(false);
+  const [isLaunchingGuest, setIsLaunchingGuest] = useState(false);
+  const [guestLaunchError, setGuestLaunchError] = useState("");
+  const launchingGuestRef = useRef(false);
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [selectedOption, setSelectedOption] = useState(1);
@@ -320,6 +324,27 @@ export function LandingPage() {
     { scope: rootRef }
   );
 
+  const handleLaunchGuest = useCallback(async () => {
+    if (launchingGuestRef.current) return;
+    launchingGuestRef.current = true;
+    setGuestLaunchError("");
+    setEntryModalOpen(false);
+    setIsLaunchingGuest(true);
+    try {
+      await startGuestDemo();
+      navigate("/dashboard", { replace: true });
+    } catch (err) {
+      launchingGuestRef.current = false;
+      setIsLaunchingGuest(false);
+      setGuestLaunchError(
+        err instanceof Error
+          ? err.message
+          : "Could not start Guest Demo right now. Please try again."
+      );
+      setEntryModalOpen(true);
+    }
+  }, [startGuestDemo, navigate]);
+
   const primaryHref = user ? "/dashboard" : "/signup";
 
   const overlayActive = !user && introPhase !== "landing";
@@ -371,16 +396,50 @@ export function LandingPage() {
         />
       </div>
 
+      {!user && isLaunchingGuest && (
+        <div
+          role="status"
+          aria-live="polite"
+          data-testid="guest-launch-overlay"
+          className="bp-shell bp-dot-bg fixed inset-0 z-[110] flex flex-col items-center justify-center px-6 text-center"
+        >
+          <div className="max-w-sm space-y-5">
+            <div className="flex justify-center">
+              <BrandLogo
+                size={52}
+                variant="standalone"
+                showEyes
+                eyeSize="lg"
+                textClassName="text-2xl"
+                wordmarkStyle={{ color: "var(--bp-heading)" }}
+              />
+            </div>
+            <div className="flex justify-center">
+              <NewtonCradleLoader size="md" label="Preparing your workspace..." />
+            </div>
+            <div className="space-y-1.5">
+              <h2 className="font-display text-xl font-bold" style={{ color: "var(--bp-heading)" }}>
+                Preparing your workspace...
+              </h2>
+              <p className="text-sm" style={{ color: "var(--bp-muted)" }}>
+                Setting up your demo subjects and study materials.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
       {!user && (
         <EntrySelectionModal
-          isOpen={entryModalOpen}
-          onClose={() => setEntryModalOpen(false)}
-          onSelectGuest={async () => {
-            await startGuestDemo();
+          isOpen={entryModalOpen && !isLaunchingGuest}
+          externalError={guestLaunchError}
+          onClose={() => {
+            setGuestLaunchError("");
             setEntryModalOpen(false);
-            navigate("/dashboard");
           }}
+          onSelectGuest={handleLaunchGuest}
           onSelectAccount={() => {
+            setGuestLaunchError("");
             setEntryModalOpen(false);
             navigate("/login");
           }}
