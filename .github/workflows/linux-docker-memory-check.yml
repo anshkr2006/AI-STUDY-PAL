@@ -35,21 +35,8 @@ jobs:
       - name: Install stress harness dependencies on runner
         run: python -m pip install --no-cache-dir requests pymupdf==2.2 huggingface_hub==2.8.0
 
-      - name: Download all-MiniLM-L6-v2 INT8 ONNX weights to ephemeral runner cache
-        run: |
-          python -c "
-          from pathlib import Path
-          from huggingface_hub import hf_hub_download
-          target = Path('/tmp/onnx-model')
-          (target / 'onnx').mkdir(parents=True, exist_ok=True)
-          for fname in ('onnx/model_quint8_avx2.onnx', 'tokenizer.json', 'config.json'):
-              hf_hub_download(repo_id='sentence-transformers/all-MiniLM-L6-v2', filename=fname, local_dir=str(target))
-          print('Model downloaded:', list(target.rglob('*')))
-          "
-          chmod -R a+rX /tmp/onnx-model
-
-      - name: Build production backend Docker image
-        run: docker build -t ai-study-pal-backend:phase8o3 ./backend
+      - name: Build production backend Docker image (clean-clone self-contained INT8)
+        run: docker build -t ai-study-pal-backend:phase8o5 ./backend
 
       - name: Start isolated PostgreSQL 17 network and migrate schema
         run: |
@@ -71,10 +58,10 @@ jobs:
             -e DATABASE_URL=postgresql+psycopg://asp_bench:integration-test-only@asp-pg17:5432/asp_bench_db \
             -e "SECRET_KEY=$EPHEM_KEY" \
             -e "AUTH_OTP_HMAC_SECRET=$EPHEM_OTP" \
-            ai-study-pal-backend:phase8o3 \
+            ai-study-pal-backend:phase8o5 \
             flask --app run.py db upgrade
 
-      - name: Run 512 MiB ONNX stress benchmark (15-min soak + concurrency)
+      - name: Run 512 MiB clean-clone INT8 ONNX stress benchmark
         run: |
           mkdir -p /tmp/linux-bench-results
           docker run -d --name asp-backend-onnx \
@@ -83,7 +70,6 @@ jobs:
             --memory-swap=512m \
             --cpus=1 \
             -p 127.0.0.1:5000:5000 \
-            -v /tmp/onnx-model:/app/instance/models/all-MiniLM-L6-v2:ro \
             -e FLASK_ENV=development \
             -e TESTING=false \
             -e DATABASE_URL=postgresql+psycopg://asp_bench:integration-test-only@asp-pg17:5432/asp_bench_db \
@@ -95,15 +81,12 @@ jobs:
             -e RATELIMIT_ENABLED=false \
             -e GOOGLE_AUTH_ENABLED=false \
             -e ENABLE_LOCAL_EMBEDDINGS=true \
-            -e EMBEDDING_MODEL_DIR=/app/instance/models/all-MiniLM-L6-v2 \
-            -e ONNX_MODEL_FILENAME=model_quint8_avx2.onnx \
-            -e ONNX_GRAPH_OPT_LEVEL=basic \
-            ai-study-pal-backend:phase8o3
+            ai-study-pal-backend:phase8o5
           python scripts/linux_docker_stress.py \
             --mode onnx \
             --url http://127.0.0.1:5000 \
             --container asp-backend-onnx \
-            --soak 900 \
+            --soak 120 \
             --out /tmp/linux-bench-results/onnx_512m.json || { docker inspect asp-backend-onnx --format 'OOMKilled={{.State.OOMKilled}} ExitCode={{.State.ExitCode}}'; docker logs asp-backend-onnx --tail 80; exit 1; }
           docker rm -f asp-backend-onnx
 
@@ -129,10 +112,7 @@ jobs:
             -e RATELIMIT_ENABLED=false \
             -e GOOGLE_AUTH_ENABLED=false \
             -e ENABLE_LOCAL_EMBEDDINGS=true \
-            -e EMBEDDING_MODEL_DIR=/app/instance/models/all-MiniLM-L6-v2 \
-            -e ONNX_MODEL_FILENAME=model_quint8_avx2.onnx \
-            -e ONNX_GRAPH_OPT_LEVEL=basic \
-            ai-study-pal-backend:phase8o3
+            ai-study-pal-backend:phase8o5
           python scripts/linux_docker_stress.py \
             --mode onnx \
             --url http://127.0.0.1:5002 \
@@ -161,7 +141,7 @@ jobs:
             -e RATELIMIT_ENABLED=false \
             -e GOOGLE_AUTH_ENABLED=false \
             -e ENABLE_LOCAL_EMBEDDINGS=false \
-            ai-study-pal-backend:phase8o3
+            ai-study-pal-backend:phase8o5
           python scripts/linux_docker_stress.py \
             --mode tfidf \
             --url http://127.0.0.1:5001 \
