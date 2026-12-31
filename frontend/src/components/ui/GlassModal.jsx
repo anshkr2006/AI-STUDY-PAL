@@ -12,9 +12,14 @@ export function GlassModal({
   children,
   maxWidth = "max-w-lg",
   className = "",
+  initialFocusRef,
 }) {
   const panelRef = useRef(null);
   const previousFocusRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  const initialFocusRefHolder = useRef(initialFocusRef);
+  initialFocusRefHolder.current = initialFocusRef;
 
   useEffect(() => {
     if (!open) return undefined;
@@ -23,6 +28,11 @@ export function GlassModal({
     const focusTimer = window.requestAnimationFrame(() => {
       const panel = panelRef.current;
       if (!panel) return;
+      const customTarget = initialFocusRefHolder.current?.current;
+      if (customTarget && typeof customTarget.focus === "function" && panel.contains(customTarget)) {
+        customTarget.focus();
+        return;
+      }
       const focusables = panel.querySelectorAll(FOCUSABLE_SELECTOR);
       if (focusables.length > 0) {
         focusables[0].focus();
@@ -33,7 +43,7 @@ export function GlassModal({
 
     const handleKey = (e) => {
       if (e.key === "Escape") {
-        onClose?.();
+        onCloseRef.current?.();
         return;
       }
       if (e.key === "Tab" && panelRef.current) {
@@ -65,7 +75,7 @@ export function GlassModal({
         prev.focus();
       }
     };
-  }, [open, onClose]);
+  }, [open]);
 
   return (
     <AnimatePresence>

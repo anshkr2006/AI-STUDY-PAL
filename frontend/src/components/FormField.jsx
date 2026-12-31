@@ -13,6 +13,7 @@ export function FormField({
   required = false,
   spellCheck,
   enterKeyHint,
+  inputRef,
 }) {
   const hintId = hint ? `${id}-hint` : null;
   const errorId = error ? `${id}-error` : null;
@@ -34,6 +35,7 @@ export function FormField({
       )}
 
       <input
+        ref={inputRef}
         id={id}
         name={name || id}
         type={type}

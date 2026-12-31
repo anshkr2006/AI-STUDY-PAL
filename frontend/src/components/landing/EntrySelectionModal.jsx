@@ -77,6 +77,8 @@ export function EntrySelectionModal({
     if (busyMode) return;
     finishClose(onClose);
   }, [busyMode, finishClose, onClose]);
+  const handleDismissRef = useRef(handleDismiss);
+  handleDismissRef.current = handleDismiss;
 
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -127,7 +129,7 @@ export function EntrySelectionModal({
     const onKeyDown = (e) => {
       if (e.key === "Escape") {
         e.preventDefault();
-        handleDismiss();
+        handleDismissRef.current();
         return;
       }
       if (e.key === "Tab" && dialogRef.current) {
@@ -158,7 +160,7 @@ export function EntrySelectionModal({
         prevFocusedRef.current.focus();
       }
     };
-  }, [isOpen, prefersReducedMotion, handleDismiss]);
+  }, [isOpen, prefersReducedMotion]);
 
   const handleCardHover = (cardIndex, hovered) => {
     if (prefersReducedMotion || !dialogRef.current) return;
@@ -189,6 +191,7 @@ export function EntrySelectionModal({
     try {
       await onSelectGuest?.();
       markEntryModalDismissed();
+      setBusyMode(null);
     } catch (err) {
       setBusyMode(null);
       setErrorMsg(
