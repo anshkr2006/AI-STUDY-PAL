@@ -125,4 +125,67 @@ test.describe("Landing Experience V2 — GSAP Cinematic Intro", () => {
 
     await context.close();
   });
+
+  test("production default: full loader -> welcome -> difference -> comparison -> landing + entry popup -> refresh & guest exit", async ({
+    browser,
+    baseURL,
+  }, testInfo) => {
+    test.setTimeout(120_000);
+    const isMobile = testInfo.project.name.startsWith("mobile");
+    const theme = testInfo.project.metadata?.theme || "dark";
+    const videoDir = process.env.RECORD_INTRO_VIDEO_DIR;
+    const context = await browser.newContext({
+      baseURL,
+      reducedMotion: "no-preference",
+      viewport: isMobile ? { width: 390, height: 844 } : { width: 1366, height: 768 },
+      colorScheme: theme,
+      ...(videoDir ? { recordVideo: { dir: videoDir, size: isMobile ? { width: 390, height: 844 } : { width: 1366, height: 768 } } } : {}),
+    });
+    const page = await context.newPage();
+
+    // No window.__AI_STUDY_PAL_LANDING_V2__ override: tests real production build default
+    await page.goto("/");
+
+    // 1. Original 0-100% Blueprint loader runs first, EntrySelectionModal is not visible
+    const loader = page.getByTestId("blueprint-intro");
+    await expect(loader).toBeVisible();
+    await expect(page.getByRole("button", { name: /try the demo/i })).toHaveCount(0);
+
+    // 2. Welcome to AI Study Pal
+    const cinematic = page.getByTestId("cinematic-intro");
+    await expect(cinematic).toBeVisible({ timeout: 8000 });
+    await expect(cinematic).toHaveAttribute("data-scene-id", "welcome");
+    await expect(page.getByRole("button", { name: /try the demo/i })).toHaveCount(0);
+
+    // 3. What Makes Us Different
+    await expect(cinematic).toHaveAttribute("data-scene-id", "difference", { timeout: 10000 });
+    await expect(page.getByRole("button", { name: /try the demo/i })).toHaveCount(0);
+
+    // 4. Connected Workflow / competitor comparison
+    await expect(cinematic).toHaveAttribute("data-scene-id", "comparison", { timeout: 8000 });
+    await expect(page.getByRole("button", { name: /try the demo/i })).toHaveCount(0);
+
+    // 5. Wait for cinematic intro to finish naturally -> EntrySelectionModal opens
+    await expect(cinematic).toHaveCount(0, { timeout: 22000 });
+    const entryDialog = page.getByRole("dialog");
+    await expect(entryDialog).toBeVisible({ timeout: 5000 });
+    await expect(page.getByRole("button", { name: /try the demo/i })).toBeVisible();
+
+    // 6. Start Guest Demo and exit cleanly -> returns to landing without replaying intro
+    await page.getByRole("button", { name: /try the demo/i }).click();
+    await expect(page).toHaveURL(/\/dashboard/, { timeout: 15000 });
+    await page.getByTestId("guest-mode-banner").getByRole("button", { name: /Exit Demo/i }).click();
+    await page.getByRole("button", { name: /Discard & Exit Demo/i }).click();
+    await expect(page).toHaveURL(/\/$/, { timeout: 15000 });
+    await expect(page.getByTestId("blueprint-intro")).toHaveCount(0);
+    await expect(page.getByTestId("cinematic-intro")).toHaveCount(0);
+
+    // 7. Refresh / returning visitor does not replay intro
+    await page.reload();
+    await expect(page.getByTestId("blueprint-intro")).toHaveCount(0);
+    await expect(page.getByTestId("cinematic-intro")).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: /study with/i })).toBeVisible();
+
+    await context.close();
+  });
 });

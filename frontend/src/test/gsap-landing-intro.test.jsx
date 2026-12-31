@@ -60,7 +60,10 @@ describe("Landing Experience V2 — GSAP Cinematic Intro", () => {
     document.body.style.overflow = "";
   });
 
-  it("is disabled by default when feature flag is false and enabled when true", () => {
+  it("is enabled by default and respects explicit feature flag overrides", () => {
+    expect(isLandingV2Enabled()).toBe(true);
+    expect(shouldShowCinematicIntro({ isAuthenticated: false })).toBe(true);
+
     window.__AI_STUDY_PAL_LANDING_V2__ = false;
     expect(isLandingV2Enabled()).toBe(false);
     expect(shouldShowCinematicIntro({ isAuthenticated: false })).toBe(false);

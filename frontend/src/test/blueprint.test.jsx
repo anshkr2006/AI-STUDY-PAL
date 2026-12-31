@@ -8,6 +8,7 @@ import {
   markBlueprintIntroSeen,
   shouldShowBlueprintIntro,
 } from "../components/blueprint/BlueprintIntro";
+import { LANDING_V2_INTRO_KEY } from "../components/landing/intro/introConfig";
 import { ThemeProvider } from "../context/ThemeContext";
 
 vi.mock("gsap", () => {
@@ -87,6 +88,7 @@ describe("Blueprint experience", () => {
 
   it("renders Blueprint hero, CTA destinations, and interactive quiz demo", async () => {
     window.sessionStorage.setItem(BLUEPRINT_INTRO_KEY, "1");
+    window.sessionStorage.setItem(LANDING_V2_INTRO_KEY, "1");
     const { LandingPage } = await import("../pages/LandingPage");
     render(
       <ThemeProvider>

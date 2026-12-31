@@ -12,14 +12,15 @@ export const INTRO_SCENES = [
 
 /**
  * Reversible feature flag for Landing Experience V2.
- * Production builds default to disabled unless VITE_LANDING_V2_ENABLED="true".
- * Tests may explicitly override via window.__AI_STUDY_PAL_LANDING_V2__ in Playwright.
+ * Enabled by default so production builds show the full cinematic sequence;
+ * set VITE_LANDING_V2_ENABLED="false" to disable.
+ * Tests may explicitly override via window.__AI_STUDY_PAL_LANDING_V2__.
  */
 export function isLandingV2Enabled() {
   if (typeof window !== "undefined" && typeof window.__AI_STUDY_PAL_LANDING_V2__ === "boolean") {
     return window.__AI_STUDY_PAL_LANDING_V2__;
   }
-  return import.meta.env.VITE_LANDING_V2_ENABLED === "true";
+  return import.meta.env.VITE_LANDING_V2_ENABLED !== "false";
 }
 
 export function shouldShowCinematicIntro({ isAuthenticated = false } = {}) {
