@@ -166,3 +166,174 @@ test("Guest Demo responsive popup check across 320px, 375px, 390px, 768px, 1024p
     await expect(dialog).toBeHidden();
   }
 });
+
+test("Guest Demo Mock Exam: DBMS Full Syllabus (3 MCQ, 1 Short) preview, start, answer, and submit", async ({
+  page,
+}, testInfo) => {
+  test.skip(
+    testInfo.project.name !== "desktop-dark" && testInfo.project.name !== "mobile-light",
+    "Runs on desktop-dark and mobile-light to stay within guest start rate limits"
+  );
+  const theme = testInfo.project.metadata?.theme || "dark";
+  const shotDir = process.env.GUEST_MOCK_SHOT_DIR;
+  await page.addInitScript((t) => {
+    window.sessionStorage.setItem("ai-study-pal-blueprint-intro-seen", "1");
+    window.sessionStorage.setItem("ai-study-pal-landing-v2-intro-seen", "1");
+    window.localStorage.setItem("ai-study-pal-theme", t);
+  }, theme);
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  const mobileMenuBtn = page.getByRole("button", { name: /Toggle navigation menu/i });
+  if (await mobileMenuBtn.isVisible()) {
+    await mobileMenuBtn.click();
+  }
+  await expect(page.getByRole("button", { name: /Try Demo/i }).first()).toBeVisible();
+  await page.getByRole("button", { name: /Try Demo/i }).first().click();
+  await page.getByRole("dialog").getByRole("button", { name: /Try the demo/i }).click();
+  await expect(page).toHaveURL(/\/dashboard/, { timeout: 15000 });
+
+  await page.goto("/dashboard/mock-exams");
+  await expect(page.getByRole("heading", { name: /Mock Exam/i }).first()).toBeVisible();
+
+  // Select DBMS
+  const subjSelect = page.locator("select").first();
+  const dbmsVal = await subjSelect.evaluate((sel) => {
+    const opt = Array.from(sel.options).find((o) => /DBMS/i.test(o.text));
+    return opt ? opt.value : "";
+  });
+  expect(dbmsVal).toBeTruthy();
+  await subjSelect.selectOption(dbmsVal);
+
+  // Preview default Full Syllabus (3 MCQs, 1 Short, 0 Long) -> 4 of 4 available, no shortfall
+  await page.getByRole("button", { name: /Preview Exam/i }).click();
+  await expect(page.getByText(/Preview: 4 of 4 requested questions available/i)).toBeVisible();
+  if (shotDir) {
+    await page.screenshot({ path: `${shotDir}/dbms-preview-${testInfo.project.name}.png`, fullPage: false });
+  }
+
+  // Start Examination
+  await page.getByRole("button", { name: /Start Examination/i }).click();
+  await expect(page.getByText(/Question 1 of 4/i)).toBeVisible({ timeout: 15000 });
+  if (shotDir) {
+    await page.screenshot({ path: `${shotDir}/dbms-exam-active-${testInfo.project.name}.png`, fullPage: false });
+  }
+
+  // Submit Examination
+  const submitBtn = page.getByRole("button", { name: /Submit Examination/i });
+  if (await submitBtn.isVisible().catch(() => false)) {
+    await submitBtn.click();
+  } else {
+    await page.getByRole("button", { name: /Palette/i }).click();
+    await page.getByRole("button", { name: /Submit Examination/i }).click();
+  }
+  await page.getByRole("button", { name: /Confirm Submit/i }).click();
+  await expect(page.getByText(/Total Marks/i)).toBeVisible({ timeout: 15000 });
+  if (shotDir) {
+    await page.screenshot({ path: `${shotDir}/dbms-exam-result-${testInfo.project.name}.png`, fullPage: false });
+  }
+});
+
+test("Guest Demo Launch Overlay: slow server, no popup flash, duplicate click protection, and direct PYQ upload", async ({
+  browser,
+  baseURL,
+}, testInfo) => {
+  test.skip(
+    testInfo.project.name === "desktop-light",
+    "Verified on desktop-dark, mobile-dark, and mobile-light"
+  );
+  const isMobile = testInfo.project.name.startsWith("mobile");
+  const theme = testInfo.project.metadata?.theme || "dark";
+  const videoDir = process.env.GUEST_LAUNCH_VIDEO_DIR;
+  const context = await browser.newContext({
+    baseURL,
+    viewport: isMobile ? { width: 390, height: 844 } : { width: 1366, height: 768 },
+    colorScheme: theme,
+    ...(videoDir && testInfo.project.name === "desktop-dark"
+      ? { recordVideo: { dir: videoDir, size: { width: 1366, height: 768 } } }
+      : {}),
+  });
+  const page = await context.newPage();
+
+  await page.addInitScript(() => {
+    window.sessionStorage.setItem("ai-study-pal-blueprint-intro-seen", "1");
+    window.sessionStorage.setItem("ai-study-pal-landing-v2-intro-seen", "1");
+  });
+
+  let startCalls = 0;
+  await page.route("**/api/guest/start", async (route) => {
+    startCalls += 1;
+    await new Promise((r) => setTimeout(r, 900));
+    await route.continue();
+  });
+
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  const mobileMenuBtn = page.getByRole("button", { name: /Toggle navigation menu/i });
+  if (await mobileMenuBtn.isVisible()) {
+    await mobileMenuBtn.click();
+  }
+  await page.getByRole("button", { name: /Try Demo/i }).first().click();
+
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  const tryBtn = dialog.getByRole("button", { name: /Try the demo/i });
+  await tryBtn.click();
+  // Rapid second click cannot trigger duplicate request because modal closes immediately to launch overlay
+  await expect(page.getByTestId("guest-launch-overlay")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Preparing your workspace..." })).toBeVisible();
+  await expect(page.getByText("Setting up your demo subjects and study materials.")).toBeVisible();
+  await expect(dialog).toBeHidden();
+
+  await expect(page).toHaveURL(/\/dashboard/, { timeout: 15000 });
+  expect(startCalls).toBe(1);
+
+  const banner = page.getByTestId("guest-mode-banner");
+  await expect(banner).toContainText("PYQ Analyses: 0/3");
+  await expect(banner).toContainText("Personal PDFs: 0/3");
+
+  // Dismissible Guest Welcome Card appears right below GuestModeBanner
+  const workspaceCard = page.getByTestId("guest-workspace-card");
+  await expect(workspaceCard).toBeVisible();
+  await expect(workspaceCard.getByText("How would you like to explore?")).toBeVisible();
+  if (process.env.GUEST_MOCK_SHOT_DIR) {
+    await page.screenshot({
+      path: `${process.env.GUEST_MOCK_SHOT_DIR}/guest-workspace-card-desktop.png`,
+      fullPage: false,
+    });
+  }
+
+  // Continue Exploring dismisses the card and persists across refresh, leaving compact switcher
+  await workspaceCard.getByRole("button", { name: /Continue Exploring/i }).click();
+  await expect(workspaceCard).toBeHidden();
+  await expect(page.getByTestId("guest-workspace-switcher")).toBeVisible();
+  await page.reload();
+  await expect(page.getByTestId("guest-workspace-card")).toHaveCount(0);
+  await expect(page.getByTestId("guest-workspace-switcher")).toBeVisible();
+
+  // Switching to Personal Materials navigates to Study Materials without changing quotas
+  await page.getByTestId("guest-workspace-switcher").getByRole("button", { name: /Try Your Own Materials/i }).click();
+  await expect(page).toHaveURL(/\/dashboard\/materials/);
+  await expect(page.getByTestId("guest-mode-banner")).toContainText("PYQ Analyses: 0/3");
+  await page.getByTestId("guest-workspace-switcher").getByRole("button", { name: /Sample Workspace/i }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+
+  // Direct PYQ Analyzer upload & independent analysis without notes/syllabus
+  await page.goto("/dashboard/pyq");
+  await expect(page.getByRole("heading", { name: /Previous Year Question Paper Analyzer/i })).toBeVisible();
+
+  const minimalPdf = Buffer.from(
+    "%PDF-1.4\n1 0 obj<< /Type /Catalog /Pages 2 0 R >>endobj\n2 0 obj<< /Type /Pages /Kids [3 0 R] /Count 1 >>endobj\n3 0 obj<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>endobj\n4 0 obj<< /Length 74 >>stream\nBT /F1 12 Tf 72 720 Td (Q1. Explain B+ Tree indexing and ACID properties. [10 Marks]) Tj ET\nendstream\nendobj\n5 0 obj<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>endobj\nxref\n0 6\n0000000000 65535 f \n0000000009 00000 n \n0000000058 00000 n \n0000000115 00000 n \n0000000241 00000 n \n0000000365 00000 n \ntrailer<< /Size 6 /Root 1 0 R >>\nstartxref\n435\n%%EOF\n"
+  );
+  await page.getByTestId("pyq-direct-upload-input").setInputFiles({
+    name: "my_custom_pyq.pdf",
+    mimeType: "application/pdf",
+    buffer: minimalPdf,
+  });
+  await expect(page.getByText(/Uploaded 1 personal PYQ PDF/i)).toBeVisible({ timeout: 15000 });
+  await page.getByRole("button", { name: /Analyze Selected Papers/i }).click();
+  await expect(page.getByText(/PYQ analysis completed and saved/i)).toBeVisible({ timeout: 15000 });
+  await expect(banner).toContainText("PYQ Analyses: 1/3");
+  await expect(banner).toContainText("Personal PDFs: 1/3");
+
+  await context.close();
+});

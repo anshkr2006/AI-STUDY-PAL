@@ -3,6 +3,7 @@ import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EntrySelectionModal } from "../components/landing/EntrySelectionModal";
 import { GuestModeBanner } from "../components/dashboard/GuestModeBanner";
+import { GuestWorkspaceCard } from "../components/dashboard/GuestWorkspaceCard";
 
 describe("Phase 8J — EntrySelectionModal & GuestModeBanner", () => {
   beforeEach(() => {
@@ -81,5 +82,46 @@ describe("Phase 8J — EntrySelectionModal & GuestModeBanner", () => {
     fireEvent.click(screen.getByRole("button", { name: /Exit Demo/i }));
     fireEvent.click(screen.getByRole("button", { name: /Discard & Exit Demo/i }));
     await waitFor(() => expect(onExitDemo).toHaveBeenCalledTimes(1));
+  });
+
+  it("renders GuestWorkspaceCard and compact switcher after dismissal", () => {
+    const onContinue = vi.fn();
+    const onUpload = vi.fn();
+    const onSwitch = vi.fn();
+
+    const { rerender } = render(
+      <GuestWorkspaceCard
+        dismissed={false}
+        workspaceMode="sample"
+        onContinueExploring={onContinue}
+        onUploadMaterials={onUpload}
+        onSwitchWorkspace={onSwitch}
+      />
+    );
+
+    expect(screen.getByText("How would you like to explore?")).toBeInTheDocument();
+    expect(screen.getByText(/Explore preloaded subjects, notes, quizzes and insights/i)).toBeInTheDocument();
+    expect(screen.getByText(/Upload your syllabus, lecture notes or previous-year papers/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Continue Exploring/i }));
+    expect(onContinue).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole("button", { name: /Upload Materials/i }));
+    expect(onUpload).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <GuestWorkspaceCard
+        dismissed
+        workspaceMode="sample"
+        onContinueExploring={onContinue}
+        onUploadMaterials={onUpload}
+        onSwitchWorkspace={onSwitch}
+      />
+    );
+
+    expect(screen.queryByTestId("guest-workspace-card")).not.toBeInTheDocument();
+    expect(screen.getByTestId("guest-workspace-switcher")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Try Your Own Materials/i }));
+    expect(onSwitch).toHaveBeenCalledWith("personal");
   });
 });

@@ -383,3 +383,66 @@ def test_disabled_google_auth_preserves_email_auth(monkeypatch):
             assert cb.status_code == 503
             assert cb.get_json()["code"] == "google_auth_disabled"
         db.drop_all()
+
+
+def test_multi_challenge_navigation_preserves_single_use_nonces(client, monkeypatch):
+    """Issuing a second challenge (e.g. tab/page switch) preserves earlier valid nonce for single use."""
+    nonce1 = _get_google_nonce(client)
+    nonce2 = _get_google_nonce(client)
+    assert nonce1 != nonce2
+
+    claims = {
+        "iss": "https://accounts.google.com",
+        "sub": "google-sub-multi-1",
+        "email": "multi1@gmail.com",
+        "email_verified": True,
+        "name": "Multi One",
+        "nonce": nonce1,
+        "aud": GoogleAuthTestConfig.GOOGLE_CLIENT_ID,
+    }
+    monkeypatch.setattr(
+        google_auth_service,
+        "verify_google_id_token_claims",
+        lambda _cred, _aud: claims,
+    )
+    ok1 = client.post(
+        "/api/auth/google/callback",
+        json={"credential": "tok-1"},
+        headers=_csrf_headers(client),
+    )
+    assert ok1.status_code == 200
+
+    # Replaying nonce1 must fail
+    replay1 = client.post(
+        "/api/auth/google/callback",
+        json={"credential": "tok-1"},
+        headers=_csrf_headers(client),
+    )
+    assert replay1.status_code in (400, 401)
+    assert replay1.get_json()["code"] in ("google_nonce_invalid", "google_nonce_mismatch")
+
+    # Concurrent 2-tab unauthenticated flow: both nonce_a and nonce_b remain usable once
+    client.post("/api/auth/logout", headers=_csrf_headers(client))
+    nonce_a = _get_google_nonce(client)
+    nonce_b = _get_google_nonce(client)
+    claims_b = {
+        "iss": "https://accounts.google.com",
+        "sub": "google-sub-multi-2",
+        "email": "multi2@gmail.com",
+        "email_verified": True,
+        "name": "Multi Two",
+        "nonce": nonce_b,
+        "aud": GoogleAuthTestConfig.GOOGLE_CLIENT_ID,
+    }
+    monkeypatch.setattr(
+        google_auth_service,
+        "verify_google_id_token_claims",
+        lambda _cred, _aud: claims_b,
+    )
+    ok_b = client.post(
+        "/api/auth/google/callback",
+        json={"credential": "tok-b"},
+        headers=_csrf_headers(client),
+    )
+    assert ok_b.status_code == 200
+    assert nonce_a != nonce_b

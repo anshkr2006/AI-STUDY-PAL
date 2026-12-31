@@ -157,10 +157,12 @@ def test_guest_quotas_upload_size_and_gemini_protection(app):
     subs = gc.get("/api/subjects").get_json()["subjects"]
     sub_id = next(s["id"] for s in subs if s["name"] == "Operating Systems")
 
-    # 1. Cannot create a 4th subject
+    # 1. 1 personal subject allowed (4th total), 5th blocked
     r_sub = gc.post("/api/subjects", json={"name": "Algorithms"}, headers=h)
-    assert r_sub.status_code == 403
-    assert r_sub.get_json()["code"] == "GUEST_QUOTA_EXCEEDED"
+    assert r_sub.status_code == 201
+    r_sub2 = gc.post("/api/subjects", json={"name": "Compilers"}, headers=h)
+    assert r_sub2.status_code == 403
+    assert r_sub2.get_json()["code"] == "GUEST_QUOTA_EXCEEDED"
 
     # 2. Oversized > 5 MB PDF rejected with 413
     big_pdf = _minimal_pdf(extra_padding=5 * 1024 * 1024 + 1024)
@@ -172,23 +174,24 @@ def test_guest_quotas_upload_size_and_gemini_protection(app):
     )
     assert r_big.status_code == 413
 
-    # 3. 1 valid extra PDF succeeds, 2nd blocked
+    # 3. Up to 3 valid extra PDFs succeed, 4th blocked
     ok_pdf = _minimal_pdf()
-    r_ok = gc.post(
+    for idx in range(1, 4):
+        r_ok = gc.post(
+            "/api/documents",
+            data={"subject_id": str(sub_id), "category": "notes", "title": f"Extra Note {idx}", "file": (BytesIO(ok_pdf), f"ok{idx}.pdf")},
+            content_type="multipart/form-data",
+            headers=h,
+        )
+        assert r_ok.status_code == 201
+    r_4th = gc.post(
         "/api/documents",
-        data={"subject_id": str(sub_id), "category": "notes", "title": "Extra Note", "file": (BytesIO(ok_pdf), "ok.pdf")},
+        data={"subject_id": str(sub_id), "category": "notes", "title": "Fourth Note", "file": (BytesIO(ok_pdf), "ok4.pdf")},
         content_type="multipart/form-data",
         headers=h,
     )
-    assert r_ok.status_code == 201
-    r_2nd = gc.post(
-        "/api/documents",
-        data={"subject_id": str(sub_id), "category": "notes", "title": "Second Note", "file": (BytesIO(ok_pdf), "ok2.pdf")},
-        content_type="multipart/form-data",
-        headers=h,
-    )
-    assert r_2nd.status_code == 403
-    assert r_2nd.get_json()["code"] == "GUEST_QUOTA_EXCEEDED"
+    assert r_4th.status_code == 403
+    assert r_4th.get_json()["code"] == "GUEST_QUOTA_EXCEEDED"
 
     # 4. 3 quiz attempts allowed, 4th blocked
     for _ in range(3):

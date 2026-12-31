@@ -113,6 +113,24 @@ describe("Phase 8H.3 Continue with Google UI", () => {
     expect(banner).toHaveTextContent(/Sign in with your password/i);
     expect(screen.getByLabelText(/email address/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/^password/i)).toBeInTheDocument();
+
+    // A subsequent Google error clears the linking banner and fetches a fresh challenge for retries
+    mockAuth.fetchGoogleChallenge.mockResolvedValueOnce({
+      enabled: true,
+      client_id: "12345-test.apps.googleusercontent.com",
+      nonce: "nonce-fresh-retry",
+    });
+    mockAuth.loginWithGoogle.mockRejectedValueOnce(
+      new Error("Google sign-in verification failed (nonce mismatch). Please try again.")
+    );
+    await capturedCallback({ credential: "mock.id.token.2" });
+    await waitFor(() => {
+      expect(screen.queryByTestId("google-link-required-banner")).not.toBeInTheDocument();
+    });
+    expect(screen.getByRole("alert")).toHaveTextContent(/nonce mismatch/i);
+    await waitFor(() => {
+      expect(mockAuth.fetchGoogleChallenge).toHaveBeenCalledWith({ force: true });
+    });
   });
 
   it("does not re-fetch challenge on inline callback rerenders or theme changes, and omits OR divider in settings variant", async () => {
