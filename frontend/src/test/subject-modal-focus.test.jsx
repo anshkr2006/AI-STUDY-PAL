@@ -64,13 +64,15 @@ describe("Phase 8O.16 — GlassModal & SubjectFormModal Input Focus", () => {
       />
     );
 
+    const nameInput = screen.getByLabelText(/Subject Name/i);
+    await waitFor(() => expect(nameInput).toHaveFocus());
+
     const codeInput = screen.getByLabelText(/Subject Code/i);
     await user.type(codeInput, "CS301");
     await user.click(screen.getByRole("button", { name: /Create Subject/i }));
     expect(screen.getByText(/Subject name is required/i)).toBeInTheDocument();
     expect(codeInput).toHaveValue("CS301");
 
-    const nameInput = screen.getByLabelText(/Subject Name/i);
     await user.type(nameInput, "Computer Networks");
     const submitBtn = screen.getByRole("button", { name: /Create Subject/i });
     await user.click(submitBtn);

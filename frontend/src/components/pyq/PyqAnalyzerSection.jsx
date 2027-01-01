@@ -297,7 +297,13 @@ export function PyqAnalyzerSection() {
               <select
                 id="pyq-subject"
                 value={subjectId}
-                onChange={(e) => setSubjectId(e.target.value)}
+                onChange={(e) => {
+                  const nextId = e.target.value;
+                  setSubjectId(nextId);
+                  setActiveAnalysis((prev) =>
+                    prev && String(prev.subject_id) !== String(nextId) ? null : prev
+                  );
+                }}
                 className="w-full rounded-lg border border-border-token bg-[var(--glass-bg-subtle)]/90 px-3 py-2.5 text-sm text-text-primary outline-none focus:border-accent"
               >
                 {subjects.map((s) => (
@@ -628,7 +634,13 @@ export function PyqAnalyzerSection() {
                   <button
                     type="button"
                     onClick={async () => {
+                      setError("");
+                      setNotice("");
                       const res = await getPyqAnalysis(item.id);
+                      const reportSubjectId = res.analysis?.subject_id ?? item.subject_id;
+                      if (reportSubjectId != null) {
+                        setSubjectId(String(reportSubjectId));
+                      }
                       setActiveAnalysis(res.analysis);
                     }}
                     className="rounded-md border border-accent/35 bg-accent-soft px-3 py-1 text-xs text-accent-text cursor-pointer"
