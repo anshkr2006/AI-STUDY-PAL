@@ -4,11 +4,11 @@ Use this card to orient any new AI coding assistant in under 60 seconds without 
 
 ## Where You Are
 - **Repository:** `AI-Study-Pal-V2-glass-v4` (`https://github.com/anshkr2006/AI-STUDY-PAL.git`)
-- **Active Branch:** `main` & `feature/hosting-optimization` (synchronized)
-- **Latest Completed Phase:** **Phase 8O.5 — Final ONNX Optimization Review, Clean-Clone INT8 Docker & 512 MiB Verification** (Lazy imports, `ORT_ENABLE_BASIC`, `batch=8`, `cache=256`, pinned INT8 `model_quint8_avx2.onnx` with SHA-256 verification in `backend/Dockerfile`, Gunicorn `--workers 1 --threads 4`, verified on Ubuntu Linux Docker `--memory=512m`)
-- **Next Planned Step:** Configure real operator contact info and review draft `/privacy` and `/terms` before public hosting, and optionally install `.\scripts\cleanup-guests.ps1 -Install` for 30-minute background guest cleanup.
-- **Alembic Head:** `b5e9a3d2c4f8` (22 migrations, 38 tables; personal `ai_study_pal_v2` migrated to `b5e9a3d2c4f8`)
-- **Verified Results:** Phase 8I Academic Suite: **`58 passed` (FP32 `5.58s` & INT8 `5.60s`)**; Backend `pytest -q`: **`279 passed, 11 skipped (521.15s)`**; PG17: **`11 passed (33.09s)`**; ESLint: **`0` errors**; Vitest (`--maxWorkers=2`): **`23/23` (`93/93`, `176.04s`)**; Build: **`11.90s`**; Full Playwright E2E (17 specs × 4 projects): **`89 passed, 3 skipped (19.8m)`**.
+- **Active Branch:** `main` & `fix/guest-mode-ui-and-analyzer-consistency` (synchronized)
+- **Latest Completed Phase:** **Phase 8O.22 — Guest Mode UI Refinement, Analyzer Subject Consistency & Final Cleanup** (Compact mint-dot `Guest Mode` banner + merged workspace switcher, Syllabus/PYQ saved-report subject synchronization, refreshed guest documentation screenshots, and repository cleanup)
+- **Next Planned Step:** Continue feature or maintenance work from synchronized `main`.
+- **Alembic Head:** `c7e2b9a4d1f0` (23 migrations, 38 tables)
+- **Verified Results:** Backend `pytest -q`: **`294 passed, 11 skipped (92.40s)`**; ESLint: **`0` errors**; Vitest (`--maxWorkers=2`): **`25/25` (`97/97`, `26.28s`)**; Build: **`905ms`**; Playwright (`guest-demo.spec.js` + `academic-workflows.spec.js` × 4 projects): **`18 passed, 6 skipped (2.6m)`**.
 
 ## Must Preserve
 - Personal `ai_study_pal_v2` PostgreSQL database, private PDFs, and `.env` (never read/print/commit secrets).

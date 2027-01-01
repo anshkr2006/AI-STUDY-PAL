@@ -146,7 +146,7 @@ flowchart TB
 ## Testing & Quality Assurance
 
 - **Frontend ESLint (`npm run lint`):** `0` errors
-- **Vitest (`npx vitest run --maxWorkers=2`):** `24` test files, `96` tests passing
+- **Vitest (`npx vitest run --maxWorkers=2`):** `25` test files, `97` tests passing
 - **Playwright E2E (`desktop-dark`, `desktop-light`, `mobile-dark`, `mobile-light`):** `108 passed, 8 skipped` (`0` failures; the `8` skipped are intentional project-scoped skips)
 - **Backend & PostgreSQL 17:** Verified via `pytest -q` and `scripts/run-pg17-tests.ps1` (see [TESTING_GUIDE.md](docs/guides/TESTING_GUIDE.md))
 

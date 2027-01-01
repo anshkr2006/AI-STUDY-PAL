@@ -1,10 +1,21 @@
 # AI Study Pal — Current Status
 
-> **Last Updated:** 2026-12-31
-> **Active Branch:** `main` & `feature/hosting-optimization` (synchronized)
-> **Latest Completed Phase:** **Phase 8O.5 — Final ONNX Optimization Review & 512 MiB Linux Docker Verification** (building on Phase 8O.1–8O.4)
-> **Alembic Head:** `b5e9a3d2c4f8` (22 migrations, 38 tables; adds `email_daily_budgets`; personal `ai_study_pal_v2` migrated cleanly to `b5e9a3d2c4f8`)
+> **Last Updated:** 2027-01-01
+> **Active Branch:** `main` & `fix/guest-mode-ui-and-analyzer-consistency` (synchronized)
+> **Latest Completed Phase:** **Phase 8O.22 — Guest Mode UI Refinement, Analyzer Subject Consistency & Final Cleanup** (building on Phase 8O.1–8O.21)
+> **Alembic Head:** `c7e2b9a4d1f0` (23 migrations, 38 tables)
 > **Backup & Migration Note:** Personal `ai_study_pal_v2` was backed up with ACL restrictions & SHA-256 checksums (`Downloads\AI_Study_Pal_Database_Backup_20261230_193902`, `37` -> `38` tables, `18` users, `4` study documents intact), rehearsed on disposable PG17, and upgraded cleanly from `a4d8f2c1b9e7` to `b5e9a3d2c4f8`.
+
+## 0000. Latest Completed Work (Phase 8O.21–8O.22 — Guest Mode UI Refinement, Analyzer Sync & Sync)
+
+- **Compact Guest Mode Banner (`GuestModeBanner.jsx`, `DashboardPage.jsx`):**
+  - Replaced the purple gradient badge and sparkles with a mint green (`#34D399`) status dot, semibold `Guest Mode` label, and session countdown.
+  - Merged `GuestWorkspaceCard.jsx` (removed) into the unified segmented workspace switcher (blue `Sample Workspace` / teal `Try Your Own Materials`) while preserving quotas, data isolation, and refresh persistence.
+- **Analyzer Subject-Selection Consistency (`SyllabusAnalyzerSection.jsx`, `PyqAnalyzerSection.jsx`, `analyzer-subject-sync.test.jsx`):**
+  - Opening a saved Syllabus or PYQ report now synchronizes the Subject `<select>` (`#gap-subject` / `#pyq-subject`) with the fetched report's `subject_id`.
+  - Switching the Subject `<select>` clears stale `activeAnalysis` from a different subject.
+- **Documentation & Screenshots:** Refreshed `docs/screenshots/guest-dashboard.png` and `docs/screenshots/guest-settings-restricted.png` against isolated synthetic data and updated `README.md` test metrics.
+- **Phase 8O.22 Verification:** Backend `pytest -q`: **`294 passed, 11 skipped, 3 warnings (92.40s)`**; ESLint: **`0` errors**; Vitest (`--maxWorkers=2`): **`25/25` files, `97/97` tests (`26.28s`)**; Vite build: **`905ms`**; Playwright (`guest-demo.spec.js` & `academic-workflows.spec.js` across 4 projects): **`18 passed, 6 skipped (2.6m)`**; `git diff --check` & Redacted Gitleaks: **`0` leaks**.
 
 ## 000. Latest Completed Work (Phase 8O.1–8O.5 — Memory Optimization, INT8 ONNX & 512 MiB Linux Docker)
 
