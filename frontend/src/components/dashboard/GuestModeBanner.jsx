@@ -1,4 +1,4 @@
-import { ArrowRight, Clock, FolderUp, LogOut, Sparkles, UserPlus } from "lucide-react";
+import { Check, Clock, FolderUp, LogOut, UserPlus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { BlueprintButton, BlueprintPanel } from "../blueprint/BlueprintPrimitives";
 
@@ -64,77 +64,19 @@ export function GuestModeBanner({
       <div
         data-testid="guest-mode-banner"
         data-workspace-mode={isPersonal ? "personal" : "sample"}
-        className={`mb-4 rounded-2xl border px-4 py-3.5 text-xs transition-colors ${
-          isPersonal
-            ? "border-teal-500/35 bg-gradient-to-r from-teal-500/[0.08] via-emerald-500/[0.05] to-cyan-500/[0.07]"
-            : "border-indigo-500/30 bg-gradient-to-r from-[#073DF3]/[0.08] via-indigo-500/[0.06] to-violet-500/[0.08]"
-        }`}
+        className={`mb-4 rounded-2xl border bg-[var(--glass-bg-subtle)] px-3 py-3 text-xs sm:px-4 ${isPersonal ? "border-teal-500/40" : "border-border-token"}`}
       >
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-          <div className="min-w-0 flex-1 space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <span
-                style={{ color: "#FFFFFF" }}
-                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider shadow-sm ${
-                  isPersonal
-                    ? "bg-[#0F766E]"
-                    : "bg-gradient-to-r from-[#073DF3] to-violet-600"
-                }`}
-              >
-                {isPersonal ? (
-                  <FolderUp className="h-3 w-3 shrink-0" aria-hidden="true" />
-                ) : (
-                  <Sparkles className="h-3 w-3 shrink-0" aria-hidden="true" />
-                )}
-                {isPersonal ? "PERSONAL DEMO WORKSPACE" : "PRELOADED SAMPLE DATA"}
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-full border border-border-token bg-[var(--glass-bg-subtle)] px-2 py-0.5 font-mono text-[11px] font-semibold text-text-primary">
-                <Clock
-                  className={`h-3 w-3 shrink-0 ${
-                    isPersonal ? "text-teal-600 dark:text-teal-400" : "text-accent-text"
-                  }`}
-                  aria-hidden="true"
-                />
-                {formatRemaining(remaining)} left
-              </span>
-            </div>
-
-            <div className="flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:items-baseline sm:gap-x-2.5">
-              <h2 className="font-display text-sm font-bold text-text-primary">
-                {isPersonal
-                  ? "You're using your own materials"
-                  : "You're exploring Guest Demo"}
-              </h2>
-              <p className="text-xs leading-relaxed text-text-muted">
-                {isPersonal
-                  ? "Your uploads and progress are temporary. Save important work before your guest session ends."
-                  : "Sample subjects, study materials and academic progress are preloaded so you can explore AI Study Pal instantly."}
-              </p>
-            </div>
-
-            {onSwitchWorkspace && (
-              <div className="pt-0.5">
-                <button
-                  type="button"
-                  data-testid="guest-workspace-switch-btn"
-                  onClick={() => onSwitchWorkspace(isPersonal ? "sample" : "personal")}
-                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition cursor-pointer ${
-                    isPersonal
-                      ? "border-teal-500/35 bg-teal-500/10 text-teal-800 hover:bg-teal-500/20 dark:text-teal-200"
-                      : "border-indigo-500/35 bg-indigo-500/10 text-indigo-800 hover:bg-indigo-500/20 dark:text-indigo-200"
-                  }`}
-                >
-                  <span>
-                    {isPersonal
-                      ? "Explore Sample Workspace"
-                      : "Try Your Own Materials"}
-                  </span>
-                  <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                </button>
-              </div>
-            )}
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-text-primary">
+              <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-[#34D399]" />
+              Guest Mode
+            </h2>
+            <span role="timer" className="flex items-center gap-1.5 border-l border-border-token pl-3 tabular-nums text-text-muted">
+              <Clock className="size-3.5" aria-hidden="true" />
+              {formatRemaining(remaining)} left
+            </span>
           </div>
-
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <BlueprintButton
               variant="secondary"
@@ -160,6 +102,38 @@ export function GuestModeBanner({
               Exit Demo
             </BlueprintButton>
           </div>
+        </div>
+
+        <div className="mt-2 flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
+          <p className="leading-relaxed text-text-muted">
+            {isPersonal
+              ? "Your uploads and progress are temporary. Save important work before your guest session ends."
+              : "You’re exploring preloaded sample data."}
+          </p>
+          {onSwitchWorkspace && (
+            <div role="group" aria-label="Guest workspace" className="grid grid-cols-2 rounded-xl border border-border-token p-1 sm:w-fit sm:shrink-0">
+              {["sample", "personal"].map((mode) => {
+                const selected = mode === workspaceMode;
+                const Icon = selected ? Check : mode === "personal" ? FolderUp : null;
+                return (
+                  <button
+                    key={mode}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => { if (!selected) onSwitchWorkspace(mode); }}
+                    className={`flex min-h-10 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-9 sm:px-3 ${
+                      selected
+                        ? isPersonal ? "bg-teal-700 text-[#fff]" : "bg-[#2453D4] text-[#fff]"
+                        : "cursor-pointer text-text-primary hover:bg-[var(--glass-bg-subtle)]"
+                    }`}
+                  >
+                    {Icon && <Icon className="size-3.5 shrink-0" aria-hidden="true" />}
+                    {mode === "sample" ? "Sample Workspace" : "Try Your Own Materials"}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-text-muted border-t border-border-token/60 pt-2">

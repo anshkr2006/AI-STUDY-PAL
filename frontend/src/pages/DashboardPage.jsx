@@ -6,7 +6,6 @@ import { AnalyticsOverview } from "../components/dashboard/AnalyticsOverview";
 import { ComingSoonPanel } from "../components/dashboard/ComingSoonPanel";
 import { DashboardHeader } from "../components/dashboard/DashboardHeader";
 import { GuestModeBanner } from "../components/dashboard/GuestModeBanner";
-import { GuestWorkspaceCard } from "../components/dashboard/GuestWorkspaceCard";
 import { Sidebar } from "../components/dashboard/Sidebar";
 import { BlueprintButton, BlueprintPanel } from "../components/blueprint/BlueprintPrimitives";
 import { Skeleton } from "../components/ui";
@@ -107,17 +106,8 @@ export function DashboardPage() {
   const location = useLocation();
   const { subjectId } = useParams();
 
-  const guestDismissKey = user?.is_guest ? `asp_guest_welcome_dismissed_${user.id}` : null;
   const guestModeKey = user?.is_guest ? `asp_guest_workspace_mode_${user.id}` : null;
 
-  const [guestCardDismissed, setGuestCardDismissed] = useState(() => {
-    if (!guestDismissKey) return false;
-    try {
-      return window.sessionStorage.getItem(guestDismissKey) === "1";
-    } catch {
-      return false;
-    }
-  });
   const [guestWorkspaceMode, setGuestWorkspaceMode] = useState(() => {
     if (!guestModeKey) return "sample";
     try {
@@ -130,7 +120,6 @@ export function DashboardPage() {
   useEffect(() => {
     if (!user?.is_guest) return;
     try {
-      setGuestCardDismissed(window.sessionStorage.getItem(`asp_guest_welcome_dismissed_${user.id}`) === "1");
       setGuestWorkspaceMode(
         window.sessionStorage.getItem(`asp_guest_workspace_mode_${user.id}`) === "personal"
           ? "personal"
@@ -142,15 +131,11 @@ export function DashboardPage() {
   }, [user?.id, user?.is_guest]);
 
   const setWorkspaceAndPersist = useCallback(
-    (mode, dismiss = true) => {
+    (mode) => {
       if (!user?.is_guest) return;
       setGuestWorkspaceMode(mode);
-      if (dismiss) setGuestCardDismissed(true);
       try {
         window.sessionStorage.setItem(`asp_guest_workspace_mode_${user.id}`, mode);
-        if (dismiss) {
-          window.sessionStorage.setItem(`asp_guest_welcome_dismissed_${user.id}`, "1");
-        }
       } catch {
         // Ignore storage errors
       }
@@ -434,50 +419,38 @@ export function DashboardPage() {
 
         <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8 overflow-x-clip">
           {user?.is_guest && (
-            <>
-              <GuestModeBanner
-                guestStatus={guestStatus}
-                workspaceMode={guestWorkspaceMode}
-                onSwitchWorkspace={(mode) => {
-                  setWorkspaceAndPersist(mode, true);
-                  if (mode === "personal" && !isMaterialsRoute && !isPyqRoute) {
-                    navigate("/dashboard/materials");
-                  } else if (mode === "sample" && (isMaterialsRoute || isPyqRoute)) {
-                    navigate("/dashboard");
-                  }
-                }}
-                onCreateAccount={async () => {
-                  navigate("/signup", { replace: true });
-                  await exitGuestDemo();
-                }}
-                onLogIn={async () => {
-                  navigate("/login", { replace: true });
-                  await exitGuestDemo();
-                }}
-                onExitDemo={async () => {
-                  try {
-                    window.sessionStorage.setItem("asp_guest_demo_exited", "1");
-                  } catch {
-                    // Ignore storage restrictions
-                  }
-                  navigate("/", { replace: true, state: { guestDemoExited: true } });
-                  await exitGuestDemo();
-                }}
-                onExpired={() => {
-                  refreshUser();
-                }}
-              />
-              <GuestWorkspaceCard
-                dismissed={guestCardDismissed}
-                onContinueExploring={() => {
-                  setWorkspaceAndPersist("sample", true);
-                }}
-                onUploadMaterials={() => {
-                  setWorkspaceAndPersist("personal", true);
+            <GuestModeBanner
+              guestStatus={guestStatus}
+              workspaceMode={guestWorkspaceMode}
+              onSwitchWorkspace={(mode) => {
+                setWorkspaceAndPersist(mode);
+                if (mode === "personal" && !isMaterialsRoute && !isPyqRoute) {
                   navigate("/dashboard/materials");
-                }}
-              />
-            </>
+                } else if (mode === "sample" && (isMaterialsRoute || isPyqRoute)) {
+                  navigate("/dashboard");
+                }
+              }}
+              onCreateAccount={async () => {
+                navigate("/signup", { replace: true });
+                await exitGuestDemo();
+              }}
+              onLogIn={async () => {
+                navigate("/login", { replace: true });
+                await exitGuestDemo();
+              }}
+              onExitDemo={async () => {
+                try {
+                  window.sessionStorage.setItem("asp_guest_demo_exited", "1");
+                } catch {
+                  // Ignore storage restrictions
+                }
+                navigate("/", { replace: true, state: { guestDemoExited: true } });
+                await exitGuestDemo();
+              }}
+              onExpired={() => {
+                refreshUser();
+              }}
+            />
           )}
           <CornerSwingTransition routeKey={activeItem.id}>
             {(displayedNavId) => {

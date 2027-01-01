@@ -3,8 +3,6 @@ import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EntrySelectionModal } from "../components/landing/EntrySelectionModal";
 import { GuestModeBanner } from "../components/dashboard/GuestModeBanner";
-import { GuestWorkspaceCard } from "../components/dashboard/GuestWorkspaceCard";
-
 describe("Phase 8J — EntrySelectionModal & GuestModeBanner", () => {
   beforeEach(() => {
     window.sessionStorage.clear();
@@ -78,17 +76,16 @@ describe("Phase 8J — EntrySelectionModal & GuestModeBanner", () => {
     const banner = screen.getByTestId("guest-mode-banner");
     expect(banner).toBeVisible();
     expect(banner).toHaveAttribute("data-workspace-mode", "sample");
-    expect(screen.getByText("PRELOADED SAMPLE DATA")).toBeVisible();
-    expect(screen.getByText("You're exploring Guest Demo")).toBeVisible();
-    expect(
-      screen.getByText(
-        "Sample subjects, study materials and academic progress are preloaded so you can explore AI Study Pal instantly."
-      )
-    ).toBeVisible();
+    expect(screen.getByText("Guest Mode")).toBeVisible();
+    expect(screen.getByRole("timer")).toBeVisible();
+    expect(screen.getByText(/preloaded sample data/i)).toBeVisible();
+    const sample = screen.getByRole("button", { name: "Sample Workspace", pressed: true });
+    fireEvent.click(sample);
+    expect(onSwitchWorkspace).not.toHaveBeenCalled();
     expect(screen.getByText("1/3")).toBeVisible();
     expect(screen.getByText("2/3")).toBeVisible();
 
-    fireEvent.click(screen.getByTestId("guest-workspace-switch-btn"));
+    fireEvent.click(screen.getByRole("button", { name: "Try Your Own Materials", pressed: false }));
     expect(onSwitchWorkspace).toHaveBeenCalledWith("personal");
 
     rerender(
@@ -105,15 +102,14 @@ describe("Phase 8J — EntrySelectionModal & GuestModeBanner", () => {
     );
 
     expect(banner).toHaveAttribute("data-workspace-mode", "personal");
-    expect(screen.getByText("PERSONAL DEMO WORKSPACE")).toBeVisible();
-    expect(screen.getByText("You're using your own materials")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Try Your Own Materials", pressed: true })).toBeVisible();
     expect(
       screen.getByText(
         "Your uploads and progress are temporary. Save important work before your guest session ends."
       )
     ).toBeVisible();
 
-    fireEvent.click(screen.getByTestId("guest-workspace-switch-btn"));
+    fireEvent.click(screen.getByRole("button", { name: "Sample Workspace", pressed: false }));
     expect(onSwitchWorkspace).toHaveBeenCalledWith("sample");
 
     fireEvent.click(screen.getByRole("button", { name: /Create Free Account/i }));
@@ -124,39 +120,5 @@ describe("Phase 8J — EntrySelectionModal & GuestModeBanner", () => {
     fireEvent.click(screen.getByRole("button", { name: /Exit Demo/i }));
     fireEvent.click(screen.getByRole("button", { name: /Discard & Exit Demo/i }));
     await waitFor(() => expect(onExitDemo).toHaveBeenCalledTimes(1));
-  });
-
-  it("renders GuestWorkspaceCard and avoids duplicate switcher after dismissal", () => {
-    const onContinue = vi.fn();
-    const onUpload = vi.fn();
-
-    const { rerender } = render(
-      <GuestWorkspaceCard
-        dismissed={false}
-        onContinueExploring={onContinue}
-        onUploadMaterials={onUpload}
-      />
-    );
-
-    expect(screen.getByText("How would you like to explore?")).toBeInTheDocument();
-    expect(screen.getByText(/Explore preloaded subjects, notes, quizzes and insights/i)).toBeInTheDocument();
-    expect(screen.getByText(/Upload your syllabus, lecture notes or previous-year papers/i)).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: /Continue Exploring/i }));
-    expect(onContinue).toHaveBeenCalledTimes(1);
-
-    fireEvent.click(screen.getByRole("button", { name: /Upload Materials/i }));
-    expect(onUpload).toHaveBeenCalledTimes(1);
-
-    rerender(
-      <GuestWorkspaceCard
-        dismissed
-        onContinueExploring={onContinue}
-        onUploadMaterials={onUpload}
-      />
-    );
-
-    expect(screen.queryByTestId("guest-workspace-card")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("guest-workspace-switcher")).not.toBeInTheDocument();
   });
 });
